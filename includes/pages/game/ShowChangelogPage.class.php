@@ -32,7 +32,7 @@ class ShowChangelogPage extends AbstractGamePage
         $parsedown = new Parsedown();
 
 		$this->assign(array(
-			'ChangelogList'	=> $parsedown->text(file_get_contents(ROOT_PATH.'CHANGES.md')),
+			'ChangelogList'	=> $parsedown->text(file_get_contents(ROOT_PATH.'language/fr/CHANGELOG.md')),
 		));
 		
 		$this->display('page.changelog.default.tpl');
