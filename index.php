@@ -27,7 +27,7 @@ require 'includes/common.php';
 $page 		= HTTP::_GP('page', 'index');
 $mode 		= HTTP::_GP('mode', 'show');
 
-$allowedPublicPages = array('rules', 'banlist', 'logout', 'disclaimer', 'screens');
+$allowedPublicPages = array('rules', 'banlist', 'logout', 'disclaimer');
 if (!in_array(strtolower($page), $allowedPublicPages)) {
 	if (Session::load()->isValidSession()) {
 		HTTP::sendHeader('Location', "game.php");

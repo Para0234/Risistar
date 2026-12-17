@@ -18,7 +18,6 @@
 // Site Title
 $LNG['siteTitleIndex']				= 'Index';
 $LNG['siteTitleRegister']			= 'Registrieren';
-$LNG['siteTitleScreens']			= 'Screenshots';
 $LNG['siteTitleBanList']			= 'Pranger';
 $LNG['siteTitleBattleHall']			= 'BattleHall';
 $LNG['siteTitleRules']				= 'Regeln';
@@ -43,7 +42,6 @@ $LNG['uni_closed']					= ' (closed)';
 
 // Button
 $LNG['buttonRegister']				= 'Erstelle deinen Account!';
-$LNG['buttonScreenshot']			= 'Screenshots';
 $LNG['buttonLostPassword']			= 'Passwort vergessen?';
 
 // Start

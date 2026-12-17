@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../classes/AssetRevision.class.php';
 
 /**
  *  2Moons 
@@ -103,7 +104,7 @@ abstract class AbstractLoginPage
 			'lang'					=> $LNG->getLanguage(),
 			'UNI'					=> Universe::current(),
 			'VERSION'				=> $config->VERSION,
-			'REV'					=> substr($config->VERSION, -4),
+			'REV'					=> AssetRevision::current($config->VERSION),
 			'languages'				=> Language::getAllowedLangs(false),
 		));
 	}

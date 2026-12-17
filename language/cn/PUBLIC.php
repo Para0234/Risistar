@@ -6,7 +6,6 @@
 // Site Title
 $LNG['siteTitleIndex']				= '首页';
 $LNG['siteTitleRegister']			= '注册';
-$LNG['siteTitleScreens']			= '截图';
 $LNG['siteTitleBanList']			= '监狱';
 $LNG['siteTitleBattleHall']			= '战况';
 $LNG['siteTitleRules']				= '规则';
@@ -31,7 +30,6 @@ $LNG['uni_closed']					= ' (关闭)';
 
 // Button
 $LNG['buttonRegister']				= '立即注册！';
-$LNG['buttonScreenshot']			= '截图';
 $LNG['buttonLostPassword']			= '忘记密码？';
 
 // Start
