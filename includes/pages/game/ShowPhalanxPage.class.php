@@ -24,7 +24,7 @@ class ShowPhalanxPage extends AbstractGamePage
 	{
 		global $PLANET, $resource;
 
-		if ($PLANET['galaxy'] != $toGalaxy || $PLANET[$resource[42]] == 0 || !isModuleAvailable(MODULE_PHALANX) || $PLANET[$resource[903]] < PHALANX_DEUTERIUM
+		if ($PLANET['galaxy'] != $toGalaxy || $PLANET[$resource[42]] == 0 || !isModuleAvailable(MODULE_PHALANX)
 			|| CorsairMoons::away($PLANET)) {
 			return false;
 		}
@@ -93,9 +93,9 @@ class ShowPhalanxPage extends AbstractGamePage
 
 		$fleetTableObj = new FlyingFleetsTable;
 		$fleetTableObj->setPhalanxMode();
-		$fleetTableObj->setUser($TargetInfo['id_owner']);
 		$fleetTableObj->setPlanet($TargetInfo['id']);
 		$fleetTable	=  $fleetTableObj->renderTable();
+		PlayerTelemetry::action('fleet.scan', $PLANET['id'], $TargetInfo['id_owner'], $TargetInfo['id']);
 		
 		$this->assign(array(
 			'galaxy'  		=> $Galaxy,

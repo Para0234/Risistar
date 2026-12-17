@@ -215,9 +215,11 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 		
 		
 		
+		$message = '';
 		if ($targetData[$resource[502]] >= $this->_fleet['fleet_amount'])
 		{
-			$message 	= $LNG['sys_irak_no_att'];
+			$attackReport = $LNG['sys_irak_no_att'];
+			$defenseReport = $LNG['sys_irak_all_stopped'];
 			$where 		= $this->_fleet['fleet_end_type'] == 3 ? 'id_luna' : 'id';
 			
 			$sql		= 'UPDATE %%PLANETS%% SET '.$resource[502].' = '.$resource[502].' - :amount WHERE '.$where.' = :planetId;';
@@ -250,7 +252,8 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 				$result		= array_filter($result);
 				$intercept = $intercept + $targetData[$resource[502]];
-				$message	= sprintf($LNG['sys_irak_def'], $intercept).'<br><br>';
+				$attackReport = sprintf($LNG['sys_irak_def'], $intercept).'<br><br>';
+				$defenseReport = sprintf($LNG['sys_irak_stopped'], $intercept).'<br><br>';
 				
 				ksort($result, SORT_NUMERIC);
 				
@@ -267,7 +270,7 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 			}
 			else
 			{
-				$message = $LNG['sys_irak_no_def'];
+				$attackReport = $defenseReport = $LNG['sys_irak_no_def'];
 			}
 		}
 
@@ -278,13 +281,13 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 		$ownerLink			= $planetName." ".GetStartAddressLink($this->_fleet);
 		$targetLink 		= $targetData['name']." ".GetTargetAddressLink($this->_fleet);
-		$message			= sprintf($LNG['sys_irak_mess'], $FirstCount, $ownerLink, $targetLink).$message;
+		$header = sprintf($LNG['sys_irak_mess'], $FirstCount, $ownerLink, $targetLink);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 3,
-			$LNG['sys_irak_subject'], $message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_irak_subject'], $header.$attackReport.$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_target_owner'], 0, $LNG['sys_mess_tower'], 3,
-			$LNG['sys_irak_subject'], $message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_irak_subject'], $header.$defenseReport.$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
 
 		$this->KillFleet();
 	}

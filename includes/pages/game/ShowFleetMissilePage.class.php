@@ -38,9 +38,9 @@ class ShowFleetMissilePage extends AbstractGamePage
 
         $db					= Database::get();
 
-        $sql				= "SELECT id, id_owner, lair_tier, moon_arrival FROM %%PLANETS%%
+        $sql				= "SELECT id, id_owner, lair_tier, abandoned_until, moon_arrival FROM %%PLANETS%%
         WHERE universe = :universe AND galaxy = :targetGalaxy
-        AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
+        AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType".($targetType == 3 ? " FOR UPDATE" : "").";";
 
         $target = $db->selectSingle($sql, array(
             ':universe' => Universe::current(),
@@ -61,10 +61,10 @@ class ShowFleetMissilePage extends AbstractGamePage
 		elseif ($USER['impulse_motor_tech'] == 0)
 			$error = $LNG['ma_impulse_drive_required'];
 		elseif (!FleetFunctions::inMissileRange($PLANET, array('galaxy' => $targetGalaxy, 'system' => $targetSystem), $USER[$resource[117]]))
-			$error = $LNG['ma_not_send_other_galaxy'];
+			$error = $PLANET['galaxy'] != $targetGalaxy ? $LNG['ma_not_send_other_galaxy'] : $LNG['px_out_of_range'];
 		elseif (!$target || CorsairMoons::away($target))
 			$error = $LNG['ma_planet_doesnt_exists'];
-		elseif (!empty($target['lair_tier']))
+		elseif (!Lairs::takes($target, 10))
 			$error = $LNG['fl_invalid_mission'];
 		elseif (!in_array($primaryTarget, $reslist['defense']) && $primaryTarget != 0)
 			$error = $LNG['ma_wrong_target'];
