@@ -23,9 +23,12 @@ class FleetMovableShipsTest extends GamePageTestCase
         $GLOBALS['USER']['factor'] = ['ShipStorage' => 0, 'FlyTime' => 0, 'FleetSlots' => 0];
         $GLOBALS['USER']['PLANETS'] = [$GLOBALS['PLANET']];
         $GLOBALS['_SESSION']['fleet'] = [];
+        // Two small cargos and a solar satellite (no speed) on the planet, all asked for.
+        $GLOBALS['PLANET'][$GLOBALS['resource'][202]] = 2;
+        $GLOBALS['PLANET'][$GLOBALS['resource'][212]] = 1;
         $GLOBALS['_REQUEST']['ship202'] = 2;
-        $GLOBALS['_REQUEST']['ship239'] = 1;
-        $this->assertSame(0, (int) FleetFunctions::GetFleetMaxSpeed(239, $GLOBALS['USER']));
+        $GLOBALS['_REQUEST']['ship212'] = 1;
+        $this->assertSame(0, (int) FleetFunctions::GetFleetMaxSpeed(212, $GLOBALS['USER']));
 
         $page = $this->page(ShowFleetStep1Page::class);
         $tpl = $this->getMockBuilder(template::class)->disableOriginalConstructor()->onlyMethods(['loadscript', 'execscript'])->getMock();

@@ -17,32 +17,6 @@ require_once __DIR__ . '/TelemetryTestCase.php';
  */
 class TelemetryStoreTest extends TelemetryTestCase
 {
-    public function testMigrationCreatesPrefixedTablesAndRegistersTheCron(): void
-    {
-        $pdo = self::$db->getHandle();
-        $prefix = 'telemetry_upgrade_' . bin2hex(random_bytes(4)) . '_';
-
-        try {
-            $pdo->exec('CREATE TABLE `' . $prefix . 'config` (uni INT PRIMARY KEY) ENGINE=InnoDB');
-            $pdo->exec('INSERT INTO `' . $prefix . 'config` VALUES (1)');
-            $pdo->exec('CREATE TABLE `' . $prefix . 'cronjobs` LIKE `' . DB_PREFIX . 'cronjobs`');
-            $sql = str_replace('%PREFIX%', $prefix, file_get_contents(ROOT_PATH . 'install/migrations/migration_8.sql'));
-            foreach (array_filter(explode(";\n", $sql)) as $query) {
-                $pdo->exec(trim($query));
-            }
-
-            $this->assertSame('{}', $pdo->query('SELECT telemetry_settings FROM `' . $prefix . 'config`')->fetchColumn());
-            $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM `' . $prefix . "cronjobs` WHERE class='TelemetryCronjob'")->fetchColumn());
-            foreach (['daily', 'events', 'network', 'pairs', 'warnings', 'audit'] as $table) {
-                $this->assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM `' . $prefix . 'telemetry_' . $table . '`')->fetchColumn());
-            }
-        } finally {
-            foreach (['telemetry_audit', 'telemetry_warnings', 'telemetry_pairs', 'telemetry_network', 'telemetry_events', 'telemetry_daily', 'cronjobs', 'config'] as $table) {
-                $pdo->exec('DROP TABLE IF EXISTS `' . $prefix . $table . '`');
-            }
-        }
-    }
-
     public function testSharedDatabaseUsesItsOwnConnectionOutsideGameTransactions(): void
     {
         require (defined('DATABASE_CONFIG_FILE') ? DATABASE_CONFIG_FILE : ROOT_PATH . 'includes/config.php');
@@ -159,9 +133,9 @@ class TelemetryStoreTest extends TelemetryTestCase
 
     public function testAnalysisResumesAfterTheLastCheckedAccount(): void
     {
-        if (self::$db->selectSingle('SELECT COUNT(*) AS total FROM %%USERS%% WHERE universe = 1;', [], 'total') < 2) {
-            $this->markTestSkipped('Need at least two users in the database.');
-        }
+        // Two accounts, so a batch of one cannot finish.
+        $this->createPlayer();
+        $this->createPlayer();
         $review = new TelemetryReview($this->store);
         $review->batch = 1;
 

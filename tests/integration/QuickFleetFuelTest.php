@@ -68,6 +68,7 @@ class QuickFleetFuelTest extends GamePageTestCase
         $this->assertEquals($before - $fuel, $GLOBALS['PLANET']['deuterium']);
         $fleet = self::$db->selectSingle('SELECT * FROM %%FLEETS%% WHERE fleet_owner = :owner ORDER BY fleet_id DESC LIMIT 1;',
             [':owner' => $GLOBALS['USER']['id']]);
+        $this->assertEquals($mission === 8 ? 2 : 1, $fleet['fleet_end_type']);
         $this->assertEquals($mission, $fleet['fleet_mission']);
         $this->assertEquals(0, $fleet['fleet_resource_deuterium']);
     }
@@ -80,5 +81,32 @@ class QuickFleetFuelTest extends GamePageTestCase
             throw new RuntimeException('page-stopped');
         });
         $this->callPage($page, 'show');
+    }
+
+    public function testOtherUniverseCannotBeTargeted(): void
+    {
+        self::$db->update('UPDATE %%PLANETS%% SET universe = 2 WHERE id = :id;', [':id' => $this->target['id']]);
+        foreach ([6, 8] as $mission) {
+            $GLOBALS['_REQUEST']['mission'] = $mission;
+            $this->send();
+            $this->assertEquals(601, $this->response['code']);
+        }
+    }
+
+    public function testQuickSpyRejectsMoonThatLeftAfterSnapshot(): void
+    {
+        $id = $this->target['id'];
+        self::$db->update('UPDATE %%PLANETS%% SET planet_type = 3 WHERE id = :id', [':id' => $id]);
+        self::$db->commit();
+        try {
+            $this->withStaleSnapshot('UPDATE '.PLANETS.' SET moon_arrival = :arrival WHERE id = :id',
+                [':arrival' => TIMESTAMP + 600, ':id' => $id], function () {
+                    $GLOBALS['_REQUEST']['mission'] = 6;
+                    $this->send();
+                    $this->assertEquals(601, $this->response['code']);
+                });
+        } finally {
+            self::$db->update('UPDATE %%PLANETS%% SET planet_type = 1, moon_arrival = 0 WHERE id = :id', [':id' => $id]);
+        }
     }
 }

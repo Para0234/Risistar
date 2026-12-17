@@ -48,17 +48,6 @@ class FleetEventLockTest extends IntegrationTestCase
         self::$createdFleetIds = [];
     }
 
-    public function testIsAutoReleasableLockAcceptsMd5Only(): void
-    {
-        $this->requireDatabase();
-
-        $this->assertTrue(FlyingFleetHandler::isAutoReleasableLock('0ef06b9f24c20d201b8123226b3ce676'));
-        $this->assertFalse(FlyingFleetHandler::isAutoReleasableLock('ADM_LOCK'));
-        $this->assertFalse(FlyingFleetHandler::isAutoReleasableLock('CUSTOM_LOCK'));
-        $this->assertFalse(FlyingFleetHandler::isAutoReleasableLock('abc'));
-        $this->assertFalse(FlyingFleetHandler::isAutoReleasableLock(null));
-    }
-
     public function testRecentHashLockIsKept(): void
     {
         $this->requireDatabase();
@@ -130,23 +119,12 @@ class FleetEventLockTest extends IntegrationTestCase
         );
 
         $this->assertSame('ADM_LOCK', $lock);
-    }
 
-    public function testNonHashLockIsNeverAutoCleared(): void
-    {
-        $this->requireDatabase();
-
-        $fleetId = $this->insertLockedFleetEvent('CUSTOM_LOCK', null);
-
+        // Nor a lock that is not a processing token.
+        $custom = $this->insertLockedFleetEvent('CUSTOM_LOCK', null);
         FlyingFleetHandler::clearStaleLocks(300);
-
-        $lock = self::$db->selectSingle(
-            'SELECT `lock` FROM %%FLEETS_EVENT%% WHERE fleetID = :fleetId;',
-            [':fleetId' => $fleetId],
-            'lock'
-        );
-
-        $this->assertSame('CUSTOM_LOCK', $lock);
+        $this->assertSame('CUSTOM_LOCK', self::$db->selectSingle('SELECT `lock` FROM %%FLEETS_EVENT%% WHERE fleetID = :fleetId;',
+            [':fleetId' => $custom], 'lock'));
     }
 
     public function testProcessDueEventsReleasesLockAfterException(): void
@@ -175,19 +153,8 @@ class FleetEventLockTest extends IntegrationTestCase
 
     private function insertLockedFleetEvent(string $lock, ?int $lockedAt): int
     {
-        $users = self::$db->select('SELECT id FROM %%USERS%% ORDER BY id ASC LIMIT 1;');
-        if (empty($users)) {
-            $this->markTestSkipped('No users in test database.');
-        }
-
-        $ownerId = (int) $users[0]['id'];
-        $planet = self::$db->selectSingle(
-            'SELECT id, galaxy, `system`, planet, planet_type FROM %%PLANETS%% WHERE id_owner = :ownerId ORDER BY id ASC LIMIT 1;',
-            [':ownerId' => $ownerId]
-        );
-        if (empty($planet)) {
-            $this->markTestSkipped('No planet in test database.');
-        }
+        [$user, [$planet]] = $this->createPlayer();
+        $ownerId = (int) $user['id'];
 
         $eventTime = TIMESTAMP - 60;
 

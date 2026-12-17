@@ -29,12 +29,7 @@ abstract class FleetDispatchTestCase extends GamePageTestCase
         $GLOBALS['reslist']['resstype'] = [1 => [901, 902, 903], 2 => [911], 3 => [921]];
         $GLOBALS['USER']['factor'] = ['ShipStorage' => 0, 'FlyTime' => 0, 'FleetSlots' => 10];
         $GLOBALS['USER']['PLANETS'] = [$GLOBALS['PLANET']];
-        $target = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id_owner = :owner AND id != :id AND planet_type = :type AND destruyed = 0 LIMIT 1;',
-            [':owner' => $GLOBALS['USER']['id'], ':id' => $GLOBALS['PLANET']['id'], ':type' => '1']);
-        if (empty($target)) {
-            $this->markTestSkipped('The test database needs a player with two planets.');
-        }
-        $this->target = $target;
+        $this->target = $this->createColony($GLOBALS['USER']);
         $GLOBALS['PLANET']['small_ship_cargo'] = 100;
         $GLOBALS['PLANET']['deuterium'] = 1000000;
         self::$db->update('UPDATE %%PLANETS%% SET small_ship_cargo = 100, deuterium = 1000000 WHERE id = :id;', [':id' => $GLOBALS['PLANET']['id']]);

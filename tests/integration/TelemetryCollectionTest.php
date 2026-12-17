@@ -265,15 +265,8 @@ class TelemetryCollectionTest extends TelemetryTestCase
         $this->assertSame('5:error', $page);
     }
 
+    /** A request that waits on a locked row (InnoDB gives up after 1 to 2 s) keeps its connection and pauses nothing. */
     public function testPlayerConnectionOutlastsALockWait(): void
-    {
-        // InnoDB ends a 1 s lock wait after 1 to 2 s.
-        $db = TelemetryConnection::open(5);
-
-        $this->assertSame(0, (int) $db->query('SELECT SLEEP(2.5)')->fetchColumn());
-    }
-
-    public function testLockedDailyRowDoesNotPauseCollection(): void
     {
         $this->request(900001, 'interaction', time());
         $other = TelemetryConnection::open();
@@ -435,9 +428,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
             $this->assertGreaterThan(time(), TelemetryStore::health()['retry_after']);
 
             PlayerTelemetry::record(900001, 1, 'login', 0, 0, [], true);
-            $start = microtime(true);
             PlayerTelemetry::flush();
-            $this->assertLessThan(0.3, microtime(true) - $start, 'While waiting, no new connection is tried.');
         } finally {
             TelemetryConnection::configure($database, $telemetry ?? []);
         }

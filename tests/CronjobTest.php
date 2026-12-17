@@ -8,6 +8,9 @@ use Cronjob;
 
 class CronjobTest extends TestCase
 {
+    /** True when this class added cronjob #1, which a fresh install no longer has. */
+    private static bool $addedJob = false;
+
     public static function setUpBeforeClass(): void
     {
         if (!defined('ROOT_PATH')) {
@@ -24,6 +27,16 @@ class CronjobTest extends TestCase
         require_once ROOT_PATH . 'includes/constants.php';
         require_once ROOT_PATH . 'includes/classes/Database.class.php';
         require_once ROOT_PATH . 'includes/classes/Cronjob.class.php';
+
+        // The tests lock and run cronjob #1. Season 20 removed the referral job that held that id
+        // (migration_10) and its class, so the row is added for the test, on a class that has no file:
+        // running it fails the way a broken job does, and nothing else happens.
+        $db = Database::get();
+        if (!$db->selectSingle('SELECT cronjobID FROM %%CRONJOBS%% WHERE cronjobID = 1;')) {
+            $db->insert("INSERT INTO %%CRONJOBS%% (`cronjobID`, `name`, `isActive`, `min`, `hours`, `dom`, `month`, `dow`, `class`, `nextTime`)
+                VALUES (1, 'test', 1, '*', '*', '*', '*', '*', 'MissingTestCronjob', 0);");
+            self::$addedJob = true;
+        }
     }
 
     protected function tearDown(): void
@@ -34,6 +47,10 @@ class CronjobTest extends TestCase
     public static function tearDownAfterClass(): void
     {
         Database::get()->update("UPDATE %%CRONJOBS%% SET `lock` = NULL, lockedAt = NULL;");
+        if (self::$addedJob) {
+            Database::get()->delete('DELETE FROM %%CRONJOBS%% WHERE cronjobID = 1;');
+            self::$addedJob = false;
+        }
     }
 
     public function testLockedCronjobIsIgnoredAndFailsToExecute()
@@ -76,6 +93,8 @@ class CronjobTest extends TestCase
             ':nextTime' => $staleTime,
         ]);
 
+        // Still asked for, or no page would call cronjob.php and the lock would stay for ever.
+        $this->assertContains(1, Cronjob::getDueJobs());
         Cronjob::clearStaleLocks(900);
 
         $currentLock = $db->selectSingle("SELECT `lock` FROM %%CRONJOBS%% WHERE cronjobID = 1;", [], 'lock');
@@ -86,7 +105,6 @@ class CronjobTest extends TestCase
 
         $jobsTodo = Cronjob::getDueJobs();
         $this->assertContains(1, $jobsTodo, "Job #1 should be in getDueJobs() after stale lock is cleared.");
-        $this->assertEquals(Cronjob::getDueJobs(), Cronjob::getNeedTodoExecutedJobs(), "Deprecated alias getNeedTodoExecutedJobs() should return same result as getDueJobs().");
     }
 
     public function testOrphanLockWithoutLockedAtIsCleared()
@@ -114,51 +132,31 @@ class CronjobTest extends TestCase
             ':nextTime' => time() - 100
         ]);
 
-        $executed = Cronjob::execute(1);
-        $this->assertTrue($executed, "Valid cronjob execution should return true.");
+        // Job #1 has no class file: the failure is logged, not thrown.
+        $log = tempnam(sys_get_temp_dir(), 'cron');
+        $savedLog = ini_set('error_log', $log);
+        try {
+            $executed = Cronjob::execute(1);
+        } finally {
+            ini_set('error_log', $savedLog);
+        }
+        $logged = file_get_contents($log);
+        unlink($log);
+        $this->assertTrue($executed, "A due cronjob that fails still counts as executed.");
+        $this->assertStringContainsString('Cronjob #1 (MissingTestCronjob) failed', $logged);
 
-        $row = $db->selectSingle("SELECT `lock`, lockedAt FROM %%CRONJOBS%% WHERE cronjobID = 1;");
+        $row = $db->selectSingle("SELECT `lock`, lockedAt, nextTime FROM %%CRONJOBS%% WHERE cronjobID = 1;");
         $this->assertNull($row['lock'], "Lock should be released to NULL in finally block.");
         $this->assertNull($row['lockedAt'], "lockedAt should be released to NULL in finally block.");
+        $this->assertGreaterThan(TIMESTAMP, (int) $row['nextTime'], "The failed job moves on to its next slot.");
     }
 
-    /**
-     * Test demonstrating the exact reproduction of the old buggy behavior (+24h) vs the fixed behavior.
-     */
+    /** At 00:19 a five-minute cron runs next at 00:20 the same day: hour 0 is a valid hour, not +24 h. */
     public function testOldBuggyLogicBehaviorVsFixed()
     {
-        $midnightTimestamp = strtotime('2026-08-02 00:19:00');
-        $cronTabString = '*/5 * * * *';
-
-        // 1. OLD CODE BEHAVIOR:
-        // At 00:19, hour is 0.
-        // The old code did: if (!$nhour) { ... }
-        // In PHP, !0 evaluates to TRUE, which triggered the fallback error block and added +86400s (+24h).
-        $rtimeHour = 0; // Hour 00
-        $oldLogicBugTriggered = (!$rtimeHour); // !0 == true!
-        $oldCalculatedNextTime = strtotime('2026-08-02 00:00:00') + 86400; // 2026-08-03 00:00:00 (+24h)
-
-        $this->assertTrue($oldLogicBugTriggered, "The old code interpreted hour 0 as falsy (!0 === true).");
-        $this->assertEquals(
-            strtotime('2026-08-03 00:00:00'),
-            $oldCalculatedNextTime,
-            "The old code added +24h, shifting execution to the next day."
-        );
-
-        // 2. FIXED CODE BEHAVIOR:
-        // The fixed code does: if ($nhour === false) { ... }
-        // (0 === false) evaluates to FALSE, so hour 0 is preserved as a valid hour.
-        $newLogicBugTriggered = ($rtimeHour === false); // 0 === false is FALSE!
-        $this->assertFalse($newLogicBugTriggered, "The fixed code no longer triggers the error fallback for hour 0.");
-
-        // 3. VERIFICATION WITH FIXED tdCron ENGINE:
         require_once ROOT_PATH . 'includes/libs/tdcron/class.tdcron.php';
-        $actualNextTime = \tdCron::getNextOccurrence($cronTabString, $midnightTimestamp + 60);
+        $at = strtotime('2026-08-02 00:19:00');
 
-        // The next calculated slot is 00:20 on the SAME day (difference of 60 seconds instead of 86400s)
-        $expectedNextTimeSameDay = strtotime('2026-08-02 00:20:00');
-        $this->assertEquals($expectedNextTimeSameDay, $actualNextTime);
-        $this->assertNotEquals($oldCalculatedNextTime, $actualNextTime);
-        $this->assertEquals(60, $actualNextTime - $midnightTimestamp, "Delay to next execution should be 60s (00:20) and not 86400s (+24h).");
+        $this->assertEquals(strtotime('2026-08-02 00:20:00'), \tdCron::getNextOccurrence('*/5 * * * *', $at + 60));
     }
 }

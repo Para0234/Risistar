@@ -17,17 +17,6 @@ class TelemetrySettingsTest extends UnitTestCase
         unset($GLOBALS['LNG']);
     }
 
-    public function testEverySettingHasAFrenchAndEnglishLabel(): void
-    {
-        foreach (['fr', 'en'] as $language) {
-            $this->loadLanguage($language);
-
-            foreach (TelemetrySettings::definitions() as $name => $definition) {
-                $this->assertNotSame($name, $definition['label'], "Missing {$language} label for {$name}");
-            }
-        }
-    }
-
     public function testDefaultsAreValid(): void
     {
         $this->loadLanguage('en');

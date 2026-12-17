@@ -59,7 +59,11 @@ class PhalanxTargetTest extends GamePageTestCase
 
     public function testMoonIsNotScanned(): void
     {
-        self::$db->update('UPDATE %%PLANETS%% SET planet_type = :type WHERE id = :id;', [':type' => '3', ':id' => $this->target['id']]);
+        if (!$this->target['id_luna']) {
+            \PlayerUtil::createMoon($this->target['universe'], $this->target['galaxy'], $this->target['system'],
+                $this->target['planet'], $this->target['id_owner'], 20);
+        }
+        self::$db->delete('DELETE FROM %%PLANETS%% WHERE id = :id;', [':id' => $this->target['id']]);
         $before = $this->fuel();
 
         $this->scan();

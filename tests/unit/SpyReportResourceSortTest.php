@@ -20,13 +20,8 @@ class SpyReportResourceSortTest extends UnitTestCase
 			903 => 10,
 			911 => 99999,
 		)));
-	}
-
-	public function testMetalEquivalentTreatsMissingStocksAsZero(): void
-	{
-		$this->assertSame(8.0, SpyReportStore::metalEquivalent(array(
-			903 => 2,
-		)));
+		// Missing stocks count as zero.
+		$this->assertSame(8.0, SpyReportStore::metalEquivalent(array(903 => 2)));
 	}
 
 	public function testReportMetalEquivalentReadsResourceSectionOnly(): void

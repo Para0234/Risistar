@@ -163,11 +163,121 @@ abstract class IntegrationTestCase extends TestCase
     protected function requireDatabase(): void
     {
         if (self::$db === null) {
-            $message = 'Database not available: ' . (self::$bootstrapError ?? 'unknown');
-            if (getenv('RISISTAR_REQUIRE_TEST_DB')) {
-                $this->fail($message);
-            }
-            $this->markTestSkipped($message);
+            $this->fail('Database not available: ' . (self::$bootstrapError ?? 'unknown'));
         }
+    }
+
+    /** @var int[] players created by createPlayer(), deleted after the test */
+    private array $createdPlayers = [];
+
+    /**
+     * A new player of universe 1 with $planets planets (the home planet first), committed and deleted after the
+     * test, even when the test fails.
+     *
+     * @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>} the user row and its planet rows
+     */
+    protected function createPlayer(int $planets = 1, int $authlevel = 0): array
+    {
+        $this->requireDatabase();
+        try {
+            $user = self::newPlayer($authlevel);
+            $this->createdPlayers[] = (int) $user['id'];
+            $rows = [self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id = :id;', [':id' => $user['id_planet']])];
+            for ($i = 1; $i < $planets; $i++) {
+                $rows[] = self::newColony($user);
+            }
+        } catch (\Throwable $e) {
+            $this->fail('Could not create a test player: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+        }
+
+        return [$user, $rows];
+    }
+
+    /** A new colony of $user in its home system, or the test fails. */
+    protected function createColony(array $user): array
+    {
+        try {
+            return self::newColony($user);
+        } catch (\Throwable $e) {
+            $this->fail('Could not create a test colony: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * A new player of universe 1 at the home position of a free system, the last system left out (tests aim
+     * colony ships there). The caller deletes it with deletePlayers().
+     */
+    protected static function newPlayer(int $authlevel = 0): array
+    {
+        require_once self::rootPath() . 'includes/classes/PlayerPlacement.class.php';
+        $config = \Config::get(1);
+        $position = min((int) $config->max_planets, \PlayerPlacement::HOME_POSITION);
+        for ($galaxy = (int) $config->max_galaxy; $galaxy >= 1; $galaxy--) {
+            for ($system = (int) $config->max_system - 1; $system >= 1; $system--) {
+                if (\PlayerUtil::isPositionFree(1, $galaxy, $system, $position)) {
+                    $name = 'Test' . bin2hex(random_bytes(6));
+                    [$id] = self::withGameLanguage(fn () => \PlayerUtil::createPlayer(1, $name, 'hash', $name . '@example.test', 'fr',
+                        $galaxy, $system, $position, null, $authlevel));
+                    return self::$db->selectSingle('SELECT * FROM %%USERS%% WHERE id = :id;', [':id' => $id]);
+                }
+            }
+        }
+        throw new \RuntimeException('No free home position for a test player.');
+    }
+
+    protected static function newColony(array $user): array
+    {
+        for ($position = 1; $position <= 15; $position++) {
+            if (\PlayerUtil::isPositionFree(1, $user['galaxy'], $user['system'], $position)) {
+                $id = self::withGameLanguage(fn () => \PlayerUtil::createPlanet($user['galaxy'], $user['system'], $position, 1, $user['id']));
+                return self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id = :id;', [':id' => $id]);
+            }
+        }
+        throw new \RuntimeException('No free position for a test colony in ' . $user['galaxy'] . ':' . $user['system'] . '.');
+    }
+
+    /** Deletes test players with everything PlayerUtil::deletePlayer() removes, outside any transaction. */
+    protected static function deletePlayers(array $ids): void
+    {
+        if (self::$db === null || self::$db->getTransactionDepth() > 0) {
+            return;
+        }
+        foreach ($ids as $id) {
+            $player = self::$db->selectSingle('SELECT authlevel FROM %%USERS%% WHERE id = :id;', [':id' => $id]);
+            if ($player) {
+                \PlayerUtil::deletePlayer((int) $id);
+                // Only reverse increments that registration made for ranked accounts.
+                self::$db->update('UPDATE %%CONFIG%% SET users_amount = users_amount - 1
+                    WHERE uni = 1 AND (stat NOT IN (1, 2) OR :level < stat_level)', [':level' => $player['authlevel']]);
+            }
+            // A request of the player (tests/fixtures/game-start.php) leaves its activity behind.
+            foreach (['TELEMETRY_DAILY', 'TELEMETRY_NETWORK', 'TELEMETRY_EVENTS'] as $table) {
+                self::$db->delete("DELETE FROM %%$table%% WHERE actor = :id;", [':id' => $id]);
+            }
+        }
+    }
+
+    /** Planet names come from the game texts: give them to the call when the test has none loaded yet. */
+    private static function withGameLanguage(callable $create)
+    {
+        $previous = $GLOBALS['LNG'] ?? null;
+        if (isset($previous['fcm_mainplanet'])) {
+            return $create();
+        }
+        $GLOBALS['LNG'] = new \Language('fr');
+        $GLOBALS['LNG']->includeData(['INGAME']);
+        try {
+            return $create();
+        } finally {
+            $GLOBALS['LNG'] = $previous;
+        }
+    }
+
+    /** @after */
+    public function deleteCreatedPlayers(): void
+    {
+        $players = $this->createdPlayers;
+        $this->createdPlayers = [];
+        self::deletePlayers($players);
     }
 }

@@ -45,23 +45,25 @@ class AcsJoinTest extends FleetDispatchTestCase
 
     public function testPlayerWhoIsNotInvitedDoesNotJoinTheGroup(): void
     {
+        $before = (int) self::$db->selectSingle('SELECT COUNT(*) AS c FROM %%FLEETS%%;', [], 'c');
         $this->sendFleet();
 
-        $fleet = $this->latestFleet();
-        $this->assertEquals(1, $fleet['fleet_mission']);
-        $this->assertEquals(0, $fleet['fleet_group']);
+        $after = (int) self::$db->selectSingle('SELECT COUNT(*) AS c FROM %%FLEETS%%;', [], 'c');
+        $this->assertSame($before, $after, 'uninvited ACS join must refuse dispatch instead of silently attacking solo');
+        $this->assertNotEmpty($this->message);
     }
 
     public function testFleetToAnotherTargetDoesNotJoinTheGroup(): void
     {
         $this->invite();
         self::$db->update('UPDATE %%AKS%% SET target = :target WHERE id = :id;', [':target' => $this->players[2]['id_planet'], ':id' => $this->group]);
+        $before = (int) self::$db->selectSingle('SELECT COUNT(*) AS c FROM %%FLEETS%%;', [], 'c');
 
         $this->sendFleet();
 
-        $fleet = $this->latestFleet();
-        $this->assertEquals(1, $fleet['fleet_mission']);
-        $this->assertEquals(0, $fleet['fleet_group']);
+        $after = (int) self::$db->selectSingle('SELECT COUNT(*) AS c FROM %%FLEETS%%;', [], 'c');
+        $this->assertSame($before, $after, 'mismatched ACS target must refuse dispatch instead of silently attacking solo');
+        $this->assertNotEmpty($this->message);
     }
 
     public function testJoinWaitsForTheGroupLock(): void
@@ -108,5 +110,36 @@ class AcsJoinTest extends FleetDispatchTestCase
         $database = [];
         require self::rootPath() . 'includes/config.test.php';
         return $database['tableprefix'] . $name;
+    }
+
+    public function testDelayAlsoMovesLogTimes(): void
+    {
+        $this->invite();
+        $this->sendFleet();
+        $fleet = $this->latestFleet();
+        \FleetFunctions::setACSTime(120, $this->group);
+        $log = self::$db->selectSingle('SELECT fleet_start_time, fleet_end_stay, fleet_end_time FROM %%LOG_FLEETS%% WHERE fleet_id = :id;',
+            [':id' => $fleet['fleet_id']]);
+        foreach ($log as $column => $value) {
+            $this->assertEquals($fleet[$column] + 120, $value);
+        }
+    }
+
+    public function testJoinWaitsForOtherDispatchOnSameAccount(): void
+    {
+        $this->invite();
+        $other = $this->connection();
+        $other->beginTransaction();
+        $other->query('SELECT id FROM '.$this->table('users').' WHERE id = '.(int) $GLOBALS['USER']['id'].' FOR UPDATE');
+        self::$db->getHandle()->exec('SET innodb_lock_wait_timeout = 1');
+        try {
+            $this->sendFleet();
+            $this->fail('A dispatch must lock the account before counting slots.');
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('Lock wait timeout', $e->getMessage());
+        } finally {
+            self::$db->getHandle()->exec('SET innodb_lock_wait_timeout = DEFAULT');
+            $other->rollBack();
+        }
     }
 }

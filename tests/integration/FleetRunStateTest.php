@@ -60,4 +60,29 @@ class FleetRunStateTest extends MoonDestructionTestCase
         $handler->setToken('run-state-test');
         $handler->run();
     }
+
+    public function testLateTransportReturnsInSameRun(): void
+    {
+        $transport = $this->sendFleet(3, [202 => 1], TIMESTAMP - 30);
+        self::$db->update('UPDATE %%FLEETS%% SET fleet_end_time = :time WHERE fleet_id = :id;',
+            [':time' => TIMESTAMP - 20, ':id' => $transport['fleet_id']]);
+        $this->runFleets([$transport]);
+        $this->assertEmpty(self::$db->selectSingle('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $transport['fleet_id']]));
+    }
+
+    public function testOverloadedFleetGetsNoNegativeLoot(): void
+    {
+        require_once self::rootPath().'includes/classes/missions/functions/calculateSteal.php';
+        $ships = [202 => 1];
+        $room = \FleetFunctions::GetFleetRoom($ships, []);
+        $fleets = [];
+        foreach ([$room + 50, 0] as $cargo) {
+            $fleet = $this->sendFleet(1, $ships, TIMESTAMP - 1, [901 => $cargo]);
+            $fleets[$fleet['fleet_id']] = ['unit' => $ships, 'player' => ['factor' => [], 'id' => $fleet['fleet_owner']], 'fleetDetail' => $fleet];
+        }
+        $loot = calculateSteal($fleets, ['metal' => 1e9, 'crystal' => 1e9, 'deuterium' => 1e9]);
+        $this->assertEquals($room, array_sum($loot));
+        $this->assertEquals($room + 50, self::$db->selectSingle('SELECT fleet_resource_metal FROM %%FLEETS%% WHERE fleet_id = :id;',
+            [':id' => array_key_first($fleets)], 'fleet_resource_metal'));
+    }
 }

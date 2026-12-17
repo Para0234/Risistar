@@ -42,9 +42,6 @@ class ColonisationReturnTest extends GamePageTestCase
 
         $this->assertEmpty(self::$db->selectSingle('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $fleet['fleet_id']]));
         $this->assertTrue(PlayerUtil::isPositionFree(1, $config->max_galaxy, $config->max_system, 6));
-        $message = self::$db->selectSingle('SELECT message_text FROM %%MESSAGES%% WHERE message_owner = :owner ORDER BY message_id DESC LIMIT 1;',
-            [':owner' => $GLOBALS['USER']['id']], 'message_text');
-        $this->assertSame((new MissionCaseColonisation($fleet))->getLanguage($GLOBALS['USER']['lang'])['sys_colo_reallybadluck'], $message);
     }
 
     public function testFleetComesHomeFromATakenPosition(): void

@@ -29,12 +29,8 @@ abstract class MoonDestructionTestCase extends MissionTestCase
         $GLOBALS['reslist']['ressources'] = [901, 902, 903, 911, 921];
         $GLOBALS['reslist']['resstype'] = [1 => [901, 902, 903], 2 => [911], 3 => [921]];
         $this->parentPlanet = $this->target;
-        $moon = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id_owner = :owner AND id != :main AND planet_type = :type ORDER BY id LIMIT 1;',
-            [':owner' => $this->parentPlanet['id_owner'], ':main' => $this->parentPlanet['id'], ':type' => '1']);
-        if (empty($moon)) {
-            $this->markTestSkipped('The test database needs a second player with two planets.');
-        }
-        $this->target = $moon;
+        // A planet without a moon: turning it into a moon must not put a second moon on its coordinate.
+        $this->target = $this->createColony($this->players(2)[1]);
         $fields = ['planet_type = :type', 'diameter = 4000', 'metal = 0', 'crystal = 0', 'deuterium = 0', 'last_update = :time'];
         foreach (array_unique(array_merge($GLOBALS['reslist']['fleet'], $GLOBALS['reslist']['defense'])) as $element) {
             $fields[] = $GLOBALS['resource'][$element] . ' = 0';

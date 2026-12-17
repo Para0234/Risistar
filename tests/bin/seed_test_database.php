@@ -33,6 +33,13 @@ if (!defined('MODE_BOOTSTRAPPED')) {
 
 UniverseSeeder::seed(true, true);
 
+// The seeder empties the users table, so the lair account is created again, as at install.
+Database::get()->update('UPDATE %%LAIR_TEMPLATES%% SET owner_id = 0;');
+Lairs::createAccounts(1);
+
+// Trades in the test universe run at the plain rate; Merchant fee tests set their own fee.
+Database::get()->update('UPDATE %%CONFIG%% SET trader_fee = 0;');
+
 if (!defined('SEED_TEST_DB_INCLUDED')) {
     echo "Test database seeded (2moons_test).\n";
 }

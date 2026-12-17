@@ -37,27 +37,34 @@ class PlayerUtilTest extends UnitTestCase
         $this->assertFalse(PlayerUtil::isMailValid('user@domain'));
     }
 
-    public function testCryptPassword()
+    /** The hash stored at registration passes the login check (password_verify) with the right password only. */
+    public function testCryptPasswordGivesAHashTheLoginAccepts(): void
     {
-        $password = 'SecretPassword123';
-        $hashed = PlayerUtil::cryptPassword($password);
+        // cryptPassword() reads the salt from includes/config.php: give it a known one instead of the real config.
+        $dir = sys_get_temp_dir() . '/risistar-crypt-' . getmypid() . '-' . mt_rand();
+        mkdir($dir . '/includes', 0777, true);
+        file_put_contents($dir . '/includes/config.php', "<?php\n\$salt = 'abcdefghijklmnopqrstuv';\n");
+        $includePath = set_include_path($dir);
+        try {
+            $hash = PlayerUtil::cryptPassword('SecretPassword123');
+        } finally {
+            set_include_path($includePath);
+            unlink($dir . '/includes/config.php');
+            rmdir($dir . '/includes');
+            rmdir($dir);
+        }
 
-        $this->assertNotEmpty($hashed);
-        $this->assertIsString($hashed);
-        $this->assertEquals(60, strlen($hashed));
-        $this->assertStringStartsWith('$2a$', $hashed);
-    }
-
-    public function testNextStatRankWhenRankingTableIsEmpty(): void
-    {
-        $this->assertSame(1, PlayerUtil::nextStatRank(null));
-        $this->assertSame(1, PlayerUtil::nextStatRank(false));
-        $this->assertSame(1, PlayerUtil::nextStatRank(0));
+        $this->assertTrue(password_verify('SecretPassword123', $hash));
+        $this->assertFalse(password_verify('SecretPassword124', $hash));
     }
 
     public function testNextStatRankFollowsCurrentMax(): void
     {
         $this->assertSame(2, PlayerUtil::nextStatRank(1));
         $this->assertSame(13, PlayerUtil::nextStatRank('12'));
+        // An empty ranking table starts at rank 1.
+        $this->assertSame(1, PlayerUtil::nextStatRank(null));
+        $this->assertSame(1, PlayerUtil::nextStatRank(false));
+        $this->assertSame(1, PlayerUtil::nextStatRank(0));
     }
 }

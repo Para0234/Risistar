@@ -14,17 +14,46 @@ abstract class GamePageTestCase extends IntegrationTestCase
 {
     protected array $assigned = [];
     protected ?string $displayed = null;
+    protected ?string $redirected = null;
+    protected ?string $message = null;
     private array $globals = [];
+
+    /** Players the class creates once, committed, and deletes in tearDownAfterClass(). */
+    protected const PLAYERS = 3;
+
+    /** @var array<string, int[]> the players of each test class */
+    protected static array $classPlayers = [];
+    /** @var array<string, string> why the players of a class could not be created */
+    private static array $fixtureErrors = [];
 
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
         require_once self::rootPath() . 'includes/pages/game/AbstractGamePage.class.php';
+        if (self::$db === null) {
+            return;
+        }
+        self::$classPlayers[static::class] = [];
+        try {
+            for ($i = 0; $i < static::PLAYERS; $i++) {
+                self::$classPlayers[static::class][] = (int) self::newPlayer()['id'];
+            }
+        } catch (\Throwable $e) {
+            self::$fixtureErrors[static::class] = 'Could not create the test players: ' . $e->getMessage();
+        }
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::deletePlayers(self::$classPlayers[static::class] ?? []);
+        unset(self::$classPlayers[static::class]);
+        parent::tearDownAfterClass();
     }
 
     protected function setUp(): void
     {
         $this->requireDatabase();
+        $this->assertArrayNotHasKey(static::class, self::$fixtureErrors, self::$fixtureErrors[static::class] ?? '');
         foreach (['USER', 'LNG', 'THEME', 'PLANET', '_REQUEST', '_POST', '_GET'] as $name) {
             $this->globals[$name] = $GLOBALS[$name] ?? null;
         }
@@ -32,6 +61,23 @@ abstract class GamePageTestCase extends IntegrationTestCase
         $this->setUser($this->players(1)[0]);
         $GLOBALS['THEME'] = new Theme();
         $GLOBALS['_REQUEST'] = $GLOBALS['_POST'] = $GLOBALS['_GET'] = [];
+    }
+
+    /** A plain read sees the old state, a locking read sees the other connection's committed change. */
+    protected function withStaleSnapshot(string $sql, array $params, callable $action): void
+    {
+        $database = [];
+        require DATABASE_CONFIG_FILE;
+        $other = new \PDO(\Database::buildDsn($database), $database['user'], $database['userpw']);
+        $pdo = self::$db->getHandle();
+        $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+        try {
+            $other->prepare($sql)->execute($params);
+            $action();
+        } finally {
+            $pdo->rollBack();
+        }
     }
 
     protected function tearDown(): void
@@ -50,16 +96,13 @@ abstract class GamePageTestCase extends IntegrationTestCase
     }
 
     /**
-     * The first players of the test database, or skip the test when there are fewer.
+     * The first $count players of the class, as the database holds them now; the first one is the player of setUp().
      */
     protected function players(int $count): array
     {
-        $players = self::$db->select("SELECT * FROM %%USERS%% WHERE authlevel = :level ORDER BY id ASC LIMIT $count;",
-            [':level' => 0]);
-        if (count($players) < $count) {
-            $this->markTestSkipped("The test database needs $count players.");
-        }
-        return $players;
+        $ids = array_slice(self::$classPlayers[static::class] ?? [], 0, $count);
+        $this->assertCount($count, $ids, static::class . ' creates ' . static::PLAYERS . ' players: raise PLAYERS.');
+        return array_map(fn (int $id) => self::$db->selectSingle('SELECT * FROM %%USERS%% WHERE id = :id;', [':id' => $id]), $ids);
     }
 
     protected function setUser(array $user): void
@@ -73,7 +116,8 @@ abstract class GamePageTestCase extends IntegrationTestCase
 
     /**
      * Returns the page without running its constructor. display(), redirectTo() and printMessage()
-     * throw to stop the action, as the real ones exit. $methods are extra methods to stub.
+     * throw to stop the action, as the real ones exit. The redirect URL and the message are kept.
+     * $methods are extra methods to stub.
      */
     protected function page(string $class, array $methods = [])
     {
@@ -86,8 +130,14 @@ abstract class GamePageTestCase extends IntegrationTestCase
             $this->displayed = $file;
             throw new RuntimeException('page-stopped');
         });
-        $page->method('redirectTo')->willThrowException(new RuntimeException('page-stopped'));
-        $page->method('printMessage')->willThrowException(new RuntimeException('page-stopped'));
+        $page->method('redirectTo')->willReturnCallback(function ($url) {
+            $this->redirected = $url;
+            throw new RuntimeException('page-stopped');
+        });
+        $page->method('printMessage')->willReturnCallback(function ($message) {
+            $this->message = $message;
+            throw new RuntimeException('page-stopped');
+        });
         return $page;
     }
 

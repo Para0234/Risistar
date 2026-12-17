@@ -30,12 +30,7 @@ class ResearchQueuePlanetTest extends GamePageTestCase
         $GLOBALS['resource'] += [901 => 'metal', 902 => 'crystal', 903 => 'deuterium', 911 => 'energy', 921 => 'darkmatter'];
         $GLOBALS['reslist']['ressources'] = [901, 902, 903, 911, 921];
         $GLOBALS['reslist']['resstype'] = [1 => [901, 902, 903], 2 => [911], 3 => [921]];
-        $otherPlanet = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id_owner = :owner AND id != :id AND planet_type = 1 AND destruyed = 0 ORDER BY id LIMIT 1;',
-            [':owner' => $GLOBALS['USER']['id'], ':id' => $GLOBALS['PLANET']['id']]);
-        if (empty($otherPlanet)) {
-            $this->markTestSkipped('The test database needs a player with two planets.');
-        }
-        $this->otherPlanet = $otherPlanet;
+        $this->otherPlanet = $this->createColony($GLOBALS['USER']);
         foreach ([$GLOBALS['PLANET']['id'], $this->otherPlanet['id']] as $id) {
             self::$db->update('UPDATE %%PLANETS%% SET laboratory = 20, metal = 1e9, crystal = 1e9, deuterium = 1e9 WHERE id = :id;', [':id' => $id]);
         }
@@ -125,6 +120,7 @@ class ResearchQueuePlanetTest extends GamePageTestCase
             [108, (int) $GLOBALS['USER']['computer_tech'] + 1, 3600, TIMESTAMP + 10800, $GLOBALS['PLANET']['id']],
         ]);
 
+        $this->storeQueue();
         $page = $this->page(ShowResearchPage::class, ['save']);
         $eco = new ResourceUpdate();
         $eco->setData($GLOBALS['USER'], $GLOBALS['PLANET']);
@@ -147,6 +143,7 @@ class ResearchQueuePlanetTest extends GamePageTestCase
             [109, (int) $GLOBALS['USER']['military_tech'] + 1, 3600, TIMESTAMP + 10800, $GLOBALS['PLANET']['id']],
         ]);
 
+        $this->storeQueue();
         $page = $this->page(ShowResearchPage::class, ['save']);
         $eco = new ResourceUpdate();
         $eco->setData($GLOBALS['USER'], $GLOBALS['PLANET']);
@@ -196,5 +193,142 @@ class ResearchQueuePlanetTest extends GamePageTestCase
         $eco->SetNextQueueTechOnTop();
 
         return $eco->getData()[0];
+    }
+
+    public function testACancelAnotherTabAlreadyMadeRefundsNothing(): void
+    {
+        $GLOBALS['USER']['factor'] = getFactors($GLOBALS['USER']);
+        $GLOBALS['USER']['b_tech'] = TIMESTAMP + 3600;
+        $GLOBALS['USER']['b_tech_id'] = 106;
+        $GLOBALS['USER']['b_tech_planet'] = $GLOBALS['PLANET']['id'];
+        $GLOBALS['USER']['b_tech_queue'] = serialize([
+            [106, (int) $GLOBALS['USER']['spy_tech'] + 1, 3600, TIMESTAMP + 3600, $GLOBALS['PLANET']['id']],
+        ]);
+        $GLOBALS['USER']['research_loaded'] = ResourceUpdate::researchOf($GLOBALS['USER']);
+        // The other tab cancelled and refunded it after this request read the account.
+        self::$db->update("UPDATE %%USERS%% SET b_tech = 0, b_tech_id = 0, b_tech_planet = 0, b_tech_queue = '' WHERE id = :id;",
+            [':id' => $GLOBALS['USER']['id']]);
+        $metal = $GLOBALS['PLANET']['metal'];
+
+        $page = $this->page(ShowResearchPage::class, ['save']);
+        $eco = new ResourceUpdate();
+        $eco->setData($GLOBALS['USER'], $GLOBALS['PLANET']);
+        (new ReflectionProperty(ShowResearchPage::class, 'ecoObj'))->setValue($page, $eco);
+        $this->assertFalse((new ReflectionMethod(ShowResearchPage::class, 'CancelBuildingFromQueue'))->invoke($page));
+
+        $this->assertEquals($metal, $GLOBALS['PLANET']['metal']);
+        // What the request saves is the emptied queue.
+        $this->assertSame('', $GLOBALS['USER']['b_tech_queue']);
+        $this->assertEquals(0, $GLOBALS['USER']['b_tech_id']);
+    }
+
+    public function testASaveFromAnOlderReadDoesNotBringBackAResearchCancelledMeanwhile(): void
+    {
+        $this->setOrder(TIMESTAMP + 3600);
+        $user = $GLOBALS['USER'];
+        ResourceUpdate::rememberLoadedResearch($user);
+        // Another tab cancelled it after this request read the account.
+        self::$db->update("UPDATE %%USERS%% SET b_tech = 0, b_tech_id = 0, b_tech_planet = 0, b_tech_queue = '' WHERE id = :id;",
+            [':id' => $user['id']]);
+
+        (new ResourceUpdate())->SavePlanetToDB($user, $GLOBALS['PLANET']);
+
+        $this->assertSame('', self::$db->selectSingle('SELECT b_tech_queue FROM %%USERS%% WHERE id = :id;', [':id' => $user['id']], 'b_tech_queue'));
+    }
+
+    public function testAResearchFinishedByTwoRequestsAtOnceGivesOneLevel(): void
+    {
+        $level = (int) $GLOBALS['USER']['spy_tech'];
+        $this->setOrder(TIMESTAMP - 1);
+        // Both requests read the account before either saved.
+        $first = $second = $GLOBALS['USER'];
+        foreach ([$first, $second] as $user) {
+            (new ResourceUpdate())->CalcResource($user, $GLOBALS['PLANET'], true);
+        }
+
+        $this->assertEquals($level + 1, self::$db->selectSingle('SELECT spy_tech FROM %%USERS%% WHERE id = :id;', [':id' => $GLOBALS['USER']['id']], 'spy_tech'));
+    }
+
+    /** One Espionage order on this planet ending at $end, stored as the account row a request reads. */
+    private function setOrder(int $end): void
+    {
+        $GLOBALS['USER']['factor'] = getFactors($GLOBALS['USER']);
+        $GLOBALS['USER']['b_tech'] = $end;
+        $GLOBALS['USER']['b_tech_id'] = 106;
+        $GLOBALS['USER']['b_tech_planet'] = $GLOBALS['PLANET']['id'];
+        $GLOBALS['USER']['b_tech_queue'] = serialize([
+            [106, (int) $GLOBALS['USER']['spy_tech'] + 1, 3600, $end, $GLOBALS['PLANET']['id']],
+        ]);
+        $this->storeQueue();
+    }
+
+    /** Stores the queue set in $USER, as the account row a request reads. */
+    private function storeQueue(): void
+    {
+        self::$db->update('UPDATE %%USERS%% SET b_tech = :end, b_tech_id = :element, b_tech_planet = :planet, b_tech_queue = :queue WHERE id = :id;', [
+            ':end' => $GLOBALS['USER']['b_tech'], ':element' => $GLOBALS['USER']['b_tech_id'], ':planet' => $GLOBALS['USER']['b_tech_planet'],
+            ':queue' => $GLOBALS['USER']['b_tech_queue'], ':id' => $GLOBALS['USER']['id'],
+        ]);
+        unset($GLOBALS['USER']['research_loaded']);
+    }
+
+    public function testStaleNullQueueCannotEraseFirstOrder(): void
+    {
+        $old = $GLOBALS['USER'];
+        $old['b_tech_queue'] = null;
+        ResourceUpdate::rememberLoadedResearch($old);
+        $this->setOrder(TIMESTAMP + 3600);
+        (new ResourceUpdate())->SavePlanetToDB($old, $GLOBALS['PLANET']);
+        $this->assertSame($GLOBALS['USER']['b_tech_queue'], self::$db->selectSingle(
+            'SELECT b_tech_queue FROM %%USERS%% WHERE id = :id;', [':id' => $old['id']], 'b_tech_queue'));
+    }
+
+    public function testStaleCompletionDoesNotPayTwice(): void
+    {
+        foreach ([$this->otherPlanet, $GLOBALS['PLANET']] as $payer) {
+            $this->setOrder(TIMESTAMP - 1);
+            $queue = unserialize($GLOBALS['USER']['b_tech_queue']);
+            $queue[] = [109, 1, 3600, TIMESTAMP + 3599, $payer['id']];
+            $GLOBALS['USER']['b_tech_queue'] = serialize($queue);
+            $this->storeQueue();
+            $read = fn($id) => self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id = :id;', [':id' => $id]);
+            $before = $read($payer['id'])['metal'];
+            foreach ([1, 2] as $request) {
+                (new ResourceUpdate())->CalcResource($GLOBALS['USER'], $read($GLOBALS['PLANET']['id']), true);
+                $balance = $read($payer['id'])['metal'];
+                if ($request === 1) {
+                    $this->assertLessThan($before, $balance);
+                    $paid = $balance;
+                } else {
+                    $this->assertEquals($paid, $balance);
+                }
+            }
+        }
+    }
+
+    public function testStaleRemovalKeepsActiveResearch(): void
+    {
+        $this->setOrder(TIMESTAMP + 3600);
+        $page = $this->page(ShowResearchPage::class);
+        (new ReflectionProperty(ShowResearchPage::class, 'ecoObj'))->setValue($page, new ResourceUpdate());
+        $this->assertFalse((new ReflectionMethod(ShowResearchPage::class, 'RemoveBuildingFromQueue'))->invoke($page, 2));
+        $this->assertEquals(106, $GLOBALS['USER']['b_tech_id']);
+    }
+
+    public function testRepeatedResearchKeepsNextLevelDuration(): void
+    {
+        $this->setOrder(TIMESTAMP + 3600);
+        $queue = unserialize($GLOBALS['USER']['b_tech_queue']);
+        $queue[] = [108, 1, 1, TIMESTAMP + 3601, $GLOBALS['PLANET']['id']];
+        $queue[] = [106, $queue[0][1] + 1, 1, TIMESTAMP + 3602, $GLOBALS['PLANET']['id']];
+        $GLOBALS['USER']['b_tech_queue'] = serialize($queue);
+        $page = $this->page(ShowResearchPage::class);
+        (new ReflectionProperty(ShowResearchPage::class, 'ecoObj'))->setValue($page, new ResourceUpdate());
+        (new ReflectionMethod(ShowResearchPage::class, 'RemoveBuildingFromQueue'))->invoke($page, 2);
+        [$head, $next] = unserialize($GLOBALS['USER']['b_tech_queue']);
+        $planet = $GLOBALS['PLANET'];
+        $planet[$GLOBALS['resource'][31].'_inter'] = ResourceUpdate::getNetworkLevel($GLOBALS['USER'], $planet);
+        $duration = \BuildFunctions::getBuildingTime($GLOBALS['USER'], $planet, 106, null, false, $next[1]);
+        $this->assertEquals([$duration, $duration], [$next[2], $next[3] - $head[3]]);
     }
 }

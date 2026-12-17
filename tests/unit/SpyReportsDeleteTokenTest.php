@@ -46,6 +46,12 @@ class SpyReportsDeleteTokenTest extends UnitTestCase
         $this->assertTrue($this->confirmed());
     }
 
+    public function testAdminCannotDeleteAnotherPlayersReport(): void
+    {
+        $this->request('POST', $this->token());
+        $this->assertFalse($this->confirmed(2));
+    }
+
     public function testLinkCannotDelete(): void
     {
         // A GET is what a link or an image on another site sends, even with a copied token.
@@ -88,11 +94,12 @@ class SpyReportsDeleteTokenTest extends UnitTestCase
         return $method->invoke(null);
     }
 
-    private function confirmed(): bool
+    private function confirmed(int $ownerId = 1): bool
     {
         $page = (new ReflectionClass(ShowSpyReportsPage::class))->newInstanceWithoutConstructor();
         $method = new ReflectionMethod(ShowSpyReportsPage::class, 'isConfirmedPost');
         $method->setAccessible(true);
-        return $method->invoke($page);
+        $GLOBALS['USER'] = ['id' => 1, 'authlevel' => AUTH_ADM];
+        return $method->invoke($page, $ownerId);
     }
 }
