@@ -37,7 +37,8 @@ error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 // If date.timezone is invalid
 date_default_timezone_set(@date_default_timezone_get());
 
-ini_set('display_errors', 1);
+// Fatal errors the handlers cannot catch go to the log only, never on screen.
+ini_set('display_errors', PHP_SAPI === 'cli' ? 1 : 0);
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
 	header('Content-Type: text/html; charset=UTF-8');
 }

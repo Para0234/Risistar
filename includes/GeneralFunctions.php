@@ -542,6 +542,26 @@ function exceptionHandler($exception)
 	
 	$DIR		= MODE == 'INSTALL' ? '..' : '.';
 
+	// Only admins, the installer and the command line see the error details;
+	// players get a plain message. The details always go to the error log.
+	$showDetails	= PHP_SAPI === 'cli' || MODE === 'INSTALL'
+		|| (isset($GLOBALS['USER']['authlevel']) && (int) $GLOBALS['USER']['authlevel'] >= AUTH_ADM);
+	if($showDetails)
+	{
+		$errorBody	= '<b>Message: </b>'.$exception->getMessage().'<br>
+			<b>File: </b>'.$exception->getFile().'<br>
+			<b>Line: </b>'.$exception->getLine().'<br>
+			<b>URL: </b>'.PROTOCOL.HTTP_HOST.(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/CLI').'<br>
+			<b>PHP-Version: </b>'.PHP_VERSION.'<br>
+			<b>PHP-API: </b>'.php_sapi_name().'<br>
+			<b>2Moons Version: </b>'.$VERSION.'<br>
+			<b>Debug Backtrace:</b><br>'.makebr(htmlspecialchars($exception->getTraceAsString()));
+	}
+	else
+	{
+		$errorBody	= 'Une erreur inattendue est survenue. Réessayez dans quelques instants.<br><br><a href="'.$DIR.'/game.php">Retour au jeu</a>';
+	}
+
 	// Same cache-busting token as normal pages, so the 7-day CSS/JS cache never
 	// serves stale assets on the error page. It must never break the handler.
 	$REV		= preg_replace('/[^A-Za-z0-9._-]/', '', (string) $VERSION);
@@ -563,7 +583,7 @@ function exceptionHandler($exception)
 <!--[if IE 9 ]>    <html lang="de" class="no-js ie9"> <![endif]-->
 <!--[if (gt IE 9)|!(IE)]><!--> <html lang="de" class="no-js"> <!--<![endif]-->
 <head>
-	<title>'.$gameName.' - </title>-->
+	<title>'.$gameName.'</title>
 	<meta name="generator" content="2Moons '.$VERSION.'">
 	<!-- 
 		This website is powered by 2Moons '.$VERSION.'
@@ -572,6 +592,7 @@ function exceptionHandler($exception)
 		Information and contribution at http://2moons.cc/
 	-->
 	<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/boilerplate.css?v='.$REV.'">
 	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/ingame/main.css?v='.$REV.'">
 	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/jquery.css?v='.$REV.'">
@@ -612,14 +633,7 @@ function exceptionHandler($exception)
 	</tr>
 	<tr>
 		<td class="left">
-			<b>Message: </b>'.$exception->getMessage().'<br>
-			<b>File: </b>'.$exception->getFile().'<br>
-			<b>Line: </b>'.$exception->getLine().'<br>
-			<b>URL: </b>'.PROTOCOL.HTTP_HOST.(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/CLI').'<br>
-			<b>PHP-Version: </b>'.PHP_VERSION.'<br>
-			<b>PHP-API: </b>'.php_sapi_name().'<br>
-			<b>2Moons Version: </b>'.$VERSION.'<br>
-			<b>Debug Backtrace:</b><br>'.makebr(htmlspecialchars($exception->getTraceAsString())).'
+			'.$errorBody.'
 		</td>
 	</tr>
 </table>
