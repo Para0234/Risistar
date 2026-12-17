@@ -883,6 +883,7 @@ table.ally-table.tablesorter thead tr .headerSortDown::after {
 }
 
 textarea.ally-input {
+	box-sizing: border-box;
 	min-height: 120px;
 	line-height: 1.5;
 	resize: vertical;
@@ -1373,6 +1374,12 @@ body.popup.in-dialog .ally-popup-form > .rs-panel-head {
 }
 
 @media (max-width: 640px) {
+	/* The open BBCode panel stays above the favourites drawer (45). */
+	.ally-bb-pop {
+		position: relative;
+		z-index: 46;
+	}
+
 	.ally-panel > * {
 		margin-right: 10px;
 		margin-left: 10px;

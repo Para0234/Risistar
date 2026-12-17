@@ -12,9 +12,6 @@
 		{/if}
 		<dl class="ally-facts">
 			<div class="ally-fact"><dt>{$LNG.al_ally_info_members}</dt><dd>{$ally_member_scount|number} / {$ally_max_members|number}</dd></div>
-			{if $ally_web}
-			<div class="ally-fact ally-fact--wide"><dt>{$LNG.al_home_website}</dt><dd><a href="{$ally_web|escape:'html'}" target="_blank" rel="noopener noreferrer">{$ally_web|escape:'html'}</a></dd></div>
-			{/if}
 		</dl>
 		{if $ally_request}
 		<div class="ally-actionbar">

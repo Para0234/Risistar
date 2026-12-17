@@ -13,9 +13,6 @@
 		<dl class="ally-facts">
 			<div class="ally-fact"><dt>{$LNG.al_ally_info_members}</dt><dd>{$ally_members|number} / {$ally_max_members|number}</dd></div>
 			<div class="ally-fact"><dt>{$LNG.al_home_rank}</dt><dd>{$rankName}</dd></div>
-			{if $ally_web}
-			<div class="ally-fact ally-fact--wide"><dt>{$LNG.al_home_website}</dt><dd><a href="{$ally_web|escape:'html'}" target="_blank" rel="noopener noreferrer">{$ally_web|escape:'html'}</a></dd></div>
-			{/if}
 		</dl>
 		<nav class="ally-actionbar" aria-label="{$LNG.al_your_ally|escape:'html'}">
 			{if $rights.MEMBERLIST}<a class="ally-btn" href="game.php?page=alliance&amp;mode=memberList">{$LNG.al_user_list}</a>{/if}

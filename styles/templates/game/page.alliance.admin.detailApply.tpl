@@ -12,7 +12,6 @@
 			<div class="ally-fact"><dt>{$LNG.pl_name}</dt><dd>{$applyDetail.username}</dd></div>
 			<div class="ally-fact"><dt>{$LNG.pl_homeplanet}</dt><dd>{$applyDetail.name} <a href="#" onclick="parent.location = 'game.php?page=galaxy&galaxy={$applyDetail.galaxy}&system={$applyDetail.system}';return false;">[{$applyDetail.coordinates}]</a></dd></div>
 			<div class="ally-fact"><dt>{$LNG.al_request_register_time}</dt><dd>{$register_time}</dd></div>
-			<div class="ally-fact"><dt>{$LNG.al_request_last_onlinetime}</dt><dd>{$onlinetime}</dd></div>
 		</dl>
 		<div class="ally-table-wrap">
 			<table class="ally-table ally-table--compact">
@@ -53,7 +52,7 @@
 
 	<form action="game.php?page=alliance&amp;mode=admin&amp;action=sendAnswerToApply&amp;id={$applyDetail.applyID}" method="post" class="rs-panel rs-panel-wide ally-panel">
 		<header class="rs-panel-head"><h2 class="rs-panel-title"><label for="message">{$LNG.al_reply_to_request}</label></h2></header>
-		<textarea name="text" id="message" class="ally-input" cols="40" rows="6"></textarea>
+		<div><textarea name="text" id="message" class="ally-input" cols="40" rows="6"></textarea></div>
 		<div class="ally-actions ally-actions--end">
 			<button type="submit" name="answer" value="no" class="ally-btn ally-btn--danger">{$LNG.al_decline_request}</button>
 			<button type="submit" name="answer" value="yes" class="ally-btn ally-btn--primary">{$LNG.al_acept_request}</button>

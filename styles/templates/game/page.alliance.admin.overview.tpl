@@ -5,8 +5,7 @@
 	{include file="shared.alliance.adminNav.tpl" allyNav="overview"}
 
 	{if $imageRefused}<p class="ally-notice ally-notice--warn" role="alert">{$LNG.al_image_refused_notice}</p>{/if}
-	{if $webRefused}<p class="ally-notice ally-notice--warn" role="alert">{$LNG.al_web_refused_notice}</p>{/if}
-	{if $saved && !$imageRefused && !$webRefused}<p class="ally-notice ally-notice--ok" role="status">{$LNG.al_saved_notice}</p>{/if}
+	{if $saved && !$imageRefused}<p class="ally-notice ally-notice--ok" role="status">{$LNG.al_saved_notice}</p>{/if}
 
 	<form action="game.php?page=alliance&amp;mode=admin" method="post" class="ally-admin-form">
 		<input type="hidden" name="textMode" value="{$textMode}">
@@ -38,7 +37,6 @@
 				</fieldset>
 				<fieldset class="ally-fieldset">
 					<legend>{$LNG.al_options_public}</legend>
-					<label class="ally-field"><span class="ally-field-label">{$LNG.al_home_website}</span><input type="text" inputmode="url" name="web" class="ally-input{if $webRefused} is-invalid{/if}" value="{$ally_web|escape:'html'}" placeholder="https://" size="70" spellcheck="false"></label>
 					<label class="ally-field"><span class="ally-field-label">{$LNG.al_manage_image}</span><input type="text" inputmode="url" name="image" class="ally-input{if $imageRefused} is-invalid{/if}" value="{$ally_image|escape:'html'}" placeholder="https://i.imgur.com/exemple.png" size="70" spellcheck="false" aria-describedby="ally-image-hosts"></label>
 					<p class="ally-hint" id="ally-image-hosts">{$LNG.al_bb_image_rule}<br><span class="ally-hosts">{$bbImageHosts}</span></p>
 					<label class="ally-field"><span class="ally-field-label">{$LNG.al_view_stats}</span>{html_options name=stats options=$YesNoSelector selected=$ally_stats_data class="ally-input"}</label>

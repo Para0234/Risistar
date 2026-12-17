@@ -68,7 +68,7 @@ class ShowAlliancePage extends AbstractGamePage
 			':allianceId'	=> $allianceId
 		));
 
-		if($USER['ally_id'] == $allianceId)
+		if(!empty($this->allianceData) && $USER['ally_id'] == $allianceId)
 		{
 			if ($this->allianceData['ally_owner'] == $USER['id']) {
 				$this->rights	= array_combine($this->availableRanks, array_fill(0, count($this->availableRanks), true));
@@ -115,7 +115,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 		$this->setAllianceData($allianceId);
 
-		if(!isset($this->allianceData))
+		if(empty($this->allianceData))
 		{
 			$this->printMessage($LNG['al_not_exists']);
 		}
@@ -164,7 +164,6 @@ class ShowAlliancePage extends AbstractGamePage
 			'ally_description' 				=> BBCode::parse($this->allianceData['ally_description'], false),
 			'ally_id'	 					=> $this->allianceData['id'],
 			'ally_image' 					=> BBCode::sanitizeImageUrl($this->allianceData['ally_image']),
-			'ally_web'						=> BBCode::sanitizeLinkUrl($this->allianceData['ally_web']),
 			'ally_member_scount' 			=> $this->allianceData['ally_members'],
 			'ally_max_members' 				=> self::memberCap($this->allianceData['ally_max_members']),
 			'ally_name' 					=> $this->allianceData['ally_name'],
@@ -234,20 +233,20 @@ class ShowAlliancePage extends AbstractGamePage
 		$searchText	= HTTP::_GP('searchtext', '', UTF8_SUPPORT);
 		$searchList	= array();
 
-		if (!empty($searchText))
+		if ($searchText !== '')
 		{
-			$db	= Database::get();
-			$sql	= "SELECT id, ally_name, ally_tag, ally_members
+			$db = Database::get();
+			$pattern = '%'.strtr($searchText, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+			$sql = "SELECT id, ally_name, ally_tag, ally_members
 			FROM %%ALLIANCE%%
-			WHERE ally_universe = :universe AND ally_name LIKE :searchTextEqual
-			ORDER BY (
-			  IF(ally_name = :searchTextEqual, 1, 0) + IF(ally_name LIKE :searchTextLike, 1, 0)
-			) DESC,ally_name ASC LIMIT 25;";
+			WHERE ally_universe = :universe
+			  AND (ally_name LIKE :name ESCAPE '!' OR ally_tag LIKE :tag ESCAPE '!')
+			ORDER BY (ally_name = :exactName OR ally_tag = :exactTag) DESC, ally_name ASC LIMIT 25;";
 
-			$searchResult	= $db->select($sql, array(
-				':universe'         => Universe::current(),
-				':searchTextLike'   => '%'.$searchText.'%',
-				':searchTextEqual'  => $searchText
+			$searchResult = $db->select($sql, array(
+				':universe' => Universe::current(),
+				':name' => $pattern, ':tag' => $pattern,
+				':exactName' => $searchText, ':exactTag' => $searchText
 			));
 
 			foreach($searchResult as $searchRow)
@@ -300,8 +299,8 @@ class ShowAlliancePage extends AbstractGamePage
 			':universe'     => Universe::current()
 		));
 
-		if (!isset($allianceResult)) {
-			$this->redirectToHome();
+		if (empty($allianceResult)) {
+			$this->printMessage($LNG['al_not_exists']);
 		}
 
 		if($allianceResult['ally_request_notallow'] == 1)
@@ -336,6 +335,7 @@ class ShowAlliancePage extends AbstractGamePage
 				':time'			=> TIMESTAMP,
 				':userId'		=> $USER['id']
 			));
+			PlayerTelemetry::action('alliance.apply', ref: $allianceId);
 
 			$this->printMessage($LNG['al_request_confirmation_message'], array(array(
 				'label'	=> $LNG['sys_forward'],
@@ -362,15 +362,19 @@ class ShowAlliancePage extends AbstractGamePage
 		}
 
 		$db = Database::get();
-		$sql	= "SELECT a.ally_tag FROM %%ALLIANCE_REQUEST%% r INNER JOIN %%ALLIANCE%% a ON a.id = r.allianceId WHERE r.userId = :userId;";
-		$allyTag = $db->selectSingle($sql, array(
+		$sql = "SELECT a.id, a.ally_tag FROM %%ALLIANCE_REQUEST%% r INNER JOIN %%ALLIANCE%% a ON a.id = r.allianceId WHERE r.userId = :userId;";
+		$alliance = $db->selectSingle($sql, array(
 			':userId'	=> $USER['id']
-		), 'ally_tag');
+		));
+		$allyTag = $alliance['ally_tag'] ?? '';
 
 		$sql = "DELETE FROM %%ALLIANCE_REQUEST%% WHERE userId = :userId;";
 		$db->delete($sql, array(
 			':userId'	=> $USER['id']
 		));
+		if ($db->rowCount()) {
+			PlayerTelemetry::action('alliance.withdraw', ref: $alliance['id'] ?? 0);
+		}
 
 		$this->printMessage(sprintf($LNG['al_request_deleted'], $allyTag), array(array(
 			'label'	=> $LNG['sys_forward'],
@@ -471,17 +475,19 @@ class ShowAlliancePage extends AbstractGamePage
 
 		$db		= Database::get();
 
-		$sql	= 'SELECT COUNT(*) as count FROM %%ALLIANCE%% WHERE ally_universe = :universe
-        AND (ally_tag = :allianceTag OR ally_name = :allianceName);';
+		$sql	= 'SELECT ally_tag = :checkTag AS tagTaken FROM %%ALLIANCE%% WHERE ally_universe = :universe
+		AND (ally_tag = :allianceTag OR ally_name = :allianceName) LIMIT 1;';
 
-		$allianceCount = $db->selectSingle($sql, array(
+		$duplicate = $db->selectSingle($sql, array(
+			':checkTag' => $allianceTag,
 			':universe'	=> Universe::current(),
 			':allianceTag' => $allianceTag,
 			':allianceName' => $allianceName
-		), 'count');
+		));
 
-		if ($allianceCount != 0) {
-			$this->printMessage(sprintf($LNG['al_already_exists'], $allianceName), array(array(
+		if ($duplicate) {
+			$error = $duplicate['tagTaken'] ? sprintf($LNG['al_tag_taken'] ?? $LNG['al_already_exists'], $allianceTag) : sprintf($LNG['al_already_exists'], $allianceName);
+			$this->printMessage($error, array(array(
 				'label'	=> $LNG['sys_back'],
 				'url'	=> '?page=alliance&mode=create'
 			)));
@@ -513,6 +519,7 @@ class ShowAlliancePage extends AbstractGamePage
 			':allianceId'	=> $allianceId,
 			':userId'       => $USER['id']
 		));
+		PlayerTelemetry::action('alliance.create', ref: $allianceId);
 
 		$this->printMessage(sprintf($LNG['al_created'], $allianceName.' ['.$allianceTag.']'), array(array(
 			'label'	=> $LNG['sys_forward'],
@@ -642,7 +649,6 @@ class ShowAlliancePage extends AbstractGamePage
 
 		$this->assign(array(
 			'DiploInfo'					=> $this->getDiplomatic(),
-			'ally_web'					=> BBCode::sanitizeLinkUrl($this->allianceData['ally_web']),
 			'ally_tag'	 				=> $this->allianceData['ally_tag'],
 			'ally_members'	 			=> $this->allianceData['ally_members'],
 			'ally_max_members'	 		=> self::memberCap($this->allianceData['ally_max_members']),
@@ -732,6 +738,9 @@ class ShowAlliancePage extends AbstractGamePage
 		$db->update($sql, array(
 			':UserID'			=> $USER['id']
 		));
+		if ($db->rowCount() && $USER['ally_id']) {
+			PlayerTelemetry::action('alliance.leave', ref: $this->allianceData['id']);
+		}
 
 		$sql	= "UPDATE %%STATPOINTS%% SET id_ally = 0 WHERE id_owner = :UserID AND stat_type = 1;";
 		$db->update($sql, array(
@@ -789,6 +798,9 @@ class ShowAlliancePage extends AbstractGamePage
 				PlayerUtil::sendMessage($sendUsersRow['id'], $USER['id'], $title, 2, $subject, makebr($text), TIMESTAMP);
 				$sendList	.= "\n".$sendUsersRow['username'];
 			}
+			if ($sendUsersResult) {
+				PlayerTelemetry::action('alliance.circular', ref: $this->allianceData['id'], amount: count($sendUsersResult));
+			}
 
 			$this->sendJSON(array('message' => $sendList, 'error' => false));
 		}
@@ -844,23 +856,18 @@ class ShowAlliancePage extends AbstractGamePage
 		if (!in_array($textMode, array('external', 'internal', 'apply'), true)) {
 			$textMode = 'external';
 		}
-		$webRefused		= false;
 		$imageRefused	= false;
 
 		if ($send)
 		{
 			$db = Database::get();
 
-			// A refused address is not saved: the previous one stays (if it is still valid).
-			$webInput	= trim(HTTP::_GP('web', ''));
+			// A refused logo is not saved: the previous one stays (if it is still valid).
 			$imageInput	= trim(HTTP::_GP('image', ''));
-			$web		= BBCode::sanitizeLinkUrl($webInput);
 			$image		= BBCode::sanitizeImageUrl($imageInput);
-			$webRefused		= $webInput !== '' && $web === '';
 			$imageRefused	= $imageInput !== '' && $image === '';
 
 			$this->allianceData['ally_owner_range'] 		= HTTP::_GP('owner_range', '', true);
-			$this->allianceData['ally_web'] 				= $webRefused ? BBCode::sanitizeLinkUrl($this->allianceData['ally_web']) : $web;
 			$this->allianceData['ally_image'] 				= $imageRefused ? BBCode::sanitizeImageUrl($this->allianceData['ally_image']) : $image;
 			$this->allianceData['ally_request_notallow'] 	= HTTP::_GP('request_notallow', 0);
 			// Never below the members already in, never above the universe limit.
@@ -896,7 +903,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 				if($allianceCount != 0)
 				{
-					$this->printMessage(sprintf($LNG['al_already_exists'], $new_ally_tag), array(array(
+					$this->printMessage(sprintf($LNG['al_tag_taken'] ?? $LNG['al_already_exists'], $new_ally_tag), array(array(
 						'label'	=> $LNG['sys_back'],
 						'url'	=> 'game.php?page=alliance&mode=admin'
 					)));
@@ -968,7 +975,6 @@ class ShowAlliancePage extends AbstractGamePage
 			ally_name = :AllianceName,
 			ally_owner_range = :AllianceOwnerRange,
 			ally_image = :AllianceImage,
-			ally_web = :AllianceWeb,
 			ally_request_notallow = :AllianceRequestNotAllow,
 			ally_max_members = :AllianceMaxMember,
 			ally_request_min_points = :AllianceRequestMinPoints,
@@ -982,7 +988,6 @@ class ShowAlliancePage extends AbstractGamePage
 				':AllianceName'				=> $this->allianceData['ally_name'],
 				':AllianceOwnerRange'		=> $this->allianceData['ally_owner_range'],
 				':AllianceImage'			=> $this->allianceData['ally_image'],
-				':AllianceWeb'				=> $this->allianceData['ally_web'],
 				':AllianceRequestNotAllow'	=> $this->allianceData['ally_request_notallow'],
 		    	':AllianceMaxMember'        => $this->allianceData['ally_max_members'],
 				':AllianceRequestMinPoints'	=> $this->allianceData['ally_request_min_points'],
@@ -1023,9 +1028,7 @@ class ShowAlliancePage extends AbstractGamePage
 			'text' 						=> $text,
 			'ally_tag' 					=> $this->allianceData['ally_tag'],
 			'ally_name'					=> $this->allianceData['ally_name'],
-			'ally_web' 					=> BBCode::sanitizeLinkUrl($this->allianceData['ally_web']),
 			'ally_image'				=> BBCode::sanitizeImageUrl($this->allianceData['ally_image']),
-			'webRefused'				=> $webRefused,
 			'imageRefused'				=> $imageRefused,
 			'saved'						=> (bool) $send,
 			'bbImageHosts'				=> self::imageHostList(),
@@ -1113,7 +1116,7 @@ class ShowAlliancePage extends AbstractGamePage
 			$sql = "UPDATE %%USERS%% SET ally_rank_id = :AllyRank WHERE id = :UserID;";
 			$db->update($sql, array(
 				':UserID'	=> $USER['id'],
-				':AllyRank' => $Rank['ally_rank_id']
+				':AllyRank' => (int) $this->allianceData['ally_member_rank']
 			));
 
 			$sql = "UPDATE %%USERS%% SET ally_rank_id = 0 WHERE id = :LeaderID;";
@@ -1126,6 +1129,9 @@ class ShowAlliancePage extends AbstractGamePage
 				':LeaderID'	    => $postleader,
 				':AllianceID'   => $this->allianceData['id']
 			));
+			if ($db->rowCount()) {
+				PlayerTelemetry::action('alliance.transfer', target: $postleader, ref: $this->allianceData['id']);
+			}
 
 			$this->redirectToHome();
 		}
@@ -1201,13 +1207,12 @@ class ShowAlliancePage extends AbstractGamePage
 			r.`text`,
 			u.`username`,
 			u.`register_time`,
-			u.`onlinetime`,
 			u.`galaxy`,
 			u.`system`,
 			u.`planet`,
 			CONCAT_WS(\':\', u.`galaxy`, u.`system`, u.`planet`) AS `coordinates`,
 			@total_fights := u.`wons` + u.`loos` + u.`draws`,
-			@total_fights_percentage := @total_fights / 100,
+			@total_fights_percentage := IF(@total_fights = 0, 1, @total_fights / 100),
 			@total_fights AS `total_fights`,
 			u.`wons`,
 			ROUND(u.`wons` / @total_fights_percentage, 2) AS `wons_percentage`,
@@ -1271,7 +1276,6 @@ class ShowAlliancePage extends AbstractGamePage
 			'request_from'  => sprintf($LNG['al_request_from'], $applyDetail['username']),
 			'apply_time'    => _date($LNG['php_tdformat'], $applyDetail['time'], $USER['timezone']),
 			'register_time' => _date($LNG['php_tdformat'], $applyDetail['register_time'], $USER['timezone']),
-			'onlinetime'    => _date($LNG['php_tdformat'], $applyDetail['onlinetime'], $USER['timezone']),
 		));
 
 		$this->display('page.alliance.admin.detailApply.tpl');
@@ -1290,50 +1294,52 @@ class ShowAlliancePage extends AbstractGamePage
 		$answer		= HTTP::_GP('answer', '');
 		$applyID	= HTTP::_GP('id', 0);
 
-		$sql = "SELECT userId FROM %%ALLIANCE_REQUEST%% WHERE applyID = :applyID AND allianceId = :allianceId;";
+		$sql = "SELECT userId FROM %%ALLIANCE_REQUEST%% WHERE applyID = :applyID AND allianceId = :allianceId FOR UPDATE;";
 		$userId = $db->selectSingle($sql, array(
 			':applyID'	=> $applyID,
 			':allianceId'	=> $this->allianceData['id']
 		), 'userId');
 
-		if (empty($userId))
-		{
-			$this->printMessage($LNG['al_apply_not_exists'], array(array(
-				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=alliance&mode=admin&action=mangeApply'
-			)));
+		$back = array(array(
+			'label'	=> $LNG['sys_back'],
+			'url'	=> 'game.php?page=alliance&mode=admin&action=mangeApply'
+		));
+		if (empty($userId)) {
+			$this->printMessage($LNG['al_apply_not_exists'], $back);
+			return;
 		}
 
-		$cap = self::memberCap($this->allianceData['ally_max_members']);
 		if ($answer == 'yes') {
-			// Locked until the request ends, so a second acceptance waits and sees the new count
-			$this->allianceData['ally_members'] = $db->selectSingle('SELECT ally_members FROM %%ALLIANCE%% WHERE id = :allianceId FOR UPDATE;', array(
+			// Both the member count and the leader's limit may have changed.
+			$alliance = $db->selectSingle('SELECT ally_members, ally_max_members FROM %%ALLIANCE%% WHERE id = :allianceId FOR UPDATE;', array(
 				':allianceId'	=> $this->allianceData['id'],
-			), 'ally_members');
+			));
+			$cap = self::memberCap($alliance['ally_max_members']);
+			if ((int) $alliance['ally_members'] >= $cap) {
+				$this->printMessage(sprintf($LNG['al_alliance_full'], $cap), $back);
+				return;
+			}
 		}
-		if ($answer == 'yes' && (int) $this->allianceData['ally_members'] >= $cap)
-		{
-			$this->printMessage(sprintf($LNG['al_alliance_full'], $cap), array(array(
-				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=alliance&mode=admin&action=mangeApply'
-			)));
+
+		$db->delete('DELETE FROM %%ALLIANCE_REQUEST%% WHERE applyID = :applyID;', array(':applyID' => $applyID));
+		if (!$db->rowCount()) {
+			$this->printMessage($LNG['al_apply_not_exists'], $back);
 			return;
 		}
 
 		if ($answer == 'yes')
 		{
-			$sql = "DELETE FROM %%ALLIANCE_REQUEST%% WHERE applyID = :applyID";
-			$db->delete($sql, array(
-				':applyID'	=> $applyID
-			));
-
-			$sql = "UPDATE %%USERS%% SET ally_id = :allianceId, ally_register_time = :time, ally_rank_id = :rankID WHERE id = :userId;";
+			$sql = "UPDATE %%USERS%% SET ally_id = :allianceId, ally_register_time = :time, ally_rank_id = :rankID WHERE id = :userId AND ally_id = 0;";
 			$db->update($sql, array(
 				':allianceId'	=> $this->allianceData['id'],
 				':time'         => TIMESTAMP,
 				':rankID'		=> (int) ($this->allianceData['ally_member_rank'] ?? 0),
 				':userId'       => $userId
 			));
+			if (!$db->rowCount()) {
+				$this->printMessage($LNG['al_apply_not_exists'], $back);
+				return;
+			}
 
 			$sql = "UPDATE %%STATPOINTS%% SET id_ally = :allianceId WHERE id_owner = :userId AND stat_type = 1;";
 			$db->update($sql, array(
@@ -1351,17 +1357,13 @@ class ShowAlliancePage extends AbstractGamePage
 		}
 		else
 		{
-			$sql = "DELETE FROM %%ALLIANCE_REQUEST%% WHERE applyID = :applyID";
-			$db->delete($sql, array(
-				':applyID'	=> $applyID
-			));
-
 			$text		= $LNG['al_hi_the_alliance'] . $this->allianceData['ally_name'] . $LNG['al_has_declined'] . $text;
 			$subject	= $LNG['al_you_was_declined'] . $this->allianceData['ally_name'];
 		}
 
 		$senderName	= $LNG['al_the_alliance'] . $this->allianceData['ally_name'] . ' ['.$this->allianceData['ally_tag'].']';
 		PlayerUtil::sendMessage($userId, $USER['id'], $senderName, 2, $subject, $text, TIMESTAMP);
+		PlayerTelemetry::action($answer == 'yes' ? 'alliance.accept' : 'alliance.reject', target: $userId, ref: $this->allianceData['id']);
 		$this->redirectTo('game.php?page=alliance&mode=admin&action=mangeApply');
 	}
 
@@ -1466,6 +1468,16 @@ class ShowAlliancePage extends AbstractGamePage
 			}
 			else
 			{
+				foreach ($rankData as $rowData)
+				{
+					if (!PlayerUtil::isNameValid($rowData['rankName'] ?? ''))
+					{
+						$this->printMessage($LNG['al_invalid_rank_name'], array(array(
+							'label'	=> $LNG['sys_back'],
+							'url'	=> '?page=alliance&mode=admin&action=permissions'
+						)));
+					}
+				}
 				foreach ($rankData as $rankId => $rowData)
 				{
 					$sql = 'UPDATE %%ALLIANCE_RANK%% SET rankName = :rankName';
@@ -1651,6 +1663,9 @@ class ShowAlliancePage extends AbstractGamePage
 		$db->update($sql, array(
 			':id'	=> $id
 		));
+		if ($db->rowCount()) {
+			PlayerTelemetry::action('alliance.kick', target: $id, ref: $this->allianceData['id']);
+		}
 
 		$sql = "UPDATE %%STATPOINTS%% SET id_ally = 0 WHERE id_owner = :id AND stat_type = 1;";
 		$db->update($sql, array(
@@ -1739,6 +1754,9 @@ class ShowAlliancePage extends AbstractGamePage
 			':allianceId'   => $this->allianceData['id'],
 			':id'           => HTTP::_GP('id', 0)
 		));
+		if ($db->rowCount()) {
+			PlayerTelemetry::action('alliance.sign', ref: HTTP::_GP('id', 0));
+		}
 
 		$this->redirectTo('game.php?page=alliance&mode=admin&action=diplomacy');
 	}
@@ -1756,6 +1774,9 @@ class ShowAlliancePage extends AbstractGamePage
 			':allianceId'   => $this->allianceData['id'],
 			':id'           => HTTP::_GP('id', 0)
 		));
+		if ($db->rowCount()) {
+			PlayerTelemetry::action('alliance.end', ref: HTTP::_GP('id', 0));
+		}
 
 		$this->redirectTo('game.php?page=alliance&mode=admin&action=diplomacy');
 	}
@@ -1816,7 +1837,7 @@ class ShowAlliancePage extends AbstractGamePage
 		if(empty($targetAlliance)) {
 			$this->sendJSON(array(
 				'error'		=> true,
-				'message'	=> sprintf($LNG['al_diplo_no_alliance'], $targetAlliance['id']),
+				'message'	=> sprintf($LNG['al_diplo_no_alliance'], $id),
 			));
 		}
 
@@ -1840,11 +1861,13 @@ class ShowAlliancePage extends AbstractGamePage
 
 		if($level == 5)
 		{
+			$confirmation = $LNG['al_diplo_war_sent'] ?? $LNG['al_diplo_war'];
 			PlayerUtil::sendMessage($targetAlliance['ally_owner'], $USER['id'], $LNG['al_circular_alliance'].$this->allianceData['ally_tag'], 1, $LNG['al_diplo_war'], sprintf($LNG['al_diplo_war_mes'], "[".$this->allianceData['ally_tag']."] ".$this->allianceData['ally_name'], "[".$targetAlliance['ally_tag']."] ".$targetAlliance['ally_name'], $LNG['al_diplo_level'][$level], $text), TIMESTAMP);
 		}
 		else
 		{
-			PlayerUtil::sendMessage($targetAlliance['ally_owner'], $USER['id'], $LNG['al_circular_alliance'].$this->allianceData['ally_tag'], 1, $LNG['al_diplo_war'], sprintf($LNG['al_diplo_ask_mes'], $LNG['al_diplo_level'][$level], "[".$this->allianceData['ally_tag']."] ".$this->allianceData['ally_name'], "[".$targetAlliance['ally_tag']."] ".$targetAlliance['ally_name'], $text), TIMESTAMP);
+			$confirmation = $LNG['al_diplo_create_done'];
+			PlayerUtil::sendMessage($targetAlliance['ally_owner'], $USER['id'], $LNG['al_circular_alliance'].$this->allianceData['ally_tag'], 1, $LNG['al_diplo_ask'], sprintf($LNG['al_diplo_ask_mes'], $LNG['al_diplo_level'][$level], "[".$this->allianceData['ally_tag']."] ".$this->allianceData['ally_name'], "[".$targetAlliance['ally_tag']."] ".$targetAlliance['ally_name'], $text), TIMESTAMP);
 		}
 
 		$sql = "INSERT INTO %%DIPLO%% SET owner_1 = :allianceId, owner_2 = :allianceTargetID, level	= :level, accept = 0, accept_text = :text, universe	= :universe";
@@ -1855,10 +1878,11 @@ class ShowAlliancePage extends AbstractGamePage
 			':text'           => $text,
 			':universe'     => Universe::current()
 		));
+		PlayerTelemetry::action('alliance.propose', target: $targetAlliance['ally_owner'], ref: $db->lastInsertId(), element: $level);
 
 		$this->sendJSON(array(
 			'error'		=> false,
-			'message'	=> $LNG['al_diplo_create_done'],
+			'message'	=> $confirmation,
 		));
 	}
 }
