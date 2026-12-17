@@ -1,6 +1,4 @@
 'use strict';
-// Metal equivalent of [metal, crystal, deuterium] amounts, with the weights of the server.
-window.seriesValue = ({data}, amounts) => amounts.reduce((sum, v, i) => sum + v * data.value[i], 0);
 // Ships $id that hold $total with the cargo bonus of the player's own fleet (the first attacker).
 window.seriesShips = ({data, storage}, id, total) =>
     Math.ceil(total / (data.units[id].capacity * (1 + ((typeof storage === 'object' ? storage[0] : storage) ?? 0))));

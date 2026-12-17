@@ -169,15 +169,15 @@
         const ships = data.recyclers.map(id => number(window.seriesShips(job, id, m+c)) + ' ' + escape(names[id]));
         const debris = card(l.debris, amount(m+c), res([m,c]) +
             `<div class="sub">${ships.join(' · ')}</div>${l.moon} ${percent(s.moon/100)}${s.moonHigh > s.moonLow ? ` (${number(s.moonLow)}–${percent(s.moonHigh/100)})` : ''}`);
-        // In metal equivalent, like the plunder.
-        const value = window.seriesValue;
-        const net = s.loot - value(job, s.resources.attacker) - value(job, [0, 0, job.fuel ?? 0]);
-        const all = net + value(job, [m, c]);
+        // Metal + crystal + deuterium, like the losses: plunder, minus losses and fuel, plus the debris recycled.
+        const sum = a => a.reduce((x, y) => x + y, 0);
+        const net = s.loot - sum(s.resources.attacker) - (job.fuel ?? 0);
+        const all = net + m + c;
         const fuel = job.fuel === null ? l.unknown : l.fuel + ' ' + amount(job.fuel) + ' D';
-        const balance = !job.resources.some(Boolean) ? '' : card(l.balance,
+        const balance = card(l.balance,
             `<span style="color:var(--${all < 0 ? 'loss' : 'win'})">${signed(all)}</span>`,
             `<div class="sub">${l.loot} ${amount(s.loot)} · ${fuel}</div><div class="res">` +
-            [l.none, l.half, l.all].map((label, i) => `<span>${label} <em>${signed(net + value(job, [m, c])*i/2)}</em></span>`).join('') + '</div>');
+            [l.none, l.half].map((label, i) => `<span>${label} <em>${signed(net + (m + c)*i/2)}</em></span>`).join('') + '</div>');
         return '<div class="cards">' + issue + loss('attacker', l.attLoss, 'att') +
             loss('defender', l.defLoss, 'def') + debris + balance + '</div>';
     }

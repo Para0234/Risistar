@@ -77,7 +77,6 @@ class CombatEngine
 			'debris' => ['Ship' => $config->Fleet_Cdr / 100, 'Defense' => $config->Defs_Cdr / 100],
 			'moon' => ['factor' => (float) $config->moon_factor, 'cap' => (float) $config->moon_chance],
 			'loot' => Lairs::LOOT_SHARE,
-			'value' => array_values(ExpeditionLog::METAL_EQUIVALENT),
 		];
 	}
 

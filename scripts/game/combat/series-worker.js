@@ -1,8 +1,8 @@
 'use strict';
 importScripts('engine.js' + location.search);
 
-// Metal equivalent with the weights of the server.
-const equivalent = (data, amounts) => amounts.reduce((sum, v, i) => sum + v * data.value[i], 0);
+// Metal + crystal + deuterium, as battle reports count.
+const sum = amounts => amounts.reduce((a, b) => a + b, 0);
 const sides = ['attacker', 'defender'];
 
 // calculateSteal() for fleets that start empty, with the loot share of the server. Cargo bonus by attacking
@@ -38,10 +38,8 @@ function series(job) {
     const seeds = crypto.getRandomValues(new Uint32Array(count));
     const wins = {attacker: 0, draw: 0, defender: 0};
     const totals = {attacker: [0, 0, 0], defender: [0, 0, 0], debris: [0, 0]};
-    // losses: metal equivalent, to pick the fights to show. units: metal + crystal + deuterium, as battle reports count.
-    const losses = {}, units = {}, rows = [];
+    const units = {}, rows = [];
     for (const side of sides) {
-        losses[side] = new Float64Array(count);
         units[side] = new Float64Array(count);
         for (const [slot, fleet] of Object.entries(input[side + 's'])) {
             for (const [id, sent] of Object.entries(fleet.unit)) {
@@ -58,11 +56,10 @@ function series(job) {
         moon += r.moonChance;
         moonLow = Math.min(moonLow, r.moonChance);
         moonHigh = Math.max(moonHigh, r.moonChance);
-        const gain = equivalent(data, plunder(r, job));
+        const gain = sum(plunder(r, job));
         loot += gain;
         for (const side of sides) {
-            losses[side][n] = equivalent(data, r[side].losses);
-            units[side][n] = r[side].losses.reduce((a, b) => a + b, 0);
+            units[side][n] = sum(r[side].losses);
             r[side].losses.forEach((v, i) => totals[side][i] += v);
         }
         r.debris.forEach((v, i) => totals.debris[i] += v);
@@ -71,7 +68,7 @@ function series(job) {
             row.repaired += r[row.side].repaired[row.slot][row.id];
         }
         // Net advantage before recycling. Fuel is constant across the series.
-        const score = gain + losses.defender[n] - losses.attacker[n];
+        const score = gain + units.defender[n] - units.attacker[n];
         if (score > best) { best = score; bestSeed = seeds[n]; bestAt = n; }
         if (score < worst) { worst = score; worstSeed = seeds[n]; worstAt = n; }
         n++;
@@ -83,11 +80,11 @@ function series(job) {
             // Losses of the fights the report buttons open: most and least favourable to the attacker.
             stats[side] = {...distribution(units[side], n), best: units[side][bestAt], worst: units[side][worstAt]};
         }
-        const mean = side => losses[side].slice(0, n).reduce((a, b) => a + b, 0) / n;
+        const mean = side => sum(units[side].slice(0, n)) / n;
         const [attacker, defender] = sides.map(mean);
         let distance = Infinity, typical;
         for (let i = 0; i < n; i++) {
-            const delta = (losses.attacker[i] - attacker) ** 2 + (losses.defender[i] - defender) ** 2;
+            const delta = (units.attacker[i] - attacker) ** 2 + (units.defender[i] - defender) ** 2;
             if (delta < distance) { distance = delta; typical = seeds[i]; }
         }
         postMessage({n, done, wins, rounds: rounds / n, moon: moon / n, moonLow, moonHigh,
