@@ -38,7 +38,7 @@ class ShowFleetMissilePage extends AbstractGamePage
 
         $db					= Database::get();
 
-        $sql				= "SELECT id, id_owner FROM %%PLANETS%%
+        $sql				= "SELECT id, id_owner, lair_tier, moon_arrival FROM %%PLANETS%%
         WHERE universe = :universe AND galaxy = :targetGalaxy
         AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
 
@@ -50,22 +50,22 @@ class ShowFleetMissilePage extends AbstractGamePage
             ':targetType'   => $targetType
         ));
 
-        $Range				= FleetFunctions::GetMissileRange($USER[$resource[117]]);
-		$systemMin			= $PLANET['system'] - $Range;
-		$systemMax			= $PLANET['system'] + $Range;
-		
 		$error				= "";
-		
+
 		if (IsVacationMode($USER))
 			$error = $LNG['fl_vacation_mode_active'];
+		elseif (CorsairMoons::away($PLANET))
+			$error = $LNG['cm_away'];
 		elseif ($PLANET['silo'] < 4)
 			$error = $LNG['ma_silo_level'];
 		elseif ($USER['impulse_motor_tech'] == 0)
 			$error = $LNG['ma_impulse_drive_required'];
-		elseif ($targetGalaxy != $PLANET['galaxy'] || $targetSystem < $systemMin || $targetSystem > $systemMax)
+		elseif (!FleetFunctions::inMissileRange($PLANET, array('galaxy' => $targetGalaxy, 'system' => $targetSystem), $USER[$resource[117]]))
 			$error = $LNG['ma_not_send_other_galaxy'];
-		elseif (!$target)
+		elseif (!$target || CorsairMoons::away($target))
 			$error = $LNG['ma_planet_doesnt_exists'];
+		elseif (!empty($target['lair_tier']))
+			$error = $LNG['fl_invalid_mission'];
 		elseif (!in_array($primaryTarget, $reslist['defense']) && $primaryTarget != 0)
 			$error = $LNG['ma_wrong_target'];
 		elseif ($missileCount == 0)
@@ -77,7 +77,7 @@ class ShowFleetMissilePage extends AbstractGamePage
 			$target['id_owner'] = 0;
 			$targetUser = array('onlinetime' => 0, 'banaday' => 0, 'urlaubs_modus' => 0, 'authattack' => 0, 'authlevel' => 0);
 		} else {
-			$targetUser		= GetUserByID($target['id_owner'], array('onlinetime', 'banaday', 'urlaubs_modus', 'authattack', 'authlevel'));
+			$targetUser		= GetUserByID($target['id_owner'], array('onlinetime', 'banaday', 'urlaubs_modus', 'authattack', 'authlevel', 'is_corsair'));
 		}
 		
 		if (Config::get()->adm_attack == 1 && $targetUser['authattack'] > $USER['authlevel'])
@@ -88,7 +88,7 @@ class ShowFleetMissilePage extends AbstractGamePage
 		$sql = "SELECT total_points FROM %%STATPOINTS%% WHERE stat_type = '1' AND id_owner = :ownerId;";
         $User2Points = $db->selectSingle($sql, array(
             ':ownerId'  => $target['id_owner']
-        ));
+        )) ?: array('total_points' => 0);
 
 		$sql	= 'SELECT total_points
 		FROM %%STATPOINTS%%
@@ -97,7 +97,7 @@ class ShowFleetMissilePage extends AbstractGamePage
 		$USER	+= Database::get()->selectSingle($sql, array(
 			':userId'	=> $USER['id'],
 			':statType'	=> 1
-		));
+		)) ?: array('total_points' => 0);
 
         $IsNoobProtec	= CheckNoobProtec($USER, $User2Points, $targetUser);
 			

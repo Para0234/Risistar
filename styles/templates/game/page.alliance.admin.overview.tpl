@@ -1,165 +1,82 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-<table class="alliance-table alliance-admin-links">
-	<tr>
-		<th>{$LNG.al_manage_alliance}</th>
-	</tr>
-	<tr>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;action=permissions">{$LNG.al_manage_ranks}</a></td>
-	</tr>
-	<tr>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;action=members">{$LNG.al_manage_members}</a></td>
-	</tr>
-	{if $rights.DIPLOMATIC}
-	<tr>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacy">{$LNG.al_manage_diplo}</a></td>
-	</tr>
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<div class="ally-page">
+	{include file="shared.alliance.adminNav.tpl" allyNav="overview"}
+
+	{if $imageRefused}<p class="ally-notice ally-notice--warn" role="alert">{$LNG.al_image_refused_notice}</p>{/if}
+	{if $webRefused}<p class="ally-notice ally-notice--warn" role="alert">{$LNG.al_web_refused_notice}</p>{/if}
+	{if $saved && !$imageRefused && !$webRefused}<p class="ally-notice ally-notice--ok" role="status">{$LNG.al_saved_notice}</p>{/if}
+
+	<form action="game.php?page=alliance&amp;mode=admin" method="post" class="ally-admin-form">
+		<input type="hidden" name="textMode" value="{$textMode}">
+		<input type="hidden" name="send" value="1">
+
+		<section class="rs-panel rs-panel-wide ally-panel">
+			<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_texts}</h2></header>
+			<nav class="ally-subtabs" aria-label="{$LNG.al_texts|escape:'html'}">
+				<a class="ally-subtab{if $textMode == 'external'} is-active{/if}" href="game.php?page=alliance&amp;mode=admin&amp;textMode=external"{if $textMode == 'external'} aria-current="page"{/if}>{$LNG.al_outside_text}</a>
+				<a class="ally-subtab{if $textMode == 'internal'} is-active{/if}" href="game.php?page=alliance&amp;mode=admin&amp;textMode=internal"{if $textMode == 'internal'} aria-current="page"{/if}>{$LNG.al_inside_text}</a>
+				<a class="ally-subtab{if $textMode == 'apply'} is-active{/if}" href="game.php?page=alliance&amp;mode=admin&amp;textMode=apply"{if $textMode == 'apply'} aria-current="page"{/if}>{$LNG.al_request_text}</a>
+			</nav>
+			<p class="ally-hint">{if $textMode == 'internal'}{$LNG.al_text_hint_internal}{elseif $textMode == 'apply'}{$LNG.al_text_hint_apply}{else}{$LNG.al_text_hint_external}{/if}</p>
+			{include file="shared.alliance.bbEditor.tpl" editorId="text" editorValue=$text editorRows=14 editorPreview=true}
+			<div class="ally-actions ally-actions--end">
+				<button type="reset" class="ally-btn">{$LNG.al_circular_reset}</button>
+				<button type="submit" class="ally-btn ally-btn--primary">{$LNG.al_save}</button>
+			</div>
+		</section>
+
+		<section class="rs-panel rs-panel-wide ally-panel">
+			<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_manage_options}</h2></header>
+			<div class="ally-form-grid">
+				<fieldset class="ally-fieldset">
+					<legend>{$LNG.al_options_identity}</legend>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_tag}</span><input type="text" name="ally_tag" class="ally-input" value="{$ally_tag}" size="7" minlength="3" maxlength="7" required></label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_name}</span><input type="text" name="ally_name" class="ally-input" value="{$ally_name}" size="20" minlength="3" maxlength="25" required></label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_manage_founder_rank}</span><input type="text" name="owner_range" class="ally-input" value="{$ally_owner_range}" size="30"></label>
+				</fieldset>
+				<fieldset class="ally-fieldset">
+					<legend>{$LNG.al_options_public}</legend>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_home_website}</span><input type="text" inputmode="url" name="web" class="ally-input{if $webRefused} is-invalid{/if}" value="{$ally_web|escape:'html'}" placeholder="https://" size="70" spellcheck="false"></label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_manage_image}</span><input type="text" inputmode="url" name="image" class="ally-input{if $imageRefused} is-invalid{/if}" value="{$ally_image|escape:'html'}" placeholder="https://i.imgur.com/exemple.png" size="70" spellcheck="false" aria-describedby="ally-image-hosts"></label>
+					<p class="ally-hint" id="ally-image-hosts">{$LNG.al_bb_image_rule}<br><span class="ally-hosts">{$bbImageHosts}</span></p>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_view_stats}</span>{html_options name=stats options=$YesNoSelector selected=$ally_stats_data class="ally-input"}</label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_view_diplo}</span>{html_options name=diplo options=$YesNoSelector selected=$ally_diplo_data class="ally-input"}</label>
+				</fieldset>
+				<fieldset class="ally-fieldset">
+					<legend>{$LNG.al_manage_requests}</legend>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_manage_requests}</span>{html_options name=request_notallow options=$RequestSelector selected=$ally_request_notallow class="ally-input"}</label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_set_max_members} <span class="ally-muted">({$ally_members|number} {$LNG.al_options_current}{if $ally_max_members_limit}, {$LNG.al_options_max} {$ally_max_members_limit|number}{/if})</span></span><input type="number" min="1"{if $ally_max_members_limit} max="{$ally_max_members_limit}"{/if} name="ally_max_members" class="ally-input" value="{$ally_max_members}" size="8"></label>
+					<label class="ally-field"><span class="ally-field-label">{$LNG.al_manage_request_min_points}</span><input type="number" min="0" name="request_min_points" class="ally-input" value="{$ally_request_min_points}" size="30"></label>
+				</fieldset>
+				<fieldset class="ally-fieldset">
+					<legend>{$LNG.al_view_events}</legend>
+					<div class="ally-checks">
+						{foreach $available_events as $id => $mission}
+						<label class="ally-check"><input type="checkbox" name="events[]" value="{$id}"{if in_array($id, $ally_events)} checked{/if}> <span>{$mission}</span></label>
+						{/foreach}
+					</div>
+				</fieldset>
+			</div>
+			<div class="ally-actions ally-actions--end">
+				<button type="reset" class="ally-btn">{$LNG.al_circular_reset}</button>
+				<button type="submit" class="ally-btn ally-btn--primary">{$LNG.al_save}</button>
+			</div>
+		</section>
+	</form>
+
+	{if $AllianceOwner}
+	<section class="rs-panel rs-panel-wide ally-panel ally-danger-zone">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_sensitive_actions}</h2></header>
+		<div class="ally-actions">
+			<form action="game.php?page=alliance&amp;mode=admin&amp;action=transfer" method="post"><button type="submit" class="ally-btn">{$LNG.al_transfer_alliance}</button></form>
+			<form action="game.php?page=alliance&amp;mode=admin&amp;action=close" method="post" data-rs-confirm="{$LNG.al_close_ally|escape:'html'}"><button type="submit" class="ally-btn ally-btn--danger">{$LNG.al_disolve_alliance}</button></form>
+		</div>
+	</section>
 	{/if}
-</table>
-<form action="game.php?page=alliance&mode=admin" method="post">
-<input type="hidden" name="textMode" value="{$textMode}">
-<input type="hidden" name="send" value="1">
-<table class="alliance-table alliance-texts-table">
-	<tr>
-		<th colspan="3">{$LNG.al_texts}</th>
-	</tr>
-	<tr>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;textMode=external">{$LNG.al_outside_text}</a></td>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;textMode=internal">{$LNG.al_inside_text}</a></td>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;textMode=apply">{$LNG.al_request_text}</a></td>
-	</tr>
-	<tr>
-		<td colspan="3">
-			<textarea name="text" id="text" cols="70" rows="15" class="tinymce">{$text}</textarea>
-		</td>
-	</tr>
-	<tr>
-		<td colspan="3">
-			<input type="reset" value="{$LNG.al_circular_reset}"> 
-			<input type="submit" value="{$LNG.al_save}">
-		</td>
-	</tr>
-</table>
-<table class="alliance-table alliance-options-table">
-	<tr>
-		<th colspan="2">{$LNG.al_manage_options}</th>
-	</tr>
-	<tr>
-		<td>{$LNG.al_tag}</td>
-		<td><input type="text" name="ally_tag" value="{$ally_tag}" size="8" maxlength="8" required></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_name}</td>
-		<td><input type="text" name="ally_name" value="{$ally_name}" size="20" maxlength="30" required></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_manage_founder_rank}</td>
-		<td><input type="text" name="owner_range" value="{$ally_owner_range}" size="30"></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_web_site}</td>
-		<td><input type="text" name="web" value="{$ally_web}" size="70"></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_manage_image}</td>
-		<td><input type="text" name="image" value="{$ally_image}" size="70"></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_view_stats}</td>
-		<td>{html_options name=stats options=$YesNoSelector selected=$ally_stats_data}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_view_diplo}</td>
-		<td>{html_options name=diplo options=$YesNoSelector selected=$ally_diplo_data}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_view_events}</td>
-		<td>
-			<select name="events[]" size="{$available_events|@count}" multiple>
-				{foreach $available_events as $id => $mission}
-					{foreach $ally_events as $selected_events}
-						{if $selected_events == $id}
-							{assign var=selected value=selected}
-							{break}
-						{else}
-							{assign var=selected value=''}
-						{/if}
-					{/foreach}
-					<option value="{$id}" {$selected}>{$mission}</option>
-				{/foreach}
-			</select>
-		</td>
-	</tr>
-	<tr>
-		<th colspan="2">{$LNG.al_manage_requests}</th>
-	</tr>
-	<tr>
-		<td>{$LNG.al_manage_requests}</td>
-		<td>{html_options name=request_notallow options=$RequestSelector selected=$ally_request_notallow}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_set_max_members}</th>
-		<td>{$ally_members} / <input type="number" min="1" name="ally_max_members" value="{$ally_max_members}" size="8"></th>
-    </tr>
-	<tr>
-		<td>{$LNG.al_manage_request_min_points}</td>
-		<td><input type="number" min="0" name="request_min_points" value="{$ally_request_min_points}" size="30"></td>
-	</tr>
-	<tr>
-		<td colspan="3">
-			<input type="reset" value="{$LNG.al_circular_reset}">
-			<input type="submit" value="{$LNG.al_save}">
-		</td>
-	</tr>
-</table>
-</form>
-{if $AllianceOwner}
-<table class="alliance-table alliance-sensitive-actions">
-	<tr>
-		<th>{$LNG.al_sensitive_actions}</th>
-	</tr>
-	<tr>
-		<td>
-			<form action="game.php?page=alliance&amp;mode=admin&amp;action=close" method="post" data-rs-confirm="{$LNG.al_close_ally|escape:'html'}"><input type="submit" value="{$LNG.al_disolve_alliance}"></form>
-			<form action="game.php?page=alliance&amp;mode=admin&amp;action=transfer" method="post"><input type="submit" value="{$LNG.al_transfer_alliance}"></form>
-		</td>
-	</tr>
-</table>
-{/if}
+</div>
 {/block}
 {block name="script" append}
-<script type="text/javascript" src="scripts/base/tinymce/tiny_mce_gzip.js"></script>
-<script type="text/javascript">
-$(function() {
-	tinyMCE_GZ.init({
-		plugins : 'bbcode,fullscreen',
-		themes : 'advanced',
-		languages : '{$lang}',
-		disk_cache : true,
-		debug : false
-	}, function() {
-		tinyMCE.init({
-			language : '{$lang}',
-			script_url : 'scripts/base/tinymce/tiny_mce.js',
-			theme : "advanced",
-			mode : "textareas",
-			plugins : "bbcode,fullscreen",
-			theme_advanced_buttons1 : "bold,italic,underline,undo,redo,link,unlink,image,forecolor,styleselect,removeformat,cleanup,code,fullscreen",
-			theme_advanced_buttons2 : "",
-			theme_advanced_buttons3 : "",
-			theme_advanced_toolbar_location : "bottom",
-			theme_advanced_toolbar_align : "center",
-			theme_advanced_styles : "Code=codeStyle;Quote=quoteStyle",
-			content_css : "{$dpath}formate.css",
-			entity_encoding : "raw",
-			add_unload_trigger : false,
-			remove_linebreaks : false,
-			fullscreen_new_window : false,
-			fullscreen_settings : {
-				theme_advanced_path_location : "top"
-			}
-		});
-	});
-});
-</script>
+<script src="scripts/game/bbcodeEditor.js?v={$REV}"></script>
 {/block}

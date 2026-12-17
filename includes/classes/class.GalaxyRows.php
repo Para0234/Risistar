@@ -55,7 +55,7 @@ class GalaxyRows
 
         $sql	= 'SELECT SQL_BIG_RESULT DISTINCT
 		p.galaxy, p.system, p.planet, p.id, p.id_owner, p.name, p.image, p.last_update, p.diameter, p.temp_min, p.destruyed, p.der_metal, p.der_crystal, p.id_luna, p.lair_tier, 
-		u.id as userid, u.ally_id, u.username, u.onlinetime, u.urlaubs_modus, u.banaday, u.is_corsair, u.authlevel,
+		u.id as userid, u.ally_id, u.username, u.onlinetime, u.urlaubs_modus, u.banaday, u.is_corsair, u.class_corsair, u.id_planet, u.authlevel,
 		m.id as m_id, m.id_owner as m_owner, mu.username as m_owner_name, m.moon_role as m_role, m.moon_arrival as m_arrival, m.image as m_image, m.diameter as m_diameter, m.name as m_name, m.temp_min as m_temp_min, m.last_update as m_last_update,
 		s.total_points, s.total_rank, 
 		a.id as allyid, a.ally_tag, a.ally_web, a.ally_members, a.ally_name, 
@@ -325,6 +325,8 @@ class GalaxyRows
 				$image	= CorsairMoons::SPHERE_AWAY;
 			} elseif ($this->galaxyRow['m_role'] == CorsairMoons::MOBILE) {
 				$image	= CorsairMoons::SPHERE;
+			} elseif ($this->galaxyRow['m_role'] == CorsairMoons::BASTION) {
+				$image	= CorsairMoons::SPHERE_BASTION;
 			}
 			// A moon over a planet of someone else (the mobile moon at a lair) takes the missions of its own owner.
 			$missions	= $this->galaxyData[$this->galaxyRow['planet']]['missions'];
@@ -349,11 +351,15 @@ class GalaxyRows
 
 	protected function getPlanetData()
 	{
+		$image	= empty($this->galaxyRow['lair_tier']) ? $this->galaxyRow['image'] : Lairs::sphere($this->galaxyRow['image'], (int) $this->galaxyRow['id']);
+		// The home planet of the Corsair has its own sphere, which keeps its look
+		$home	= !empty($this->galaxyRow['class_corsair']) && $this->galaxyRow['id'] == $this->galaxyRow['id_planet'];
 		$this->galaxyData[$this->galaxyRow['planet']]['planet']	= array(
 			'id'			=> $this->galaxyRow['id'],
 			'size'			=> self::sphereSize('planet', $this->galaxyRow['diameter']),
 			'name'			=> htmlspecialchars($this->galaxyRow['name'], ENT_QUOTES, "UTF-8"),
-			'image'			=> empty($this->galaxyRow['lair_tier']) ? $this->galaxyRow['image'] : Lairs::sphere($this->galaxyRow['image'], (int) $this->galaxyRow['id']),
+			'image'			=> $home ? CorsairMoons::SPHERE_HOME : $image,
+			'turned'		=> !$home,
 			'phalanx'		=> isModuleAvailable(MODULE_PHALANX) && ShowPhalanxPage::allowPhalanx($this->galaxyRow['galaxy'], $this->galaxyRow['system']),
 		);
 	}

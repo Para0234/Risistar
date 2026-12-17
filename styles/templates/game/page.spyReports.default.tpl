@@ -9,7 +9,6 @@
 	<div class="empire-settings-body">
 	<label><input type="checkbox" id="empireOptZeros"> {$LNG.zero_show|default:'Afficher les lignes à 0'}</label>
 	<label><input type="checkbox" id="empireOptCompact"> {$LNG.compact_option|default:'Nombres compactés'}</label>
-	<label><input type="checkbox" id="spyOptSkipDeleteConfirm"> {$LNG.spy_skip_delete_confirm}</label>
 	</div>
 </div>
 <div id="spySearchMenu" class="empire-settings-menu spy-settings-menu spy-tool-menu" hidden>
@@ -72,6 +71,8 @@
 					<option value="time"{if $filters.sort == 'time'} selected{/if}>{$LNG.spy_sort_time}</option>
 					<option value="coords"{if $filters.sort == 'coords'} selected{/if}>{$LNG.spy_sort_coords}</option>
 					<option value="resources"{if $filters.sort == 'resources'} selected{/if} title="{$LNG.spy_sort_resources_hint}">{$LNG.spy_sort_resources}</option>
+					<option value="fleet"{if $filters.sort == 'fleet'} selected{/if}>{$LNG.spy_cards_fleet}</option>
+					<option value="defense"{if $filters.sort == 'defense'} selected{/if}>{$LNG.spy_cards_defense}</option>
 				</select>
 			</label>
 			<label>
@@ -95,6 +96,7 @@ var spyExtraParam = {$extraParam|json};
 var spyQueryBase = {$queryBase|json};
 var spyToken = {$spyToken|json};
 var spyDialogCancelLabel = {$LNG.spy_delete_cancel|json};
+var spyDeleteConfirm = {$spyDeleteConfirm|json};
 var spyDialogDontAskLabel = {$LNG.spy_delete_dont_ask|json};
 {literal}
 var spyReloadXhr = null;
@@ -102,7 +104,6 @@ var spyMenuHost = null;
 var spyMenuEl = null;
 var spyToolMenu = null;
 var spyToolSelector = null;
-var SPY_SKIP_DELETE_KEY = 'risistar.spySkipDeleteConfirm';
 
 function spyMenuToggle(host) {
 	return host ? host.querySelector('.spy-history-toggle, .spy-purge-toggle') : null;
@@ -173,36 +174,6 @@ function openSpyMenu(host, toggleSel, menuSel) {
 	placeSpyMenu(toggle, menu, host);
 }
 
-function spyPrefOn(key) {
-	try {
-		return localStorage.getItem(key) === '1';
-	} catch (e) {
-		return false;
-	}
-}
-
-function spyWritePref(key, on) {
-	try {
-		localStorage.setItem(key, on ? '1' : '0');
-	} catch (e) {}
-}
-
-function spySkipDeleteConfirm() {
-	var box = document.getElementById('spyOptSkipDeleteConfirm');
-	if (box) {
-		return box.checked;
-	}
-	return spyPrefOn(SPY_SKIP_DELETE_KEY);
-}
-
-function spySetSkipDeleteConfirm(on) {
-	spyWritePref(SPY_SKIP_DELETE_KEY, on);
-	var box = document.getElementById('spyOptSkipDeleteConfirm');
-	if (box) {
-		box.checked = on;
-	}
-}
-
 function openSpyDialog(opts) {
 	opts = opts || {};
 	if (!opts.params) {
@@ -211,29 +182,27 @@ function openSpyDialog(opts) {
 	RisistarDialog.confirm(opts.title || '', {
 		confirmLabel: opts.confirm || '',
 		cancelLabel: spyDialogCancelLabel,
-		checkboxLabel: opts.skipPref ? spyDialogDontAskLabel : '',
+		checkboxLabel: opts.dontAsk ? spyDialogDontAskLabel : '',
 		danger: true
 	}).then(function (result) {
 		if (!result.confirmed) {
 			return;
 		}
-		if (opts.skipPref && result.checked) {
-			spySetSkipDeleteConfirm(true);
+		if (opts.dontAsk && result.checked) {
+			spyDeleteConfirm = false;
+			fetch('game.php?page=spyReports&mode=skipDeleteConfirm&ajax=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+				body: new URLSearchParams({token: spyToken}).toString()
+			}).catch(function () {});
 		}
 		spyFetch(opts.params, {post: true});
 	});
 }
 
 function initSpyPrefs() {
-	var skipBox = document.getElementById('spyOptSkipDeleteConfirm');
 	document.cookie = 'risistar_spyAutoPurge=; Path=/; Max-Age=0; SameSite=Lax';
-	if (!skipBox) {
-		return;
-	}
-	skipBox.checked = spyPrefOn(SPY_SKIP_DELETE_KEY);
-	skipBox.addEventListener('change', function () {
-		spyWritePref(SPY_SKIP_DELETE_KEY, skipBox.checked);
-	});
 }
 
 function spyHistoryChange(id, current, latest) {
@@ -543,9 +512,6 @@ function spyFetch(params, opts) {
 		document.querySelectorAll('input[name="extra"]').forEach(function (field) {
 			field.value = spyExtraParam;
 		});
-		try {
-			localStorage.setItem('risistar.spyExtra', spyExtraParam);
-		} catch (e) {}
 		if (opts.push !== false) {
 			var state = new URLSearchParams(spyQueryBase);
 			state.set('page', 'spyReports');
@@ -574,18 +540,9 @@ function spyFetch(params, opts) {
 (function () {
 	$(function () {
 		initSpyPrefs();
+		// An older snapshot stays in the page address only: coming back to the page shows the newest reports.
 		try {
-			var params = new URLSearchParams(location.search);
-			if (params.has('extra')) {
-				localStorage.setItem('risistar.spyExtra', params.get('extra') || '');
-			} else {
-				var stored = localStorage.getItem('risistar.spyExtra');
-				if (stored) {
-					params.set('page', 'spyReports');
-					params.set('extra', stored);
-					spyFetch(params, {push: true});
-				}
-			}
+			localStorage.removeItem('risistar.spyExtra');
 		} catch (e) {}
 		$(document).on('click', '.spy-tool-toggle', function (event) {
 			event.preventDefault();
@@ -692,13 +649,12 @@ function spyFetch(params, opts) {
 				openSpyDialog({
 					params: url.searchParams,
 					title: this.getAttribute('data-confirm') || '',
-					confirm: this.getAttribute('data-confirm-label') || '',
-					skipPref: false
+					confirm: this.getAttribute('data-confirm-label') || ''
 				});
 				return;
 			}
 			if (this.classList.contains('spy-delete')) {
-				if (spySkipDeleteConfirm()) {
+				if (!spyDeleteConfirm) {
 					spyFetch(url.searchParams, {post: true});
 					return;
 				}
@@ -706,7 +662,7 @@ function spyFetch(params, opts) {
 					params: url.searchParams,
 					title: this.getAttribute('data-confirm') || '',
 					confirm: this.getAttribute('data-confirm-label') || '',
-					skipPref: true
+					dontAsk: true
 				});
 				return;
 			}

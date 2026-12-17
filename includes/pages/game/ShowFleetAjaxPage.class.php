@@ -57,6 +57,10 @@ class ShowFleetAjaxPage extends AbstractGamePage
 			$this->sendData(601, $LNG['fa_planet_not_exist']);
 		}
 
+		if (CorsairMoons::away($PLANET)) {
+			$this->sendData(601, $LNG['cm_away']);
+		}
+
 		if ($maxSlots <= $activeSlots) {
 			$this->sendData(612, $LNG['fa_no_more_slots']);
 		}
@@ -91,14 +95,13 @@ class ShowFleetAjaxPage extends AbstractGamePage
 					':planetID' => $planetID
 				), 'sum');
 
-				$recElementIDs	= array(219, 209);
-
 				$fleetArray		= array();
 
-				foreach($recElementIDs as $elementID)
+				foreach(FleetFunctions::RECYCLERS as $elementID)
 				{
-					$shipsNeed 		= min(ceil($totalDebris / $pricelist[$elementID]['capacity']), $PLANET[$resource[$elementID]]);
-					$totalDebris	-= ($shipsNeed * $pricelist[$elementID]['capacity']);
+					$capacity		= FleetFunctions::GetFleetRoom(array($elementID => 1), $USER['factor']);
+					$shipsNeed 		= min(ceil($totalDebris / $capacity), $PLANET[$resource[$elementID]]);
+					$totalDebris	-= ($shipsNeed * $capacity);
 
 					$fleetArray[$elementID]	= $shipsNeed;
 					$this->returnData['ships'][$elementID]	= $PLANET[$resource[$elementID]] - $shipsNeed;
@@ -130,7 +133,9 @@ class ShowFleetAjaxPage extends AbstractGamePage
 		planet.system as `system`,
 		planet.planet as planet,
 		planet.planet_type as planet_type,
-		total_points, onlinetime, urlaubs_modus, banaday, authattack, authlevel
+		planet.lair_tier as lair_tier,
+		planet.moon_arrival as moon_arrival,
+		total_points, onlinetime, urlaubs_modus, banaday, authattack, authlevel, is_corsair
 		FROM %%PLANETS%% planet
 		INNER JOIN %%USERS%% user ON planet.id_owner = user.id
 		LEFT JOIN %%STATPOINTS%% as stat ON stat.id_owner = user.id AND stat.stat_type = '1'
@@ -140,8 +145,12 @@ class ShowFleetAjaxPage extends AbstractGamePage
 			':planetID' => $planetID
 		));
 
-		if (empty($targetData)) {
+		if (empty($targetData) || CorsairMoons::away($targetData)) {
 			$this->sendData(601, $LNG['fa_planet_not_exist']);
+		}
+
+		if ($targetMission == 6 && !empty($targetData['lair_tier']) && !in_array(6, Lairs::missions())) {
+			$this->sendData(619, $LNG['fa_action_not_allowed']);
 		}
 
 		if($targetMission == 6)
@@ -160,7 +169,7 @@ class ShowFleetAjaxPage extends AbstractGamePage
 			$USER	+= Database::get()->selectSingle($sql, array(
 				':userId'	=> $USER['id'],
 				':statType'	=> 1
-			));
+			)) ?: array('total_points' => 0);
 
 			$IsNoobProtec	= CheckNoobProtec($USER, $targetData, $targetData);
 
@@ -177,11 +186,10 @@ class ShowFleetAjaxPage extends AbstractGamePage
 			}
 		}
 
-		$SpeedFactor    	= FleetFunctions::GetGameSpeedFactor();
-		$Distance    		= FleetFunctions::GetTargetDistance(array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']), array($targetData['galaxy'], $targetData['system'], $targetData['planet']));
-		$SpeedAllMin		= FleetFunctions::GetFleetMaxSpeed($fleetArray, $USER);
-		$Duration			= FleetFunctions::GetMissionDuration(10, $SpeedAllMin, $Distance, $SpeedFactor, $USER);
-		$consumption		= FleetFunctions::GetFleetConsumption($fleetArray, $Duration, $Distance, $USER, $SpeedFactor);
+		$quote				= FleetFunctions::flightQuote($fleetArray, $USER, array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']),
+			array($targetData['galaxy'], $targetData['system'], $targetData['planet']), 10);
+		$Duration			= $quote['duration'];
+		$consumption		= $quote['consumption'];
 
 		$UserDeuterium   	-= $consumption;
 
@@ -189,7 +197,7 @@ class ShowFleetAjaxPage extends AbstractGamePage
 			$this->sendData(613, $LNG['fa_not_enough_fuel']);
 		}
 
-		if($consumption > FleetFunctions::GetFleetRoom($fleetArray)) {
+		if($consumption > FleetFunctions::GetFleetRoom($fleetArray, $USER['factor'])) {
 			$this->sendData(613, $LNG['fa_no_fleetroom']);
 		}
 

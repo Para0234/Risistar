@@ -1,41 +1,100 @@
-var resttime	= 0;
-var time		= 0;
-var endtime		= 0;
-var interval	= 0;
-var buildname	= "";
+// Research queue countdown, progress bar and tab title.
+// window.startResearchTimer() (alias window.startQueueTimer) can be called
+// again after the page content was replaced: it stops the previous run first.
+(function (window, document, $) {
+	'use strict';
 
-function Buildlist() {
-	var rest	= resttime - (serverTime.getTime() - startTime) / 1000;
-	if (rest <= 0) {
-		window.clearInterval(interval);
-		$('#time').text(Ready);
-		$('#command').remove();
-		document.title	= Ready + ' - ' + Gamename;
-		window.setTimeout(function() {
-			window.location.href = 'game.php?page=research&passive_reload=queue';
-		}, 1000);
+	if (window.startResearchTimer) {
+		return;
+	}
+
+	var RELOAD_URL = 'game.php?page=research&passive_reload=queue';
+	var state = {
+		interval: null,
+		reloadTimeout: null,
+		progressTimeout: null,
+		progress: null,
+		resttime: 0,
+		time: 0,
+		buildname: ''
+	};
+
+	function toNumber(value) {
+		var number = parseFloat(value);
+		return isFinite(number) ? number : 0;
+	}
+
+	function stop() {
+		if (state.interval !== null) {
+			window.clearInterval(state.interval);
+			state.interval = null;
+		}
+		if (state.reloadTimeout !== null) {
+			window.clearTimeout(state.reloadTimeout);
+			state.reloadTimeout = null;
+		}
+		if (state.progressTimeout !== null) {
+			window.clearTimeout(state.progressTimeout);
+			state.progressTimeout = null;
+		}
+		if (state.progress) {
+			state.progress.stop(true, false);
+			state.progress.find('.ui-progressbar-value').stop(true, false);
+			state.progress = null;
+		}
+	}
+
+	function tick() {
+		var rest = state.resttime - (serverTime.getTime() - startTime) / 1000;
+		if (rest <= 0) {
+			window.clearInterval(state.interval);
+			state.interval = null;
+			$('#time').text(Ready);
+			$('#command').remove();
+			document.title = Ready + ' - ' + Gamename;
+			state.reloadTimeout = window.setTimeout(function () {
+				state.reloadTimeout = null;
+				window.location.href = RELOAD_URL;
+			}, 1000);
+			return;
+		}
+		document.title = GetRestTimeFormat(rest) + ' - ' + state.buildname + ' - ' + Gamename;
+		$('#time').text(GetRestTimeFormat(rest));
+	}
+
+	function start() {
+		stop();
+
+		var progress = $('#progressbar');
+		if (!progress.length) {
+			// Empty queue: nothing to count down, give the tab its normal title back.
+			document.title = Gamename;
+			return false;
+		}
+
+		state.time = toNumber($('#time').data('time'));
+		state.resttime = toNumber(progress.data('time'));
+		state.buildname = $('.onlist:first').text();
+		state.progress = progress;
+		state.interval = window.setInterval(tick, 1000);
+
+		state.progressTimeout = window.setTimeout(function () {
+			state.progressTimeout = null;
+			if (state.time <= 0 || state.progress !== progress) {
+				return;
+			}
+			progress.progressbar({
+				value: Math.max(100 - (state.resttime / state.time) * 100, 0.01)
+			});
+			progress.find('.ui-progressbar-value').addClass('ui-corner-right').animate({width: "100%"}, state.resttime * 1000, "linear");
+		}, 5);
+
+		tick();
 		return true;
 	}
-	document.title	= GetRestTimeFormat(rest) + ' - ' + buildname + ' - ' + Gamename;
-	
-	$('#time').text(GetRestTimeFormat(rest));
-}
 
-function CreateProcessbar() {
-	if(time != 0) {
-		$('#progressbar').progressbar({
-			value: Math.max(100 - (resttime / time) * 100, 0.01)
-		});
-		$('.ui-progressbar-value').addClass('ui-corner-right').animate({width: "100%"}, resttime * 1000, "linear");
-	}
-}
+	window.startResearchTimer = start;
+	window.startQueueTimer = start;
 
-$(document).ready(function() {
-	time		= $('#time').data('time');
-	resttime	= $('#progressbar').data('time');
-	endtime		= $('.timer:first').data('time');
-	buildname	= $('.onlist:first').text();
-	interval	= window.setInterval(Buildlist, 1000);
-	window.setTimeout(CreateProcessbar, 5);
-	Buildlist();
-});
+	$(start);
+}(window, document, jQuery));

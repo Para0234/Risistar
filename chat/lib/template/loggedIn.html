@@ -108,7 +108,8 @@
 				},
 				
 				isMobile: function() {
-					return !this.isVisible(document.getElementById(this.mobileDetectElement));
+					return !this.isVisible(document.getElementById(this.mobileDetectElement)) ||
+						window.getComputedStyle(document.getElementById('content')).getPropertyValue('--chat-mobile').trim() === '1';
 				},
 				
 				isTinyScreen: function() {

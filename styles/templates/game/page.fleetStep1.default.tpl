@@ -1,165 +1,91 @@
 {block name="title" prepend}{$LNG.lm_fleet}{/block}
 {block name="content"}
-<form action="game.php?page=fleetStep2" method="post" onsubmit="return CheckTarget()" id="form">
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<form action="game.php?page=fleetStep2" method="post" onsubmit="return CheckTarget()" id="form" class="fstep2-form">
 	<input type="hidden" name="token" value="{$token}">
-	<input type="hidden" name="fleet_group" value="0">
+	<input type="hidden" name="fleet_group" value="{$fleetGroup}">
 	<input type="hidden" name="target_mission" value="{$mission}">
-	<table class="table519 fleet-target" style="table-layout: fixed;">
-		<tr style="height:20px;">
-			<th colspan="2">{$LNG.fl_send_fleet}</th>
-		</tr>
-		<tr class="fleet-dest" style="height:20px;">
-			<td style="width:50%">{$LNG.fl_destiny}</td>
-			<td class="fleet-coords" data-coord-quick="fleet">
-				<input type="text" id="galaxy" name="galaxy" class="coord-part" size="3" maxlength="2" onkeyup="updateVars()" value="{$galaxy}">
-				<input type="text" id="system" name="system" class="coord-part" size="3" maxlength="3" onkeyup="updateVars()" value="{$system}">
-				<input type="text" id="planet" name="planet" class="coord-part" size="3" maxlength="2" onkeyup="updateVars()" value="{$planet}">
-				<input type="text" class="coord-quick is-hidden" placeholder="{$LNG.coord_quick_placeholder}" autocomplete="off" spellcheck="false" aria-label="{$LNG.coord_quick_title}">
-				<button type="button" class="coord-quick-toggle" title="{$LNG.coord_quick_title}" data-label="{$LNG.coord_quick}" data-label-back="{$LNG.coord_quick_back}">{$LNG.coord_quick}</button>
-				<select id="type" name="type" onchange="updateVars()">
-					{html_options options=$typeSelect selected=$type}
-				</select>
-			</td>
-		</tr>
-		<tr class="fleet-speed" style="height:20px;">
-			<td>{$LNG.fl_fleet_speed}</td>
-			<td>
+	<section class="fstep1-shell rs-panel">
+		<header class="fstep2-head">
+			<div class="fstep2-route">
+				<span class="fstep2-target-name">{$LNG.fl_send_fleet}</span>
+			</div>
+		</header>
+
+		<div class="fstep1-controls">
+			<div class="fstep1-row">
+				<span class="fstep1-label">{$LNG.fl_destiny}</span>
+				<div class="fstep1-coords fleet-coords" data-coord-quick="fleet">
+					<input type="text" id="galaxy" name="galaxy" class="coord-part fstep1-num" size="3" maxlength="2" oninput="updateVars()" value="{$galaxy}">
+					<input type="text" id="system" name="system" class="coord-part fstep1-num is-sys" size="3" maxlength="3" oninput="updateVars()" value="{$system}">
+					<input type="text" id="planet" name="planet" class="coord-part fstep1-num" size="3" maxlength="2" oninput="updateVars()" value="{$planet}">
+					<input type="text" class="coord-quick is-hidden" placeholder="{$LNG.coord_quick_placeholder}" autocomplete="off" spellcheck="false" aria-label="{$LNG.coord_quick_title}">
+					<button type="button" class="coord-quick-toggle" data-fleet-tip="{$LNG.coord_quick_title|escape}" data-label="{$LNG.coord_quick}" data-label-back="{$LNG.coord_quick_back}">{$LNG.coord_quick}</button>
+					<select id="type" name="type" class="fstep1-select" onchange="updateVars()">
+						{html_options options=$typeSelect selected=$type}
+					</select>
+				</div>
+			</div>
+			<div class="fstep1-row">
+				<span class="fstep1-label">{$LNG.fl_fleet_speed}</span>
 				<div class="fleet-speed-slider">
-					<input type="range" id="speed" name="speed" class="fleet-speed-range" min="1" max="10" step="1" value="10" oninput="updateFleetSpeed(this)" aria-label="{$LNG.fl_fleet_speed|escape:'html'}" aria-valuetext="100 %">
-					<span id="speed-label" class="fleet-speed-value">100 %</span>
+					<input type="hidden" name="speed" value="{$speed|default:10}">
+					<input type="range" id="speed" class="fleet-speed-range" min="0" max="{count($fleetSpeeds) - 1}" step="1" value="{$speedIndex}" data-speeds="{$fleetSpeeds|json|escape:'html'}" oninput="updateFleetSpeed(this)" aria-label="{$LNG.fl_fleet_speed|escape:'html'}" aria-valuetext="{$speedPct|default:100} %">
+					<span id="speed-label" class="fleet-speed-value">{$speedPct|default:100} %</span>
 				</div>
-			</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_distance}</td>
-			<td id="distance">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_flying_time}</th>
-			<td id="duration">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_flying_arrival}</th>
-			<td id="arrival">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_flying_return}</th>
-			<td id="return">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_fuel_consumption}</td>
-			<td id="consumption">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_max_speed}</td>
-			<td id="maxspeed">-</td>
-		</tr>
-		<tr style="height:20px;">
-			<td>{$LNG.fl_cargo_capacity}</td>
-			<td id="storage">-</td>
-		</tr>
-	</table>
-	{if isModuleAvailable($smarty.const.MODULE_SHORTCUTS)}
-	<table class="table519 shortcut fleet-picks" style="table-layout: fixed;">
-		<tr style="height:20px;">
-			<th colspan="{$themeSettings.SHORTCUT_ROWS_ON_FLEET1}">{$LNG.fl_shortcut} (<a href="#" onclick="EditShortcuts();return false" class="shortcut-link-edit shortcut-link">{$LNG.fl_shortcut_edition}</a><a href="#" onclick="SaveShortcuts();return false" class="shortcut-edit">{$LNG.fl_shortcut_save}</a>)</th>
-		</tr>
-		{foreach $shortcutList as $shortcutID => $shortcutRow}
-			{if ($shortcutRow@iteration % $themeSettings.SHORTCUT_ROWS_ON_FLEET1) === 1}<tr style="height:20px;" class="shortcut-row">{/if}			
-			<td style="width:{100 / $themeSettings.SHORTCUT_ROWS_ON_FLEET1}%" class="shortcut-colum shortcut-isset">
-				<div class="shortcut-link">
-					<a href="javascript:setTarget({$shortcutRow.galaxy},{$shortcutRow.system},{$shortcutRow.planet},{$shortcutRow.type});updateVars();">{$shortcutRow.name}{if $shortcutRow.type == 1}{$LNG.fl_planet_shortcut}{elseif $shortcutRow.type == 2}{$LNG.fl_debris_shortcut}{elseif $shortcutRow.type == 3}{$LNG.fl_moon_shortcut}{/if} [{$shortcutRow.galaxy}:{$shortcutRow.system}:{$shortcutRow.planet}]</a>
-				</div>
-				<div class="shortcut-edit">
-					<input type="text" class="shortcut-input" name="shortcut[{$shortcutID}][name]" value="{$shortcutRow.name}">
-					<div class="shortcut-delete" title="{$LNG.fl_dlte_shortcut}"></div>
-				</div>
-				<div class="shortcut-edit">
-					<input type="text" class="shortcut-input" name="shortcut[{$shortcutID}][galaxy]" value="{$shortcutRow.galaxy}" size="3" maxlength="2">:<input type="text" class="shortcut-input" name="shortcut[{$shortcutID}][system]" value="{$shortcutRow.system}" size="3" maxlength="3">:<input type="text" class="shortcut-input" name="shortcut[{$shortcutID}][planet]" value="{$shortcutRow.planet}" size="3" maxlength="2">
-					<select class="shortcut-input" name="shortcut[{$shortcutID}][type]">
-						{html_options selected=$shortcutRow.type options=$typeSelect}
-					</select>
-				</div>
-			</td>
-			{if $shortcutRow@last && ($shortcutRow@iteration % $themeSettings.SHORTCUT_ROWS_ON_FLEET1) !== 0}
-			{$to = $themeSettings.SHORTCUT_ROWS_ON_FLEET1 - ($shortcutRow@iteration % $themeSettings.SHORTCUT_ROWS_ON_FLEET1)}
-			{for $foo=1 to $to}
-			<td class="shortcut-colum" style="width:{100 / $themeSettings.SHORTCUT_ROWS_ON_FLEET1}%">&nbsp;</td>
-			{/for}
+			</div>
+		</div>
+
+		<div class="fstep1-stats-wrap">
+			<div class="fstep1-stats is-top">
+				<div class="fstep2-stat"><span class="fstep2-label">Durée</span><strong id="duration">-</strong></div>
+				<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_flying_arrival}</span><strong id="arrival">-</strong></div>
+				<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_flying_return}</span><strong id="return">-</strong></div>
+			</div>
+			<div class="fstep1-stats is-bottom">
+				<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_distance}</span><strong id="distance">-</strong></div>
+				<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_max_speed}</span><strong id="maxspeed">-</strong></div>
+				<div class="fstep2-stat"><span class="fstep2-label">Carburant</span><strong id="consumption">-</strong></div>
+				<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_cargo_capacity}</span><strong id="storage">-</strong></div>
+			</div>
+		</div>
+
+		<div class="fstep1-picks">
+			<h3 class="fstep2-pane-title">{$colonyTitle|escape}</h3>
+			{if !empty($colonyList)}
+			<div class="fstep1-pick-grid">
+				{foreach $colonyList as $ColonyRow}
+				<button type="button" class="fstep1-pick-btn" onclick="setTarget({$ColonyRow.galaxy},{$ColonyRow.system},{$ColonyRow.planet},{$ColonyRow.type});updateVars();">
+					<span class="fstep1-pick-name">{$ColonyRow.name}{if $ColonyRow.type == 3} {$LNG.fl_moon_shortcut}{/if}</span>
+					<span class="fstep1-pick-coord">[{$ColonyRow.galaxy}:{$ColonyRow.system}:{$ColonyRow.planet}]</span>
+				</button>
+				{/foreach}
+			</div>
+			{else}
+			<p class="fstep1-empty">{$LNG.fl_no_colony}</p>
 			{/if}
-			{if ($shortcutRow@iteration % $themeSettings.SHORTCUT_ROWS_ON_FLEET1) === 0}</tr>{/if}
-		{foreachelse}
-		<tr style="height:20px;" class="shortcut-none">
-			<td colspan="{$themeSettings.SHORTCUT_ROWS_ON_FLEET1}">{$LNG.fl_no_shortcuts}</td>
-		</tr>
-		{/foreach}
-		<tr style="height:20px;" class="shortcut-edit shortcut-new">
-			<td>
-				<div class="shortcut-link">
-					
-				</div>
-				<div class="shortcut-edit">
-					<input type="text" class="shortcut-input" name="shortcut[][name]" placeholder="{$LNG.fl_shortcut_name}">
-					<div class="shortcut-delete" title="{$LNG.fl_dlte_shortcut}"></div>
-				</div>
-				<div class="shortcut-edit">
-					<input type="text" class="shortcut-input" name="shortcut[][galaxy]" value="" size="3" maxlength="2" placeholder="G" pattern="[0-9]*">:<input type="text" class="shortcut-input" name="shortcut[][system]" value="" size="3" maxlength="3" placeholder="S" pattern="[0-9]*">:<input type="text" class="shortcut-input" name="shortcut[][planet]" value="" size="3" maxlength="2" placeholder="P" pattern="[0-9]*">
-					<select class="shortcut-input" name="shortcut[][type]">
-						{html_options options=$typeSelect}
-					</select>
-				</div>
-			</td>
-		</tr>
-		<tr style="height:20px;" class="shortcut-edit">
-			<td colspan="{$themeSettings.SHORTCUT_ROWS_ON_FLEET1}">
-				<a href="#" onclick="AddShortcuts();return false">{$LNG.fl_shortcut_add}</a>
-			</td>
-		</tr>		
-	</table>
-	{/if}
-	<table class="table519 fleet-picks fleet-colonies" style="table-layout: fixed;">
-		<tr style="height:20px;">
-			<th colspan="{$themeSettings.COLONY_ROWS_ON_FLEET1}">{$LNG.fl_my_planets}</th>
-		</tr>
-		{foreach $colonyList as $ColonyRow}
-		{if ($ColonyRow@iteration % $themeSettings.COLONY_ROWS_ON_FLEET1) === 1}<tr style="height:20px;">{/if}
-		<td>
-			<a href="javascript:setTarget({$ColonyRow.galaxy},{$ColonyRow.system},{$ColonyRow.planet},{$ColonyRow.type});updateVars();">{$ColonyRow.name}{if $ColonyRow.type == 3}{$LNG.fl_moon_shortcut}{/if} [{$ColonyRow.galaxy}:{$ColonyRow.system}:{$ColonyRow.planet}]</a>
-		</td>
-		{if $ColonyRow@last && ($ColonyRow@iteration % $themeSettings.COLONY_ROWS_ON_FLEET1) !== 0}
-		{$to = $themeSettings.COLONY_ROWS_ON_FLEET1 - ($ColonyRow@iteration % $themeSettings.COLONY_ROWS_ON_FLEET1)}
-		{for $foo=1 to $to}<td>&nbsp;</td>{/for}
+		</div>
+
+		{if $ACSList}
+		<div class="fstep1-picks">
+			<h3 class="fstep2-pane-title">{$LNG.fl_acs_title}</h3>
+			<div class="fstep1-pick-grid">
+				{foreach $ACSList as $ACSRow}
+				<button type="button" class="fstep1-pick-btn is-acs" data-group="{$ACSRow.id}" data-remaining="{$ACSRow.remaining}" data-target="{$ACSRow.galaxy}:{$ACSRow.system}:{$ACSRow.planet}:{$ACSRow.planet_type}" aria-pressed="false" onclick="setACSTarget({$ACSRow.galaxy},{$ACSRow.system},{$ACSRow.planet},{$ACSRow.planet_type},{$ACSRow.id});">
+					<span class="fstep1-pick-name">{$ACSRow.name|escape}</span>
+					<span class="fstep1-pick-coord">[{$ACSRow.galaxy}:{$ACSRow.system}:{$ACSRow.planet}]</span>
+				</button>
+				{/foreach}
+			</div>
+		</div>
 		{/if}
-		{if ($ColonyRow@iteration % $themeSettings.COLONY_ROWS_ON_FLEET1) === 0}</tr>{/if}
-		{foreachelse}
-		<tr style="height:20px;">
-			<td colspan="{$themeSettings.COLONY_ROWS_ON_FLEET1}">{$LNG.fl_no_colony}</td>
-		</tr>
-		{/foreach}	
-	</table>
-	{if $ACSList}
-	<table class="table519 fleet-picks fleet-acs" style="table-layout: fixed;">
-		<tr style="height:20px;">
-			<th colspan="{$themeSettings.COLONY_ROWS_ON_FLEET1}">{$LNG.fl_acs_title}</th>
-		</tr>
-		{foreach $ACSList as $ACSRow}
-		{if ($ACSRow@iteration % $themeSettings.ACS_ROWS_ON_FLEET1) === 1}<tr style="height:20px;">{/if}
-		<tr style="height:20px;">
-			<td><a href="javascript:setACSTarget({$ACSRow.galaxy},{$ACSRow.system},{$ACSRow.planet},{$ACSRow.planet_type},{$ACSRow.id});">{$ACSRow.name} - [{$ACSRow.galaxy}:{$ACSRow.system}:{$ACSRow.planet}]</a></td>
-		</tr>
-		{if $ACSRow@last && ($ACSRow@iteration % $themeSettings.ACS_ROWS_ON_FLEET1) !== 0}
-		{$to = $themeSettings.ACS_ROWS_ON_FLEET1 - ($ACSRow@iteration % $themeSettings.ACS_ROWS_ON_FLEET1)}
-		{for $foo=1 to $to}<td>&nbsp;</td>{/for}
-		{/if}
-		{if ($ACSRow@iteration % $themeSettings.ACS_ROWS_ON_FLEET1) === 0}</tr>{/if}
-		{/foreach}
-	</table>
-	{/if}
-	<table class="table519 fleet-go" style="table-layout: fixed;">
-		<tr style="height:20px;">
-			<td><input type="submit" value="{$LNG.fl_continue}"></td>
-		</tr>
-	</table>
+
+		<footer class="fstep2-footer fleet-target-submit">
+			<a href="game.php?page=fleetTable" class="fstep2-back">Retour</a>
+			<div class="fleet-error" role="alert" data-message="{$LNG.fl_error_same_planet|escape}"></div>
+			<button type="submit" class="fstep2-submit">{$LNG.fl_continue}</button>
+		</footer>
+	</section>
 </form>
 <script type="text/javascript">
 data			= {$fleetdata|json};

@@ -15,6 +15,8 @@ $LNG['js_tdformat']		= '[M] [D] [d] [H]:[i]:[s]';
 $LNG['php_timeformat']	= 'H:i:s';
 $LNG['php_dateformat']	= 'd. M Y';
 $LNG['php_tdformat']	= 'd. M Y, H:i:s';
+$LNG['long_time']		= array('eon' => array('éon', 'éons'), 'megayear' => array('mégannée', 'mégannées'), 'millennium' => array('millénaire', 'millénaires'), 'year' => array('an', 'ans'),
+	'month' => array('mois', 'mois'), 'day' => array('jour', 'jours'), 'hour' => array('heure', 'heures'));
 $LNG['short_day']		= 'd';
 $LNG['short_hour']		= 'h';
 $LNG['short_minute']	= 'm';

@@ -319,9 +319,16 @@ div#disclamer {
 }
 
 .tip.notify {
-	position:fixed;
-	top:200px;
-	padding:20px;
+	position: fixed;
+	top: 20vh;
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: min(500px, calc(100vw - 16px));
+	box-sizing: border-box;
+	overflow-wrap: anywhere;
+	pointer-events: none;
+	padding: 20px;
 }
 
 .ui-widget, .ui-widget td{
@@ -435,3 +442,11 @@ table.tablesorter thead tr .headerSortDown {
 		min-width: 100px;
 	}
 }
+
+/* Planet and moon spheres: four turns of the same picture, chosen by the body's id, so two players with the
+   same planet rarely show the same sphere. The light keeps coming from the upper left: a quarter turn at most
+   either way, and the mirror runs along the top-left to bottom-right diagonal. */
+.planet-sphere.sphere-v0 { transform: rotate(-30deg); }
+.planet-sphere.sphere-v1 { transform: rotate(30deg); }
+.planet-sphere.sphere-v2 { transform: rotate(-30deg) matrix(0, 1, 1, 0, 0, 0); }
+.planet-sphere.sphere-v3 { transform: rotate(30deg) matrix(0, 1, 1, 0, 0, 0); }

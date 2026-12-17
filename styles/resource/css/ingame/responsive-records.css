@@ -1,0 +1,321 @@
+.records-page {
+	width: 100%;
+	max-width: 800px;
+	margin: 0 auto;
+	box-sizing: border-box;
+	container-type: inline-size;
+	font-size: 12px;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+	color: #d3e2ea;
+	text-align: left;
+}
+.records-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	position: relative;
+	margin: 0 2px;
+}
+.records-tabs > .records-list {
+	margin: 0 -2px;
+}
+.records-date {
+	order: 1;
+	flex: 1 1 auto;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 5px 10px;
+	color: #99b1bf;
+	font-size: 11px;
+	background: #0c151e;
+	border: 1px solid #203844;
+	border-left: 0;
+}
+.records-page .records-choice {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.records-tab {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	gap: 6px;
+	padding: 7px 16px;
+	background: #0c151e;
+	border: 1px solid #203844;
+	border-left: 0;
+	color: #adc5d3;
+	font-weight: bold;
+	cursor: pointer;
+}
+.records-tabs > .records-tab:first-of-type {
+	border-left: 1px solid #203844;
+}
+.records-tab::before {
+	content: "";
+	width: 16px;
+	height: 16px;
+	background: currentColor;
+	mask: var(--nav-icon) center / contain no-repeat;
+}
+.records-tab:hover, .records-choice:checked + .records-tab {
+	background: #102b38;
+	color: #8de6ff;
+}
+.records-choice:checked + .records-tab {
+	box-shadow: inset 0 -2px #4ccbec;
+}
+.records-choice:focus-visible + .records-tab {
+	outline: 1px solid #fff;
+	outline-offset: -2px;
+}
+.records-tab.nav-records {
+	color: #ffda84;
+}
+.records-list {
+	display: none;
+	order: 2;
+	flex: 1 0 100%;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+}
+.records-choice:checked + .records-tab + .records-list {
+	display: grid;
+}
+.records-column {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 78px minmax(60px, max-content);
+	align-content: start;
+	background: #0d1014f2;
+}
+.records-column:only-child {
+	grid-column: 1 / -1;
+}
+.records-page .records-row {
+	position: relative;
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: minmax(0, 1fr) 78px minmax(60px, auto);
+	grid-template-columns: subgrid;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 10px 3px 5px;
+	min-height: 28px;
+	border-top: 2px solid #000;
+	color: #d5e0e6;
+	font-size: 12px;
+	font-weight: normal;
+	text-decoration: none;
+	text-align: right;
+}
+.records-page .records-head {
+	min-height: 20px;
+	border: none;
+	background: url("../../../theme/gow/img/bkd_title.png");
+	color: #b6cedb;
+	font-size: 11px;
+	font-weight: bold;
+}
+.records-row > :first-child {
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.records-head > :first-child {
+	padding-left: 5px;
+}
+.records-page .records-item {
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.records-item::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+.records-item img {
+	border-radius: 2px;
+	flex: none;
+	object-fit: cover;
+}
+.records-holders {
+	text-align: center;
+}
+.records-row:not(.records-head) .records-holders {
+	color: #9fb6c3;
+	font-size: 11px;
+}
+.records-tip {
+	position: relative;
+}
+.records-page .records-tip button {
+	all: unset;
+	display: block;
+	width: 100%;
+	line-height: 28px;
+	cursor: help;
+}
+.records-page .records-people button {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+.records-tip button:focus-visible {
+	outline: 1px solid #8de6ff;
+}
+.records-popup {
+	display: none;
+	position: absolute;
+	right: 100%;
+	top: 0;
+	z-index: 3;
+	width: max-content;
+	max-width: min(185px, 100cqw - 152px);
+	max-height: 35vh;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	padding: 6px 10px;
+	border: 1px solid #3c6579;
+	border-radius: 3px;
+	background: #09151f;
+	box-shadow: 0 4px 12px #0009;
+	color: #e4f6ff;
+	text-align: left;
+	font-size: 12px;
+	line-height: 1.6;
+}
+.records-names span, .records-tip.is-open .records-popup {
+	display: block;
+}
+.records-row strong {
+	color: #a4e7fc;
+	font-size: 13px;
+	max-width: 10ch;
+	overflow-wrap: anywhere;
+	justify-self: end;
+}
+.records-count {
+	white-space: nowrap;
+}
+.records-count .records-popup {
+	right: calc(100% + 6px);
+	max-width: calc(100cqw - 110px);
+	white-space: normal;
+	font-weight: normal;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+.records-unit {
+	display: inline-block;
+	vertical-align: 1px;
+	min-width: 1.6em;
+	line-height: 1.6;
+	text-align: center;
+	font-size: 10px;
+	color: #ffb0ca;
+	background: #48223c;
+	border-radius: 3px;
+}
+.records-unit[data-unit="K"] {
+	color: #90e2ff;
+	background: #143747;
+}
+.records-unit[data-unit="M"] {
+	color: #cdb5ff;
+	background: #312654;
+}
+.records-row small {
+	font-size: 10px;
+	font-weight: normal;
+}
+.records-none {
+	color: #58717f;
+}
+.records-row.is-mine {
+	background: linear-gradient(90deg, #32271966, #251e1055);
+	box-shadow: inset 2px 0 #eaba60;
+}
+.records-row.is-mine strong {
+	color: #ffda84;
+}
+.records-page .records-row:not(.records-head):is(:hover, :focus-within) {
+	color: white;
+	background: #132d3b;
+}
+@container (max-width: 740px) {
+	.records-list {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+	.records-column + .records-column .records-head {
+		display: none;
+	}
+}
+@container (max-width: 620px) {
+	.records-tab {
+		flex: 1 1 0;
+		min-height: 20px;
+		padding: 7px 4px;
+	}
+	.records-date {
+		flex-basis: 100%;
+		justify-content: flex-end;
+		padding: 4px;
+		font-size: 10px;
+		border-top: 0;
+		border-left: 1px solid #203844;
+	}
+}
+@container (max-width: 440px) {
+	.records-tab {
+		flex-basis: 40%;
+	}
+	.records-tabs > .records-tab:nth-of-type(odd) {
+		border-left: 1px solid #203844;
+	}
+	.records-tabs > .records-tab:nth-of-type(n + 3) {
+		border-top: 0;
+	}
+}
+@container (max-width: 375px) {
+	.records-column {
+		grid-template-columns: minmax(0, 1fr) 70px minmax(54px, max-content);
+	}
+	.records-page .records-row {
+		font-size: 11px;
+		padding-right: 6px;
+	}
+	.records-page .records-head {
+		font-size: 10px;
+	}
+	.records-head > :first-child {
+		padding-left: 0;
+	}
+	.records-page .records-item {
+		gap: 5px;
+	}
+	.records-item img {
+		width: 24px;
+		height: 24px;
+	}
+	.records-row small {
+		display: block;
+	}
+}
+@media (max-width: 640px) {
+	.records-tabs,
+	.records-tabs > .records-list {
+		margin: 0;
+	}
+	body#records #content {
+		margin: 8px 6px 0;
+		padding: 8px 4px 56px;
+	}
+}

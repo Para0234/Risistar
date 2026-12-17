@@ -30,7 +30,7 @@
 {block name="script" append}
 <script>
 $(document).ready(function() {
-$("#form").validationEngine('attach');
+$("#form").validationEngine('attach', { promptPosition: 'topLeft', relative: true });
 });
 </script>
 {/block}

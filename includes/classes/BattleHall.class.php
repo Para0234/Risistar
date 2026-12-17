@@ -19,18 +19,29 @@ class BattleHall
 	const KIND_LAIR = 1;
 	const KIND_EXPEDITION = 2;
 
-	// The lists of the page: fights between players, then fights against lairs and expedition pirates.
-	const LISTS = array(
-		'players'	=> array(self::KIND_PLAYERS),
-		'pve'		=> array(self::KIND_LAIR, self::KIND_EXPEDITION),
-	);
+	// The category is frozen at impact. Unranked reports still have a public link.
+	const LISTS = array('players' => 0, 'pve' => 1);
+	const UNRANKED = 2;
 
-	// Lists that leave out fights with a Corsaire-class player: the Corsairs fight lairs and pirates
-	// as part of their class, so only the players' list shows them.
-	const NO_CORSAIR_LISTS = array('pve');
+	public static function pveCategory(bool $hasCorsair): int
+	{
+		return $hasCorsair ? self::UNRANKED : self::LISTS['pve'];
+	}
+
+	public static function lairCategory(array $sides): int
+	{
+		foreach ($sides as $fleets) {
+			foreach ($fleets as $fleet) {
+				if (!empty($fleet['player']['class_corsair'])) {
+					return self::UNRANKED;
+				}
+			}
+		}
+		return self::LISTS['pve'];
+	}
 
 	// Sort columns of the list: destroyed units (the ranking) or the date of the fight.
-	const ORDERS = array('units' => 'units', 'date' => 'time');
+	const ORDERS = array('units' => 'units DESC, time DESC', 'date' => 'time DESC');
 
 	/** The list asked for, the players' one when it is unknown. */
 	public static function listName(string $name): string
@@ -50,27 +61,15 @@ class BattleHall
 	}
 
 	/**
-	 * The listed fights of a list: by default the biggest first, else sorted by units or date.
+	 * The listed fights of a list: the biggest or the newest first.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
 	public static function fights(int $universe, int $now, int $viewerId = 0, string $list = 'players',
-		string $order = 'units', bool $ascending = false): array
+		string $order = 'units'): array
 	{
 		$db = Database::get();
-		$list = self::listName($list);
-		$kinds = implode(', ', self::LISTS[$list]);
-		$noCorsair = in_array($list, self::NO_CORSAIR_LISTS, true)
-			? ' AND NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% c JOIN %%USERS%% cu ON cu.id = c.uid
-				WHERE c.rid = %%TOPKB%%.rid AND cu.class_corsair > 0)'
-			: '';
-		$column = self::ORDERS[$order] ?? self::ORDERS['units'];
-		$fights = $db->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%%
-			WHERE universe = :universe AND time < :listedBefore AND kind IN ('.$kinds.')'.$noCorsair.'
-			ORDER BY '.$column.($ascending ? ' ASC' : ' DESC').', time DESC LIMIT '.self::LIMIT.';', array(
-			':universe'		=> $universe,
-			':listedBefore'	=> $now - self::LIST_DELAY,
-		));
+		$fights = self::listed($universe, $now, $list, $order);
 		if (empty($fights)) {
 			return array();
 		}
@@ -86,6 +85,68 @@ class BattleHall
 			WHERE t.rid IN ('.implode(', ', $placeholders).');', $params);
 
 		return self::rows($fights, $people, $now, $viewerId);
+	}
+
+	/** The LIMIT biggest or newest listed fights of a list, biggest or newest first. */
+	private static function listed(int $universe, int $now, string $list, string $order): array
+	{
+		$sort = self::ORDERS[$order] ?? self::ORDERS['units'];
+		return Database::get()->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%%
+			WHERE universe = :universe AND category = :category AND time < :listedBefore
+			ORDER BY '.$sort.' LIMIT '.self::LIMIT.';', array(
+			':universe'		=> $universe,
+			':category'		=> self::LISTS[self::listName($list)],
+			':listedBefore'	=> $now - self::LIST_DELAY,
+		));
+	}
+
+	/** Expire only public entries. Both visible top 100s of each list keep their links. */
+	public static function expiryRules(int $universe, int $now, int $combatDays, int $expeditionDays, int $batch): array
+	{
+		if ($combatDays <= 0 && $expeditionDays <= 0) {
+			return array();
+		}
+		$rules = array();
+		foreach (self::LISTS as $list => $category) {
+			if ($list === 'players' && $combatDays <= 0) {
+				continue;
+			}
+			$keep = array();
+			foreach (array_keys(self::ORDERS) as $order) {
+				foreach (self::listed($universe, $now, $list, $order) as $fight) {
+					$keep[$fight['rid']] = true;
+				}
+			}
+			$params = array(':uni' => $universe, ':category' => $category);
+			$slots = array();
+			foreach (array_keys($keep) as $i => $rid) {
+				$slots[] = ':keep'.$i;
+				$params[':keep'.$i] = $rid;
+			}
+			// Lairs and expeditions share one podium but can have different retention periods.
+			$kinds = $list === 'players' ? array(self::KIND_PLAYERS => $combatDays)
+				: array(self::KIND_LAIR => $combatDays, self::KIND_EXPEDITION => $expeditionDays);
+			$expired = array();
+			foreach ($kinds as $kind => $days) {
+				if ($days > 0) {
+					$expired[] = '(kind = '.$kind.' AND time < :before'.$kind.')';
+					$params[':before'.$kind] = $now - $days * 86400;
+				}
+			}
+			// Include unranked Corsair encounters in the PvE expiry policy.
+			$categories = $list === 'players' ? '= :category' : 'IN (:category, '.self::UNRANKED.')';
+			$rules['hall_'.$list.'_'.$universe] = array(
+				'sql' => 'DELETE k, u FROM (
+					SELECT rid FROM %%TOPKB%% WHERE universe = :uni AND category '.$categories.'
+					AND ('.implode(' OR ', $expired).')'
+					.($slots ? ' AND rid NOT IN ('.implode(',', $slots).')' : '').'
+					LIMIT '.$batch.'
+				) old JOIN %%TOPKB%% k ON k.rid = old.rid AND k.universe = :universe
+				LEFT JOIN %%TOPKB_USERS%% u ON u.rid = k.rid;',
+				'params' => $params + array(':universe' => $universe),
+			);
+		}
+		return $rules;
 	}
 
 	/**

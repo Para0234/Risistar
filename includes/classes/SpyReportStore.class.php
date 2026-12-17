@@ -27,6 +27,16 @@ class SpyReportStore
 		return $bonus;
 	}
 
+	/** Bonus a combat technology level is worth, in % (as combat adds the level and the bonus). */
+	public static function levelBonus(int $elementId, $level): float
+	{
+		if (!defined('WEAPONS_TECH_INCREMENT_FACTOR')) {
+			require_once __DIR__.'/../libs/ronch/constants/battle_constants.php';
+		}
+		$step = array(109 => WEAPONS_TECH_INCREMENT_FACTOR, 110 => ARMOUR_TECH_INCREMENT_FACTOR, 111 => SHIELDS_TECH_INCREMENT_FACTOR);
+		return 100 * ($step[$elementId] ?? 0) * (float) $level;
+	}
+
 	/** "+30 %", "+2,5 %", or '' for no bonus. */
 	public static function formatBonus(?float $bonus): string
 	{

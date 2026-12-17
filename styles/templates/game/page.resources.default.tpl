@@ -1,7 +1,7 @@
 {block name="title" prepend}{$LNG.lm_resources}{/block}
 {block name="content"}
-{function name=res_qty n=0 kind='prod'}
-<td class="empire-qty{if $kind == 'cap'} is-cap{elseif $n > 0} is-plus{elseif $n < 0} is-minus{/if}" data-value="{$n}" title="{$n|number}">{$n|number}</td>
+{function name=res_qty n=0 kind='prod' tip=''}
+<td class="empire-qty{if $kind == 'cap'} is-cap{elseif $n > 0} is-plus{elseif $n < 0} is-minus{/if}" data-value="{$n}" title="{if $tip}{$tip|escape:'html'}{else}{$n|number}{/if}">{$n|number}</td>
 {/function}
 {function name=res_label text='' extra=''}
 <td class="spy-label-cell" title="{$text}{if $extra} ({$extra}){/if}">
@@ -25,26 +25,26 @@
 				</button>
 			</th>
 			<th class="resources-res" title="{$LNG.tech.901}">
-				<img src="{$dpath}images/metal.gif" alt="">
+				<img src="{$dpath}images/metal.png" alt="" width="42" height="22">
 				<span class="resources-res-name">{$LNG.tech.901}</span>
 			</th>
 			<th class="resources-res" title="{$LNG.tech.902}">
-				<img src="{$dpath}images/crystal.gif" alt="">
+				<img src="{$dpath}images/crystal.png" alt="" width="42" height="22">
 				<span class="resources-res-name">{$LNG.tech.902}</span>
 			</th>
 			<th class="resources-res" title="{$LNG.tech.903}">
-				<img src="{$dpath}images/deuterium.gif" alt="">
+				<img src="{$dpath}images/deuterium.png" alt="" width="42" height="22">
 				<span class="resources-res-name">{$LNG.tech.903}</span>
 			</th>
 			<th class="resources-res" title="{$LNG.tech.911}">
-				<img src="{$dpath}images/energy.gif" alt="">
+				<img src="{$dpath}images/energy.png" alt="" width="42" height="22">
 				<span class="resources-res-name">{$LNG.tech.911}</span>
 			</th>
 			<th class="resources-factor-head">
 				<span class="resources-factor-head-full">{$LNG.rs_factor|default:'Facteur de production'}</span>
 				<span class="resources-factor-head-short">
 					<span>%</span>
-					<button type="button" class="resources-factor-help" aria-expanded="false" aria-label="{$LNG.rs_factor_help_label|escape:'html'}" data-help="{$LNG.rs_factor_help|escape:'html'}">?</button>
+					<button type="button" class="rs-help" aria-expanded="false" aria-label="{$LNG.rs_factor_help_label|escape:'html'}" data-help="{$LNG.rs_factor_help|escape:'html'}">?</button>
 				</span>
 			</th>
 		</tr>
@@ -87,12 +87,22 @@
 		{/foreach}
 		<tr class="resources-summary">
 			{res_label text="{$LNG.rs_ress_bonus}"}
-			{res_qty n=$bonusProduction.901}
-			{res_qty n=$bonusProduction.902}
-			{res_qty n=$bonusProduction.903}
-			{res_qty n=$bonusProduction.911}
+			{res_qty n=$bonusProduction.901 tip=$bonusTooltips.901|default:''}
+			{res_qty n=$bonusProduction.902 tip=$bonusTooltips.902|default:''}
+			{res_qty n=$bonusProduction.903 tip=$bonusTooltips.903|default:''}
+			{res_qty n=$bonusProduction.911 tip=$bonusTooltips.911|default:''}
 			<td class="resources-factor is-empty"></td>
 		</tr>
+		{if $planetType == 1}
+		<tr class="resources-summary">
+			{res_label text="{$LNG.rs_position_bonus|default:'Bonus de position'}" extra=$positionBonusDetail}
+			{res_qty n=$positionBonusProduction.901}
+			{res_qty n=$positionBonusProduction.902}
+			{res_qty n=$positionBonusProduction.903}
+			<td class="resources-empty">-</td>
+			<td class="resources-factor is-empty"></td>
+		</tr>
+		{/if}
 		<tr class="resources-summary">
 			{res_label text="{$LNG.rs_storage_capacity}"}
 			{res_qty n=$storage.901 kind='cap'}

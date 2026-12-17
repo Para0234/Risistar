@@ -56,7 +56,6 @@ class ShowFleetStep3Page extends AbstractGamePage
 		$targetGalaxy	= $formData['targetGalaxy'];
 		$targetSystem	= $formData['targetSystem'];
 		$targetPlanet	= $formData['targetPlanet'];
-		$distance		= FleetFunctions::GetTargetDistance(array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']), array($targetGalaxy, $targetSystem, $targetPlanet));
 		$targetType		= $formData['targetType'];
 		$fleetGroup		= $formData['fleetGroup'];
 		$fleetArray  	= $formData['fleet'];
@@ -68,21 +67,29 @@ class ShowFleetStep3Page extends AbstractGamePage
 			$fleetGroup	= 0;
 		}
 			
+		if (CorsairMoons::away($PLANET))
+		{
+			$this->printMessage($LNG['cm_away'], array(array(
+				'label'	=> $LNG['sys_back'],
+				'url'	=> 'game.php?page=fleetTable'
+			)));
+		}
+
 		if ($PLANET['galaxy'] == $targetGalaxy && $PLANET['system'] == $targetSystem && $PLANET['planet'] == $targetPlanet && $PLANET['planet_type'] == $targetType)
 		{
 			$this->printMessage($LNG['fl_error_same_planet'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet1'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 
 		if ($targetGalaxy < 1 || $targetGalaxy > $config->max_galaxy || 
 			$targetSystem < 1 || $targetSystem > $config->max_system || 
-			$targetPlanet < 1 || $targetPlanet > ($config->max_planets + 1) ||
+			$targetPlanet < 1 || $targetPlanet > FleetFunctions::expeditionPosition() ||
 			($targetType !== 1 && $targetType !== 2 && $targetType !== 3)) {
 			$this->printMessage($LNG['fl_invalid_target'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet1'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 
@@ -90,7 +97,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		{
 			$this->printMessage($LNG['fl_no_noresource'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet2'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 		
@@ -116,7 +123,7 @@ class ShowFleetStep3Page extends AbstractGamePage
                 ':acsID'        => $fleetGroup,
             ));
 
-            $sql = "SELECT ankunft FROM %%USERS_ACS%% INNER JOIN %%AKS%% ON id = acsID
+            $sql = "SELECT ankunft FROM %%USERS_ACS%% INNER JOIN %%AKS%% ON %%AKS%%.id = acsID
 			INNER JOIN %%PLANETS%% planet ON planet.id = target
 			WHERE acsID = :acsID AND userID = :userID AND planet.galaxy = :galaxy AND planet.`system` = :system
 			AND planet.planet = :planet AND planet.planet_type = :type
@@ -131,13 +138,15 @@ class ShowFleetStep3Page extends AbstractGamePage
                 ':type'         => $targetType,
             ), 'ankunft');
 
-            if (empty($ACSTime)) {
-				$fleetGroup	= 0;
-				$targetMission	= 1;
+            if (!$ACSTime || $ACSTime <= TIMESTAMP) {
+				$this->printMessage($LNG['fl_acs_unavailable'] ?? $LNG['fl_invalid_mission'], array(array(
+					'label' => $LNG['sys_back'], 'url' => 'game.php?page=fleetTable'
+				)));
+				return;
 			}
 		}
 
-        $sql = "SELECT id, id_owner, der_metal, der_crystal, destruyed, ally_deposit FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
+        $sql = "SELECT id, id_owner, der_metal, der_crystal, destruyed, ally_deposit, lair_tier, moon_arrival FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
         $targetPlanetData = $db->selectSingle($sql, array(
             ':universe'     => Universe::current(),
             ':targetGalaxy' => $targetGalaxy,
@@ -151,14 +160,14 @@ class ShowFleetStep3Page extends AbstractGamePage
 			if (!empty($targetPlanetData)) {
 				$this->printMessage($LNG['fl_target_exists'], array(array(
 					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleet1'
+					'url'	=> 'game.php?page=fleetTable'
 				)));
 			}
 			
 			if ($targetType != 1) {
 				$this->printMessage($LNG['fl_only_planets_colonizable'], array(array(
 					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleet1'
+					'url'	=> 'game.php?page=fleetTable'
 				)));
 			}
 		}
@@ -169,17 +178,17 @@ class ShowFleetStep3Page extends AbstractGamePage
 		}
 		else
 		{
-			if (!empty($targetPlanetData["destruyed"])) {
+			if (!empty($targetPlanetData["destruyed"]) || CorsairMoons::away($targetPlanetData)) {
 				$this->printMessage($LNG['fl_no_target'], array(array(
 					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleet1'
+					'url'	=> 'game.php?page=fleetTable'
 				)));
 			}
 				
 			if (empty($targetPlanetData)) {
 				$this->printMessage($LNG['fl_no_target'], array(array(
 					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleet1'
+					'url'	=> 'game.php?page=fleetTable'
 				)));
 			}
 		}
@@ -194,25 +203,21 @@ class ShowFleetStep3Page extends AbstractGamePage
 			}
 		}
 		
-		if ($targetMission == 11)
-		{
-			$activeExpedition	= FleetFunctions::GetCurrentFleets($USER['id'], 11, true);
-			$maxExpedition		= FleetFunctions::getDMMissionLimit($USER);
-
-			if ($activeExpedition >= $maxExpedition) {
-				$this->printMessage($LNG['fl_no_expedition_slot'], array(array(
-					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleetTable'
-				)));
-			}
-		}
-		elseif ($targetMission == 15)
+		if ($targetMission == 15)
 		{		
 			$activeExpedition	= FleetFunctions::GetCurrentFleets($USER['id'], 15, true);
 			$maxExpedition		= FleetFunctions::getExpeditionLimit($USER);
 			
 			if ($activeExpedition >= $maxExpedition) {
 				$this->printMessage($LNG['fl_no_expedition_slot'], array(array(
+					'label'	=> $LNG['sys_back'],
+					'url'	=> 'game.php?page=fleetTable'
+				)));
+			}
+
+			// The exploration radar caps the hold at 2 h plus 1 h per level, up to 6 h and the admin cap (6 h by default).
+			if ($stayTime < 1 || $stayTime > FleetFunctions::getExpeditionMaxHoldHours($USER)) {
+				$this->printMessage($LNG['fl_hold_time_not_exists'], array(array(
 					'label'	=> $LNG['sys_back'],
 					'url'	=> 'game.php?page=fleetTable'
 				)));
@@ -236,7 +241,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		} elseif($myPlanet) {
 			$targetPlayerData	= $USER;
 		} elseif(!empty($targetPlanetData['id_owner'])) {
-            $sql = "SELECT user.id, user.onlinetime, user.ally_id, user.urlaubs_modus, user.banaday, user.authattack, user.authlevel,
+            $sql = "SELECT user.id, user.onlinetime, user.ally_id, user.urlaubs_modus, user.banaday, user.is_corsair, user.authattack, user.authlevel,
                 stat.total_points
                 FROM %%USERS%% as user
                 LEFT JOIN %%STATPOINTS%% as stat ON stat.id_owner = user.id AND stat.stat_type = '1'
@@ -251,7 +256,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		{
 			$this->printMessage($LNG['fl_empty_target'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet1'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 		
@@ -268,14 +273,14 @@ class ShowFleetStep3Page extends AbstractGamePage
 		if (!in_array($targetMission, $availableMissions['MissionSelector'])) {
 			$this->printMessage($LNG['fl_invalid_mission'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet2'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 		
 		if ($targetMission != 8 && IsVacationMode($targetPlayerData)) {
 			$this->printMessage($LNG['fl_target_exists'], array(array(
 				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleet1'
+				'url'	=> 'game.php?page=fleetTable'
 			)));
 		}
 		
@@ -290,9 +295,18 @@ class ShowFleetStep3Page extends AbstractGamePage
 					)));
 				}
 			}*/
-			if(FleetFunctions::CheckBash($targetPlayerData['id']))
+			if(FleetFunctions::CheckBash($targetPlayerData['id'], $targetPlanetData))
 			{
 				$this->printMessage($LNG['fl_bash_protection'], array(array(
+					'label'	=> $LNG['sys_back'],
+					'url'	=> 'game.php?page=fleetTable'
+				)));
+			}
+
+			$lairQuota	= FleetFunctions::CheckLairQuota($targetPlanetData, $targetMission, $fleetGroup);
+			if($lairQuota !== false)
+			{
+				$this->printMessage(FleetFunctions::LairQuotaMessage($lairQuota, $targetPlanetData), array(array(
 					'label'	=> $LNG['sys_back'],
 					'url'	=> 'game.php?page=fleetTable'
 				)));
@@ -316,7 +330,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 			$USER	+= Database::get()->selectSingle($sql, array(
 				':userId'	=> $USER['id'],
 				':statType'	=> 1
-			));
+			)) ?: array('total_points' => 0);
 		
 			$IsNoobProtec	= CheckNoobProtec($USER, $targetPlayerData, $targetPlayerData);
 			
@@ -352,20 +366,12 @@ class ShowFleetStep3Page extends AbstractGamePage
 				), 'state');
 				if($depally != 0)
 				{
-					if($targetPlayerData['ally_id'] != $USER['ally_id']) {
-						$sql = "SELECT COUNT(*) as state FROM %%BUDDY%%
-						WHERE id NOT IN (SELECT id FROM %%BUDDY_REQUEST%% WHERE %%BUDDY_REQUEST%%.id = %%BUDDY%%.id) AND
-						(owner = :ownerID AND sender = :userID) OR (owner = :userID AND sender = :ownerID);";
-						$buddy = $db->selectSingle($sql, array(
-							':ownerID'  => $targetPlayerData['id'],
-							':userID'   => $USER['id']
-						), 'state');
-						if($buddy == 0) {
-							$this->printMessage($LNG['fl_no_same_alliance'], array(array(
-								'label'	=> $LNG['sys_back'],
-								'url'	=> 'game.php?page=fleetTable'
-							)));
-						}
+					if(!FleetFunctions::isHoldPartner($USER['ally_id'], $targetPlayerData['ally_id'],
+						FleetFunctions::isAcceptedFriend($USER['id'], $targetPlayerData['id']))) {
+						$this->printMessage($LNG['fl_no_same_alliance'], array(array(
+							'label'	=> $LNG['sys_back'],
+							'url'	=> 'game.php?page=fleetTable'
+						)));
 					}
 				}
 				else
@@ -378,10 +384,12 @@ class ShowFleetStep3Page extends AbstractGamePage
 			}
 		}
 
-		$fleetMaxSpeed 	= FleetFunctions::GetFleetMaxSpeed($fleetArray, $USER);
-		$SpeedFactor    = FleetFunctions::GetGameSpeedFactor();
-		$duration      	= FleetFunctions::GetMissionDuration($fleetSpeed, $fleetMaxSpeed, $distance, $SpeedFactor, $USER);
-		$consumption   	= FleetFunctions::GetFleetConsumption($fleetArray, $duration, $distance, $USER, $SpeedFactor);
+		$quote			= FleetFunctions::flightQuote($fleetArray, $USER, array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']),
+			array($targetGalaxy, $targetSystem, $targetPlanet), $fleetSpeed);
+		$fleetMaxSpeed 	= $quote['speed'];
+		$distance		= $quote['distance'];
+		$duration      	= $quote['duration'];
+		$consumption   	= $quote['consumption'];
 	
 		if ($PLANET[$resource[903]] < $consumption) {
 			$this->printMessage($LNG['fl_not_enough_deuterium'], array(array(
@@ -392,7 +400,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		
 		$StayDuration    = 0;
 		
-		if($targetMission == 5 || $targetMission == 11 || $targetMission == 15)
+		if($targetMission == 5 || $targetMission == 15)
 		{
 			if(!isset($availableMissions['StayBlock'][$stayTime]))
 			{
@@ -475,7 +483,6 @@ class ShowFleetStep3Page extends AbstractGamePage
 			$fleetList[$LNG['tech'][$Ship]]	= $Count;
 		}
 
-		$this->tplObj->gotoside('game.php?page=fleetTable');
 		$this->assign(array(
 			'targetMission'		=> $targetMission,
 			'distance'			=> $distance,
@@ -485,7 +492,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 			'fleetStartTime'	=> _date($LNG['php_tdformat'], $fleetStartTime, $USER['timezone']),
 			'fleetEndTime'		=> _date($LNG['php_tdformat'], $fleetEndTime, $USER['timezone']),
 			'MaxFleetSpeed'		=> $fleetMaxSpeed,
-			'FleetList'			=> $fleetArray,
+			'FleetList'			=> FleetFunctions::displayFleet($fleetArray),
 		));
 		
 		$this->display('page.fleetStep3.default.tpl');

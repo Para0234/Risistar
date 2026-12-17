@@ -68,9 +68,18 @@ class CleanerCronjob implements CronjobTask
 			self::accountsToDelete($db, $now, (int) $config->del_user_manually, (int) $config->del_user_automatic)
 		));
 
+		$rules = self::purgeRules($now, (int) $config->message_delete_days, (int) $config->del_oldstuff,
+			(int) ($config->expedition_report_days ?? 0));
+		$combatDays = (int) ($config->hall_combat_days ?? 0);
+		$expeditionDays = (int) ($config->hall_expedition_days ?? 0);
+		if ($combatDays > 0 || $expeditionDays > 0) {
+			require_once 'includes/classes/BattleHall.class.php';
+			foreach (Universe::availableUniverses() as $universe) {
+				$rules += BattleHall::expiryRules((int) $universe, $now, $combatDays, $expeditionDays, self::BATCH_SIZE);
+			}
+		}
 		$report += self::runPurges(
-			self::purgeRules($now, (int) $config->message_delete_days, (int) $config->del_oldstuff,
-				(int) ($config->expedition_report_days ?? 0)),
+			$rules,
 			static function (string $sql, array $params) use ($db): int {
 				$db->delete($sql, $params);
 				return (int) $db->rowCount();
@@ -189,6 +198,8 @@ class CleanerCronjob implements CronjobTask
 			// message_delete_days). A message still in an inbox has message_deleted = NULL.
 			'deleted_messages' => array(
 				'sql'		=> 'DELETE FROM %%MESSAGES%% WHERE `message_deleted` IS NOT NULL AND `message_deleted` < :cutoff
+					AND (message_sender = 0 OR message_type IN (15, 50) OR outbox_hidden = 1
+						OR NOT EXISTS (SELECT 1 FROM %%USERS%% s WHERE s.id = message_sender))
 					ORDER BY `message_deleted`, `message_id`'.$limit,
 				'params'	=> array(':cutoff' => $now - max(1, $messageDeleteDays) * 86400),
 			),

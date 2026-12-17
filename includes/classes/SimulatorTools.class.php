@@ -273,6 +273,23 @@ final class SimulatorTools
 	{
 		global $LNG;
 		$seconds = (int) floor($seconds);
+		// Past two months, in words down to the hour: 44 millénaires, 748 ans, 10 mois, 9 jours, 8 heures.
+		// Above: mégannées (a million years) and éons (a billion).
+		// A year has 365 days, a month a twelfth of it (730 hours).
+		if ($seconds >= 60 * 86400) {
+			$hours = intdiv($seconds, 3600);
+			$inYear = $hours % 8760;
+			$words = [];
+			$years = intdiv($hours, 8760);
+			foreach ([[intdiv($years, 1000000000), 'eon'], [intdiv($years, 1000000) % 1000, 'megayear'],
+				[intdiv($years, 1000) % 1000, 'millennium'], [$years % 1000, 'year'],
+				[intdiv($inYear, 730), 'month'], [intdiv($inYear % 730, 24), 'day'], [$inYear % 730 % 24, 'hour']] as [$value, $unit]) {
+				if ($value > 0) {
+					$words[] = pretty_number($value).' '.$LNG['long_time'][$unit][$value > 1 ? 1 : 0];
+				}
+			}
+			return implode(', ', $words);
+		}
 		$parts = [
 			[intdiv($seconds, 86400), $LNG['short_day']],
 			[intdiv($seconds, 3600) % 24, $LNG['short_hour']],

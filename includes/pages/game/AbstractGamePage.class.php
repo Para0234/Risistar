@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../classes/AssetRevision.class.php';
 
 /**
  *  2Moons 
@@ -126,7 +127,9 @@ abstract class AbstractGamePage
 				'hasBoard'			=> filter_var($config->forum_url, FILTER_VALIDATE_URL),
 				'hasAdminAccess'	=> !empty(Session::load()->adminAccess),
 				'hasGate'			=> false,
+				'expedition_unseen' => 0,
 				'spy_unseen'		=> 0,
+				'achievements_claimable' => 0,
 			));
 			return;
 		}
@@ -140,6 +143,14 @@ abstract class AbstractGamePage
 		foreach($USER['PLANETS'] as $PlanetQuery)
 		{
 			$PlanetSelect[$PlanetQuery['id']]	= $PlanetQuery['name'].(($PlanetQuery['planet_type'] == 3) ? " (" . $LNG['fcm_moon'] . ")":"")." [".$PlanetQuery['galaxy'].":".$PlanetQuery['system'].":".$PlanetQuery['planet']."]";
+		}
+
+		// Options > planet list: 1 = new list (default), 0 = original native list.
+		$planetListStyle	= isset($USER['planet_list_style']) ? (int) $USER['planet_list_style'] : 1;
+		$PlanetList			= array();
+		if ($planetListStyle === 1) {
+			require_once 'includes/classes/PlanetSelectList.class.php';
+			$PlanetList		= PlanetSelectList::build($USER['PLANETS'], $LNG['fcm_moon']);
 		}
 
 		$resourceTable	= array();
@@ -176,6 +187,8 @@ abstract class AbstractGamePage
 
 		$this->assign(array(
 			'PlanetSelect'		=> $PlanetSelect,
+			'planetListStyle'	=> $planetListStyle,
+			'PlanetList'		=> $PlanetList,
 			'new_message' 		=> isset($USER['messages']) ? $USER['messages'] : 0,
 			'vacation'			=> $USER['urlaubs_modus'] ? _date($LNG['php_tdformat'], $USER['urlaubs_until'], $USER['timezone']) : false,
 			'delete'			=> $USER['db_deaktjava'] ? sprintf($LNG['tn_delete_mode'], _date($LNG['php_tdformat'], $USER['db_deaktjava'] + ($config->del_user_manually * 86400)), $USER['timezone']) : false,
@@ -188,8 +201,52 @@ abstract class AbstractGamePage
 			'hasBoard'			=> filter_var($config->forum_url, FILTER_VALIDATE_URL),
 			'hasAdminAccess'	=> !empty(Session::load()->adminAccess),
 			'hasGate'			=> $PLANET[$resource[43]] > 0,
+			'expedition_unseen' => $USER['expedition_unseen'] ?? 0,
 			'spy_unseen'		=> SpyReportStore::countUnviewed((int) $USER['id']),
+			'achievements_claimable' => self::claimableAchievements($USER),
 		));
+	}
+
+	/** Achievements ready to claim, for the menu badge (cached 60s in session). */
+	protected static function claimableAchievements($USER): int
+	{
+		if (!is_array($USER) || empty($USER['id'])) {
+			return 0;
+		}
+		$uid = (int) $USER['id'];
+		$doneCount = (int) ($USER['achievements'] ?? -1);
+		$useSession = session_status() === PHP_SESSION_ACTIVE;
+		if ($useSession && isset($_SESSION['ach_badge_cache']) && is_array($_SESSION['ach_badge_cache'])) {
+			$c = $_SESSION['ach_badge_cache'];
+			if (($c['uid'] ?? 0) === $uid && ($c['done'] ?? -2) === $doneCount && (time() - (int) ($c['at'] ?? 0)) < 60) {
+				return (int) ($c['count'] ?? 0);
+			}
+		}
+		try {
+			require_once __DIR__ . '/../../classes/AchievementService.class.php';
+			$count = AchievementService::countClaimable($USER);
+			if ($useSession) {
+				$_SESSION['ach_badge_cache'] = ['uid' => $uid, 'done' => $doneCount, 'count' => $count, 'at' => time()];
+			}
+			return $count;
+		} catch (Throwable $error) {
+			error_log('Achievements menu badge: ' . $error->getMessage());
+			return 0;
+		}
+	}
+
+	public static function setAchievementsBadgeCache(int $uid, int $doneCount, int $claimable): void
+	{
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			$_SESSION['ach_badge_cache'] = ['uid' => $uid, 'done' => $doneCount, 'count' => $claimable, 'at' => time()];
+		}
+	}
+
+	public static function clearAchievementsBadgeCache(): void
+	{
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			unset($_SESSION['ach_badge_cache']);
+		}
 	}
 
 	protected function getPageData()
@@ -227,7 +284,12 @@ abstract class AbstractGamePage
 			'VERSION'			=> $config->VERSION,
 			'date'				=> explode("|", date('Y\|n\|j\|G\|i\|s\|Z', TIMESTAMP)),
 			'isPlayerCardActive' => isModuleAvailable(MODULE_PLAYERCARD),
-			'REV'				=> substr($config->VERSION, -4),
+			'combatReportInTab'	=> !empty($USER['combatReportTab']),
+			'buildSub'			=> (int) ($USER['build_sub_style'] ?? 0),
+			// Staff only: players cannot open this page (its module is off).
+			'staffPageModuleOff' => $USER['authlevel'] > AUTH_USR && property_exists(static::class, 'requireModule')
+				&& static::$requireModule !== 0 && !isModuleOn(static::$requireModule),
+			'REV'				=> AssetRevision::current($config->VERSION),
 			'Offset'			=> $dateTimeUser->getOffset() - $dateTimeServer->getOffset(),
 			'queryString'		=> $this->getQueryString(),
 			'themeSettings'		=> $THEME->getStyleSettings(),
@@ -261,7 +323,7 @@ abstract class AbstractGamePage
 			$db->rollBackAll();
 			return;
 		}
-		$this->save();
+		$this->save(true);
 	}
 
 	// Guarded by $saved so SavePlanetToDB runs once per request: Builded
@@ -269,11 +331,24 @@ abstract class AbstractGamePage
 	// are absolute SETs from memory.
 	// When already saved (e.g. mid-request flush inside a nested transaction), still
 	// commit the outer request transaction once we are back at depth 1.
-	protected function save() {
+	protected function save($atShutdown = false) {
 		if(!$this->saved) {
 			$this->saved	= true;
 			if(isset($this->ecoObj)) {
-				$this->ecoObj->SavePlanetToDB();
+				try {
+					$this->ecoObj->SavePlanetToDB();
+				} catch (DarkMatterShortfallException $error) {
+					// Another session of the same account spent this dark matter first:
+					// the purchase fails and nothing of this request is kept.
+					Database::get()->rollBackAll();
+					if ($atShutdown) {
+						error_log($error->getMessage());
+						return;
+					}
+					global $LNG;
+					ShowErrorPage::printError($LNG['sys_darkmatter_changed'] ?? $error->getMessage());
+					exit;
+				}
 			}
 		}
 

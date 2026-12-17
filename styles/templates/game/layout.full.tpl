@@ -6,6 +6,6 @@
 {/if}
 {include file="main.navigation.tpl" nocache}
 {include file="main.topnav.tpl"}
-<div class="container-fluid" id="content" >{block name="content"}{/block}</div>
+<div class="container-fluid" id="content" >{if !empty($staffPageModuleOff)}<div class="staff-module-off">{$LNG.staff_page_module_off}</div>{/if}{block name="content"}{/block}</div>
 {foreach $cronjobs as $cronjob}<img src="cronjob.php?cronjobID={$cronjob}" alt="">{/foreach}
 {include file="main.footer.tpl" nocache}

@@ -1,0 +1,1 @@
+{block name="content"}{if $card}<template class="spy-body-card">{include file="page.spyReports.card.tpl"}</template><template class="spy-body-drawer">{include file="page.spyReports.drawer.tpl"}</template>{/if}{/block}

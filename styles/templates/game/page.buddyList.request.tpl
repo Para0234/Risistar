@@ -1,8 +1,9 @@
 {block name="title" prepend}{$LNG.lm_buddylist}{/block}
 {block name="content"}
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
 <form name="buddy" id="buddy" action="game.php?page=buddyList&amp;mode=send&amp;ajax=1" method="post">
 <input type="hidden" name="id" value="{$id}">
-    <table style="width:95%">
+    <table class="rs-panel rs-panel-wide" style="width:95%">
     <tr>
         <th colspan="2">{$LNG.bu_request_message}</th>
     </tr>
@@ -11,7 +12,7 @@
         <td><input type="text" value="{$username} [{$galaxy}:{$system}:{$planet}]" size="40" readonly></td>
     </tr>
 	<tr>
-        <td>{$LNG.bu_request_text}(<span id="cntChars">0</span> / 5000 {$LNG.bu_characters})</td>
+        <td>{$LNG.bu_request_text} (<span id="cntChars">0</span> / 5000 {$LNG.bu_characters})</td>
         <td><textarea name="text" id="text" cols="40" rows="10" size="100" onkeyup="$('#cntChars').text($(this).val().length);"></textarea></td>
     </tr>
 	<tr>

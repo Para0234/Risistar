@@ -18,6 +18,8 @@
 }
 
 /* --- Messages --- */
+/* Same panel as the other S20 pages (responsive-panel.css); tabs in the Options tab colours, Flottes filters in the
+   spy reports Purge button style. The page keeps the S19 width (760px, centred) and alignment. */
 
 .messages-page {
 	width: 100%;
@@ -26,12 +28,10 @@
 	box-sizing: border-box;
 }
 
-.messages-cats,
-.messages-ops,
-.messages-list,
-.full .messages-page > table,
-.full .messages-page form > table,
-.full form > .messages-list {
+.messages-page > table.rs-panel,
+.messages-form > table.rs-panel,
+.full .messages-page > table.rs-panel,
+.full .messages-page form > table.rs-panel {
 	width: 100%;
 	max-width: 760px;
 	min-width: 0;
@@ -39,15 +39,37 @@
 	box-sizing: border-box;
 }
 
-.messages-cats-cell {
-	padding: 0 !important;
-	background: transparent !important;
+/* Shown while a tab loads, in the corner of the tabs panel. */
+table.rs-panel > tbody > tr > td.messages-cats-cell {
+	position: relative;
+}
+
+.messages-loading {
+	position: absolute;
+	top: 2px;
+	right: 10px;
+	z-index: 1;
+	padding: 1px 6px;
+	border-radius: 2px;
+	background: rgba(7, 11, 15, 0.92);
+	color: var(--panel-muted);
+	font-size: 11px;
+	pointer-events: none;
+}
+
+/* Tabs */
+table.rs-panel > tbody > tr > td.messages-cats-cell {
+	padding: 8px;
+}
+
+.messages-cat:focus:not(:focus-visible) {
+	outline: none;
 }
 
 .messages-cats-grid {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 1px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 4px;
 }
 
 .messages-cat {
@@ -55,34 +77,139 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 4px;
+	gap: 3px;
 	box-sizing: border-box;
-	min-height: 52px;
-	padding: 8px 6px;
-	border: 1px solid #000;
-	background: rgba(13, 16, 20, 0.95);
+	min-height: 50px;
+	padding: 7px 8px;
+	border: 1px solid #203844;
+	background: #0c151e;
+	box-shadow: inset 3px 0 0 var(--cat-color, #203844);
+	color: #adc5d3;
+	font-weight: bold;
 	text-align: center;
 	text-decoration: none;
 	line-height: 1.25;
 }
 
 .messages-cat:hover,
-.messages-cat:focus {
+.messages-cat:focus-visible,
+.messages-cat.is-active {
+	background: #102b38;
+	color: #8de6ff;
 	text-decoration: none;
-	background: rgba(24, 36, 44, 0.95);
-	filter: brightness(1.08);
+}
+
+.messages-cat.is-active {
+	box-shadow: inset 3px 0 0 var(--cat-color, #203844), inset 0 -2px #4ccbec;
+}
+
+.messages-cat:focus-visible {
+	outline: 1px solid #fff;
+	outline-offset: -2px;
 }
 
 .messages-cat-name {
 	display: block;
 	min-width: 0;
 	max-width: 100%;
-	word-wrap: break-word;
+	overflow-wrap: break-word;
 }
 
 .messages-cat-counts {
 	display: block;
+	color: var(--panel-muted);
+	font-weight: 400;
 	font-variant-numeric: tabular-nums;
+}
+
+.messages-cat.has-unread .messages-cat-unread {
+	color: var(--panel-strong);
+	font-weight: 700;
+}
+
+/* Fleet filters */
+table.rs-panel > tbody > tr.messages-filter-row > td {
+	padding: 8px 12px;
+}
+
+.messages-filter {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+}
+
+.messages-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 24px;
+	padding: 2px 9px;
+	border: 1px solid #31566a;
+	border-radius: 3px;
+	background: #121820;
+	color: #cfe6ee;
+	font-size: 11px;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.messages-chip-n {
+	color: #9fb6c2;
+	font-variant-numeric: tabular-nums;
+}
+
+.messages-chip:hover,
+.messages-chip:focus-visible {
+	border-color: #47758a;
+	background: #18242c;
+	color: #fff;
+	text-decoration: none;
+}
+
+.messages-chip.is-active {
+	border-color: #4ccbec;
+	background: #102b38;
+	color: #8de6ff;
+}
+
+.messages-chip.is-active .messages-chip-n {
+	color: #8de6ff;
+}
+
+.messages-chip.is-empty:not(.is-active) {
+	opacity: 0.55;
+}
+
+/* Spy reports notice (Contre-espionnage, unread reports only), empty tab */
+table.rs-panel > tbody > tr.messages-spy-banner > td {
+	padding: 8px 12px;
+	text-align: center;
+	color: var(--panel-text);
+}
+
+.messages-spy-banner a {
+	margin-left: 8px;
+	color: #7fd0ea;
+	font-weight: 700;
+}
+
+.messages-spy-banner a:hover,
+.messages-spy-banner a:focus-visible {
+	color: #fff;
+	text-decoration: underline;
+}
+
+table.rs-panel > tbody > tr.messages-empty > td {
+	padding: 22px 12px;
+	color: var(--panel-muted);
+	text-align: center;
+}
+
+/* Mass actions */
+table.rs-panel > tbody > tr.messages-toolbar > td {
+	padding: 7px 12px;
 }
 
 .messages-toolbar-inner {
@@ -93,53 +220,262 @@
 	gap: 8px;
 }
 
+.messages-toolbar-inner select,
+.messages-write-field input,
+.messages-write-field textarea {
+	box-sizing: border-box;
+	border: 1px solid #203844;
+	border-radius: 2px;
+	background: #0c151e;
+	color: var(--panel-text, #d6e0e5);
+}
+
 .messages-toolbar-inner select {
 	flex: 0 1 auto;
 	max-width: 100%;
+	min-height: 26px;
+	padding: 2px 6px;
 }
 
-.messages-toolbar-inner input {
+.messages-toolbar-inner select:focus,
+.messages-write-field input:focus,
+.messages-write-field textarea:focus {
+	border-color: #47758a;
+	outline: none;
+}
+
+.messages-toolbar-inner input[type="submit"] {
 	flex: 0 0 auto;
+	min-height: 26px;
+	padding: 3px 14px;
+	border: 1px solid var(--panel-btn-border);
+	border-radius: 3px;
+	background: linear-gradient(180deg, #17485c 0%, #0b2a38 100%);
+	color: var(--panel-strong);
+	font-weight: 600;
+	cursor: pointer;
 }
 
-.messages-pager td,
-.messages-pager a {
-	white-space: normal;
+.messages-toolbar-inner input[type="submit"]:hover,
+.messages-toolbar-inner input[type="submit"]:focus-visible {
+	border-color: var(--panel-btn-border-hover);
+	background: linear-gradient(180deg, #1d5a72 0%, #0e3446 100%);
+	color: #fff;
+}
+
+/* Pages */
+table.rs-panel > tbody > tr.messages-pager > td {
+	padding: 5px 12px;
+	text-align: right;
+}
+
+.messages-pager-label {
+	margin-right: 6px;
+	color: var(--panel-muted);
 }
 
 .messages-pager a {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 1.6em;
-	min-height: 1.6em;
+	box-sizing: border-box;
+	min-width: 24px;
+	min-height: 24px;
+	margin: 2px 0 2px 4px;
+	padding: 0 5px;
+	border: 1px solid #203844;
+	border-radius: 2px;
+	background: #0c151e;
+	color: #adc5d3;
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+}
+
+.messages-pager a:hover,
+.messages-pager a:focus-visible,
+.messages-pager a.is-current {
+	border-color: #4ccbec;
+	background: #102b38;
+	color: #8de6ff;
+	text-decoration: none;
+}
+
+.messages-pager a.is-current {
+	font-weight: 700;
+}
+
+/* Message list */
+table.rs-panel > tbody > tr.messages-cols > td {
+	padding: 5px 10px;
+	color: var(--panel-muted);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-align: center;
+	white-space: nowrap;
+}
+
+table.rs-panel > tbody > tr.message_head > td {
+	padding: 3px 10px;
+	background: rgba(12, 21, 30, 0.6);
+	text-align: center;
+	vertical-align: middle;
+}
+
+table.rs-panel > tbody > tr.message_head.mes_unread > td:first-child {
+	box-shadow: inset 3px 0 0 #4ccbec;
+}
+
+table.rs-panel > tbody > tr.message_head > td.messages-subject {
+	color: var(--panel-strong);
+	overflow-wrap: anywhere;
+}
+
+table.rs-panel > tbody > tr.message_head > td.messages-date {
+	color: var(--panel-muted);
+	white-space: nowrap;
+}
+
+table.rs-panel > tbody > tr.message_head.mes_unread > td.messages-date {
+	color: var(--panel-text);
+}
+
+table.rs-panel > tbody > tr.messages_body > td {
+	padding: 3px 12px 5px;
+	border-top: 0;
+	overflow-wrap: break-word;
+}
+
+table.rs-panel > tbody > tr.messages_body > td.left {
+	max-width: 100%;
+	overflow-x: auto;
+	text-align: left;
+	-webkit-overflow-scrolling: touch;
 }
 
 .messages-check {
 	width: 40px;
-	vertical-align: middle;
 }
 
-.messages-check-pad {
+.messages-check input[type="checkbox"] {
+	margin: 0;
+	accent-color: #4ccbec;
+}
+
+table.rs-panel > tbody > tr > td.messages-check-pad {
 	width: 40px;
-	padding: 0 !important;
+	padding: 0;
 }
 
-.messages-reply {
+.messages-list .messages_body a {
+	color: #7fd0ea;
+}
+
+.messages-list .messages_body a:hover {
+	color: #fff;
+}
+
+/* Combat report summary (the HTML the fight stores in the message): a centred card with its title centred like
+   in S19, each line a label then its values. */
+.messages-list .raportMessage table {
+	border-collapse: collapse;
+	margin: 2px auto;
+	min-width: min(440px, 100%);
+	border: 1px solid #203844;
+	background: rgba(7, 14, 20, 0.6);
+}
+
+.messages-list .raportMessage td {
+	padding: 4px 12px;
+	border-top: 1px solid rgba(85, 184, 217, 0.15);
+	text-align: left;
+	vertical-align: baseline;
+	font-variant-numeric: tabular-nums;
+}
+
+.messages-list .raportMessage tr:first-child > td {
+	padding: 6px 12px;
+	border-top: 0;
+	border-bottom: 1px solid var(--panel-line);
+	background: rgba(7, 14, 20, 0.88);
+	font-weight: 700;
+	text-align: center;
+}
+
+.messages-list .raportMessage tr:first-child a {
+	text-decoration: none;
+}
+
+.messages-list .raportMessage tr:first-child a:hover span,
+.messages-list .raportMessage tr:first-child a:focus-visible span {
+	text-decoration: underline;
+}
+
+.messages-list .raportMessage td:first-child:not([colspan]) {
+	width: 1%;
+	padding-right: 16px;
+	color: var(--panel-muted);
+	white-space: nowrap;
+}
+
+.messages-list .raportMessage td + td > span {
+	display: inline-block;
+	margin-right: 12px;
+	white-space: nowrap;
+}
+
+.messages-list .raportMessage td + td > span:last-child {
+	margin-right: 0;
+}
+
+.messages-list .raportMessage .reportSteal,
+.messages-list .raportMessage .reportDebris {
+	color: var(--panel-strong);
+	font-weight: 600;
+}
+
+/* Small square icon buttons: reply, write to a staff member (same as the friends list buttons). */
+.messages-icon-btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	margin-left: 4px;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	margin-left: 6px;
+	border: 1px solid var(--panel-btn-border, #3e87a3);
+	border-radius: 2px;
+	color: #7fd0ea;
+	text-decoration: none;
 	vertical-align: middle;
 }
 
-.messages-list .messages_body td {
-	max-width: 100%;
-	overflow-x: auto;
-	overflow-wrap: break-word;
-	-webkit-overflow-scrolling: touch;
+.messages-icon-btn:hover,
+.messages-icon-btn:focus-visible {
+	border-color: var(--panel-btn-border-hover, #55b8d9);
+	color: #fff;
 }
 
+.messages-icon-btn .rs-icon {
+	color: inherit;
+}
+
+/* Staff */
+table.rs-panel.messages-ops > tbody > tr > td {
+	padding: 5px 12px;
+	text-align: center;
+}
+
+.messages-op-name {
+	color: var(--panel-strong);
+	font-weight: 600;
+}
+
+.messages-op-role {
+	color: var(--panel-muted);
+}
+
+/* Write dialog */
 .messages-write-form,
 .messages-write {
 	width: 100%;
@@ -149,9 +485,35 @@
 
 .messages-write-field input,
 .messages-write-field textarea {
-	box-sizing: border-box;
 	width: 100%;
 	max-width: 100%;
+	padding: 4px 6px;
+}
+
+.messages-write-field textarea {
+	resize: vertical;
+}
+
+.messages-write-count {
+	display: block;
+	margin-top: 2px;
+	color: var(--panel-muted);
+	font-size: 11px;
+}
+
+table.rs-panel > tbody > tr > td.messages-write-submit {
+	padding: 8px 12px 10px;
+	text-align: center;
+}
+
+.rs-panel .messages-write-submit .rs-panel-btn {
+	min-width: 120px;
+	cursor: pointer;
+}
+
+.rs-panel .messages-write-submit .rs-panel-btn[disabled] {
+	opacity: 0.6;
+	cursor: default;
 }
 
 body#messages.popup #content {
@@ -164,20 +526,14 @@ body#messages.popup #content {
 
 @media (max-width: 1100px) {
 	.messages-page,
-	.messages-cats,
-	.messages-ops,
+	.messages-page > table.rs-panel,
+	.messages-form > table.rs-panel,
 	#messagestable,
 	.stats-page,
-	.stats-table,
-	.hof-page,
-	.hof-table {
+	.stats-table {
 		width: 100% !important;
 		min-width: 0 !important;
 		max-width: 100% !important;
-	}
-
-	.messages-cats-grid {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 
@@ -191,13 +547,15 @@ body#messages.popup #content {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.messages-cats-grid > .messages-cat:last-child:nth-child(odd) {
-		grid-column: 1 / -1;
+	.messages-cat {
+		min-height: 54px;
+		padding: 9px 8px;
 	}
 
-	.messages-cat {
-		min-height: 56px;
-		padding: 10px 8px;
+	.messages-chip {
+		min-height: 32px;
+		padding: 4px 10px;
+		font-size: 12px;
 	}
 
 	.messages-list,
@@ -220,39 +578,37 @@ body#messages.popup #content {
 		box-sizing: border-box;
 	}
 
-	.messages-list > tbody > tr.message_head > td {
-		min-width: 0;
-		max-width: 100%;
-		box-sizing: border-box;
-	}
-
 	.messages-list .messages-cols {
 		display: none;
 	}
 
-	.messages-list tr.message_head {
+	table.rs-panel.messages-list > tbody > tr.message_head {
 		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr);
+		grid-template-columns: 44px minmax(0, 1fr);
 		grid-template-areas:
 			"check subject"
 			"check from"
 			"check date";
 		align-items: start;
-		margin-top: 8px;
-		border: 1px solid #1c1f23;
-		border-bottom: 0;
-		background: rgba(13, 16, 20, 0.95);
+		border-top: 1px solid var(--panel-row);
+		background: rgba(12, 21, 30, 0.6);
 	}
 
-	.messages-list tr.message_head td {
+	table.rs-panel.messages-list > tbody > tr.message_head > td {
+		min-width: 0;
+		max-width: 100%;
 		border: 0;
 		background: transparent;
 		text-align: left;
-		padding: 3px 8px;
-		word-wrap: break-word;
+		padding: 2px 10px;
+		box-sizing: border-box;
 	}
 
-	.messages-list .messages-check {
+	table.rs-panel.messages-list > tbody > tr.message_head.mes_unread > td:first-child {
+		box-shadow: inset 3px 0 0 #4ccbec;
+	}
+
+	table.rs-panel.messages-list > tbody > tr.message_head > td.messages-check {
 		grid-area: check;
 		display: flex;
 		align-items: center;
@@ -265,58 +621,40 @@ body#messages.popup #content {
 	.messages-list .messages-check input[type="checkbox"] {
 		width: 20px;
 		height: 20px;
-		margin: 0;
 	}
 
 	.messages-list > tbody > tr.messages_body > .messages-check-pad {
 		display: none !important;
 	}
 
-	.messages-list .messages-subject {
+	table.rs-panel.messages-list > tbody > tr.message_head > td.messages-subject {
 		grid-area: subject;
-		font-weight: 700;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 8px;
 		padding-top: 8px;
+		font-weight: 700;
 	}
 
-	.messages-list .messages-from {
+	table.rs-panel.messages-list > tbody > tr.message_head > td.messages-from {
 		grid-area: from;
 	}
 
-	.messages-list .messages-date {
+	table.rs-panel.messages-list > tbody > tr.message_head > td.messages-date {
 		grid-area: date;
 		padding-bottom: 6px;
-		opacity: 0.8;
 		font-size: 11px;
 	}
 
-	.messages-list.is-outbox tr.message_head {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas:
-			"subject"
-			"from"
-			"date";
-	}
-
-	.messages-list.is-outbox .messages-check {
-		display: none;
-	}
-
-	.messages-list tr.messages_body {
-		border: 1px solid #1c1f23;
-		border-top: 1px solid rgba(255, 255, 255, 0.08);
-		background: rgba(13, 16, 20, 0.95);
-	}
-
-	.messages-list tr.messages_body td {
-		padding: 8px;
-		border: 0;
+	table.rs-panel.messages-list > tbody > tr.messages_body > td {
+		padding: 6px 10px 10px;
 		background: transparent;
-		text-align: left;
 	}
 
-	.messages-list .messages-pager td {
+	table.rs-panel.messages-list > tbody > tr.messages-pager > td {
 		text-align: center;
-		padding: 8px 6px;
+		padding: 6px;
 	}
 
 	.messages-list .messages-pager a {
@@ -330,7 +668,7 @@ body#messages.popup #content {
 	}
 
 	.messages-toolbar-inner select,
-	.messages-toolbar-inner input {
+	.messages-toolbar-inner input[type="submit"] {
 		flex: 0 0 auto;
 		width: 100%;
 		height: 44px;
@@ -340,24 +678,29 @@ body#messages.popup #content {
 		font-size: 16px;
 	}
 
-	.messages-list .messages-toolbar-bottom {
+	table.rs-panel.messages-list > tbody > tr.messages-toolbar-bottom {
 		position: sticky;
 		bottom: 0;
 		z-index: 6;
 		margin: 0;
-		background: rgba(13, 16, 20, 0.96);
-		border-top: 1px solid #1c1f23;
+		background: rgba(7, 11, 15, 0.97);
+		border-top: 1px solid var(--panel-line);
 	}
 
-	.messages-list .messages-toolbar-bottom td {
+	table.rs-panel.messages-list > tbody > tr.messages-toolbar-bottom > td {
 		padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
 		border: 0;
 		background: transparent;
 	}
 
-	.messages-reply {
-		min-width: 32px;
-		min-height: 32px;
+	.messages-icon-btn {
+		flex: 0 0 auto;
+		width: 32px;
+		height: 32px;
+	}
+
+	.messages-list .messages-reply {
+		margin-top: -4px;
 	}
 
 	.spyRaportContainerRow {
@@ -407,41 +750,26 @@ body#messages.popup #content {
 	body#messages.popup th {
 		font-size: 12px;
 	}
+}
 
-	body#messages.popup .messages-write,
-	body#messages.popup .messages-write tbody,
-	body#messages.popup .messages-write tr {
+/* Very narrow write dialog (a phone, or opened from the player card on a phone):
+   each label sits above its field, so the fields keep the dialog width instead of a third of it. */
+@media (max-width: 300px) {
+	body#messages.popup table.messages-write,
+	body#messages.popup table.messages-write > tbody,
+	body#messages.popup table.messages-write > tbody > tr,
+	body#messages.popup table.messages-write > tbody > tr > td {
 		display: block;
-		width: 100%;
+		width: auto;
 	}
 
-	body#messages.popup .messages-write td,
-	body#messages.popup .messages-write th {
-		display: block;
-		width: 100% !important;
-		box-sizing: border-box;
-		text-align: left;
-	}
-
-	body#messages.popup .messages-write-label {
+	body#messages.popup table.messages-write > tbody > tr > td.messages-write-label {
 		padding-bottom: 2px;
-		border-bottom: 0;
 	}
 
-	body#messages.popup .messages-write-field input,
-	body#messages.popup .messages-write-field textarea {
-		min-height: 44px;
-		font-size: 16px;
-	}
-
-	body#messages.popup .messages-write-field textarea {
-		min-height: 10em;
-	}
-
-	body#messages.popup .messages-write-submit input {
-		width: 100%;
-		min-height: 44px;
-		font-size: 16px;
+	body#messages.popup table.messages-write > tbody > tr > td.messages-write-field {
+		padding-top: 2px;
+		border-top: 0;
 	}
 }
 

@@ -1,0 +1,273 @@
+.tt-page {
+	width: 100%;
+	max-width: 720px;
+	margin: 0 auto;
+	box-sizing: border-box;
+	container-type: inline-size;
+	font-size: 12px;
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+	color: #d3e2ea;
+	text-align: left;
+}
+.tt-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	position: relative;
+}
+.tt-page .tt-choice {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.tt-tab {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 1 1 auto;
+	gap: 6px;
+	padding: 7px 10px;
+	background: #0c151e;
+	border: 1px solid #203844;
+	border-left: 0;
+	color: #adc5d3;
+	font-weight: bold;
+	white-space: nowrap;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+.tt-tabs > .tt-tab:first-of-type {
+	border-left: 1px solid #203844;
+}
+.tt-tab::before {
+	content: "";
+	width: 15px;
+	height: 15px;
+	flex: none;
+	background: currentColor;
+	-webkit-mask: var(--nav-icon) center / contain no-repeat;
+	mask: var(--nav-icon) center / contain no-repeat;
+}
+.tt-tab--plain::before {
+	display: none;
+}
+.tt-tab:hover,
+.tt-choice:checked + .tt-tab {
+	background: #102b38;
+	color: #8de6ff;
+}
+.tt-choice:checked + .tt-tab {
+	box-shadow: inset 0 -2px #4ccbec;
+}
+.tt-choice:focus-visible + .tt-tab {
+	outline: 1px solid #fff;
+	outline-offset: -2px;
+}
+.tt-panel {
+	display: none;
+	order: 2;
+	flex: 1 0 100%;
+	flex-direction: column;
+	gap: 2px;
+	padding-top: 2px;
+	box-sizing: border-box;
+}
+.tt-choice:checked + .tt-tab + .tt-panel {
+	display: flex;
+}
+.tt-page .tt-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+	align-items: stretch;
+	gap: 2px;
+	color: #d5e0e6;
+	font-size: 12px;
+}
+.tt-page .tt-head > span {
+	display: flex;
+	align-items: center;
+	min-height: 22px;
+	padding: 3px 10px;
+	background: url("../../../theme/gow/img/bkd_title.png");
+	border: 1px solid #1d3340;
+	color: #b6cedb;
+	font-size: 11px;
+	font-weight: bold;
+	box-sizing: border-box;
+}
+.tt-page .tt-item,
+.tt-page .tt-req {
+	background: rgba(13, 16, 20, 0.94);
+	border: 1px solid #16232c;
+	box-sizing: border-box;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+/* Ships: a dark strip opens each class (Frégates, Escortes...), readable over the backdrop. */
+.tt-page .tt-class {
+	margin-top: 4px;
+	padding: 4px 10px;
+	background: rgba(8, 13, 18, 0.92);
+	border: 1px solid #1d3340;
+	border-left: 3px solid #4fa9d3;
+	color: #d4eefa;
+	font-size: 10.5px;
+	font-weight: bold;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+.tt-page .tt-row:not(.tt-head):hover .tt-item,
+.tt-page .tt-row:not(.tt-head):hover .tt-req {
+	background: #132d3b;
+	border-color: #294c5e;
+	color: #fff;
+}
+.tt-page .tt-item {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+	padding: 4px 10px 4px 5px;
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+}
+.tt-page .tt-item:hover .tt-item-name {
+	color: #8de6ff;
+}
+.tt-page .tt-thumb {
+	width: 44px;
+	height: 44px;
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.tt-page .tt-panel--wide .tt-thumb {
+	width: 60px;
+	height: 45px;
+}
+.tt-page .tt-thumb img {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	border-radius: 3px;
+	border: 1px solid #1b313d;
+	background: #070b0f;
+	box-sizing: border-box;
+}
+.tt-item-name {
+	overflow-wrap: anywhere;
+}
+.tt-req {
+	min-width: 0;
+	padding: 5px 10px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+}
+.tt-req-line {
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+.tt-page .tt-req-link {
+	font: inherit;
+	text-decoration: none;
+}
+.tt-page .tt-req-link:hover {
+	text-decoration: underline;
+}
+.tt-page .tt-req-link.is-met {
+	color: #7ee3a0;
+}
+.tt-page .tt-req-link.is-missing {
+	color: #ff858b;
+}
+.tt-req-lvl {
+	opacity: 0.9;
+	white-space: nowrap;
+}
+.tt-or {
+	color: #8ba5b5;
+	font-size: 11px;
+	margin: 0 2px;
+}
+.tt-bonus-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.tt-bonus {
+	color: #b7d8e6;
+	line-height: 1.35;
+}
+.tt-none {
+	color: #58717f;
+}
+
+@container (max-width: 600px) {
+	.tt-tab {
+		flex: 1 1 30%;
+		padding: 7px 6px;
+		font-size: 11.5px;
+	}
+	.tt-tabs > .tt-tab:nth-of-type(3n + 1) {
+		border-left: 1px solid #203844;
+	}
+	.tt-tabs > .tt-tab:nth-of-type(n + 4) {
+		border-top: 0;
+	}
+}
+
+@container (max-width: 420px) {
+	.tt-page .tt-row {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+		font-size: 11px;
+	}
+	.tt-page .tt-head > span {
+		font-size: 10.5px;
+		padding: 3px 7px;
+	}
+	.tt-page .tt-item {
+		gap: 6px;
+		padding: 4px 6px 4px 4px;
+	}
+	.tt-page .tt-req {
+		padding: 4px 7px;
+	}
+	.tt-page .tt-thumb {
+		width: 36px;
+		height: 36px;
+	}
+	.tt-page .tt-panel--wide .tt-thumb {
+		width: 48px;
+		height: 36px;
+	}
+}
+
+@container (max-width: 370px) {
+	.tt-tab {
+		flex: 1 1 45%;
+		padding: 6px 4px;
+		font-size: 11px;
+	}
+	.tt-tabs > .tt-tab:nth-of-type(3n + 1) {
+		border-left: 0;
+	}
+	.tt-tabs > .tt-tab:nth-of-type(odd) {
+		border-left: 1px solid #203844;
+	}
+	.tt-tabs > .tt-tab:nth-of-type(n + 3) {
+		border-top: 0;
+	}
+}
+
+@media (max-width: 640px) {
+	body#techtree #content {
+		margin: 8px 6px 0;
+		padding: 8px 4px 56px;
+	}
+}

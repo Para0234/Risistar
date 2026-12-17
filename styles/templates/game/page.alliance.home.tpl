@@ -1,134 +1,100 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-<table class="table519 alliance-table">
-	<tr>
-		<th colspan="2">{$LNG.al_your_ally}</th>
-	</tr>
-	{if $ally_image}
-	<tr>
-		<td colspan="2"><img style="max-width: 1024px;" src="{$ally_image}"></td>
-	</tr>
-	{/if}
-	<tr>
-		<td style="width:50%">{$LNG.al_ally_info_tag}</td>
-		<td style="width:50%">{$ally_tag}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_ally_info_name}</td>
-		<td>{$ally_name}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_ally_info_members}</td>
-		<td>{$ally_max_members} / {$ally_members}{if $rights.MEMBERLIST} (<a href="?page=alliance&amp;mode=memberList">{$LNG.al_user_list}</a>){/if}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_rank}</td>
-		<td>{$rankName}{if $rights.ADMIN} (<a href="?page=alliance&amp;mode=admin">{$LNG.al_manage_alliance}</a>){/if}</td>
-	</tr>
-    {if isModuleAvailable($smarty.const.MODULE_CHAT)}
-	<tr>
-		<td colspan="2"><a href="#" onclick="return Dialog.AllianceChat();">{$LNG.al_goto_chat}</a></td>
-	</tr>
-    {/if}
-	{if $rights.SEEAPPLY && $applyCount > 0}		
-	<tr>
-		<td>{$LNG.al_requests}</td><td><a href="?page=alliance&amp;mode=admin&amp;action=mangeApply">{$requests}</a></td>
-	</tr>
-	{/if}
-	{if $rights.ROUNDMAIL}
-	<tr>
-		<td>{$LNG.al_circular_message}</td><td><a href="game.php?page=alliance&mode=circular" onclick="return Dialog.open(this.href, 650, 300);">{$LNG.al_send_circular_message}</a></td>
-	</tr>
-	{/if}
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<div class="ally-page">
+	<section class="rs-panel rs-panel-wide ally-panel ally-hero">
+		<header class="rs-panel-head ally-hero-head">
+			<span class="ally-kicker">{$LNG.al_your_ally}</span>
+			<h2 class="rs-panel-title ally-title"><span class="ally-tag">[{$ally_tag}]</span> <span class="ally-name">{$ally_name}</span></h2>
+		</header>
+		{if $ally_image}
+		<div class="ally-banner"><img src="{$ally_image|escape:'html'}" alt="{$ally_tag}" loading="lazy" referrerpolicy="no-referrer"></div>
+		{/if}
+		<dl class="ally-facts">
+			<div class="ally-fact"><dt>{$LNG.al_ally_info_members}</dt><dd>{$ally_members|number} / {$ally_max_members|number}</dd></div>
+			<div class="ally-fact"><dt>{$LNG.al_home_rank}</dt><dd>{$rankName}</dd></div>
+			{if $ally_web}
+			<div class="ally-fact ally-fact--wide"><dt>{$LNG.al_home_website}</dt><dd><a href="{$ally_web|escape:'html'}" target="_blank" rel="noopener noreferrer">{$ally_web|escape:'html'}</a></dd></div>
+			{/if}
+		</dl>
+		<nav class="ally-actionbar" aria-label="{$LNG.al_your_ally|escape:'html'}">
+			{if $rights.MEMBERLIST}<a class="ally-btn" href="game.php?page=alliance&amp;mode=memberList">{$LNG.al_user_list}</a>{/if}
+			{if $rights.ROUNDMAIL}<a class="ally-btn" href="game.php?page=alliance&amp;mode=circular" onclick="return Dialog.open(this.href, 650, 470);">{$LNG.al_circular_message}</a>{/if}
+			{if isModuleAvailable($smarty.const.MODULE_CHAT)}<a class="ally-btn" href="#" onclick="return Dialog.AllianceChat();">{$LNG.al_goto_chat}</a>{/if}
+			{if $rights.SEEAPPLY && ($rights.MANAGEAPPLY || $applyCount > 0)}<a class="ally-btn{if $applyCount > 0} ally-btn--accent{/if}" href="game.php?page=alliance&amp;mode=admin&amp;action=mangeApply"{if $applyCount > 0} title="{$requests|escape:'html'}"{/if}>{$LNG.al_nav_applies}{if $applyCount > 0} <span class="ally-badge">{$applyCount}</span>{/if}</a>{/if}
+			{if $rights.ADMIN}<a class="ally-btn" href="game.php?page=alliance&amp;mode=admin">{$LNG.al_manage_alliance}</a>{/if}
+		</nav>
+	</section>
+
 	{if $rights.EVENTS}
-	<tr>
-			<th colspan="2">{$LNG.al_events}</th>
-		</tr>
+	<section class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_events}</h2></header>
 		{if $ally_events}
+		<div class="ally-events">
 			{foreach $ally_events as $member => $events}
-				<tr>
-					<td colspan="2">{$member}</td>
-				</tr>
-				{foreach $events as $index => $fleet}
-				<tr>
-					<td id="fleettime_{$index}" class="fleets" data-fleet-end-time="{$fleet.returntime}" data-fleet-time="{$fleet.resttime}">-</td>
-					<td colspan="2">{$fleet.text}</td>
-				</tr>
-				{/foreach}
+			<div class="ally-event-group">
+				<h3 class="ally-subtitle">{$member}</h3>
+				<ul class="ally-event-list">
+					{foreach $events as $index => $fleet}
+					<li class="ally-event"><span id="fleettime_{$index}" class="fleets ally-event-time" data-fleet-end-time="{$fleet.returntime}" data-fleet-time="{$fleet.resttime}">-</span><span class="ally-event-text">{$fleet.text}</span></li>
+					{/foreach}
+				</ul>
+			</div>
 			{/foreach}
+		</div>
 		{else}
-			<tr>
-				<td colspan="2">{$LNG.al_no_events}</td>
-			</tr>
+		<p class="ally-empty">{$LNG.al_no_events}</p>
 		{/if}
+	</section>
 	{/if}
-	<tr>
-		<td colspan="2" style="height:100px" class="bbcode">{if $ally_description}{$ally_description}{else}{$LNG.al_description_message}{/if}</td>
-	</tr>
-	{if $ally_web}
-	<tr>
-		<td>{$LNG.al_web_text}</td>
-		<td><a href="{$ally_web}">{$ally_web}</a></td>
-	</tr>
-	{/if}
-	<tr>
-		<th colspan="2">{$LNG.al_inside_section}</th>
-	</tr>
-	<tr>
-		<td colspan="2" height="100" class="bbcode">{$ally_text}</td>
-	</tr>
-	<tr>
-		<th colspan="2">{$LNG.al_diplo}</th>
-	</tr>
-	<tr>
-		<td colspan="2">
-		{if $DiploInfo}
-			{if !empty($DiploInfo.0)}<b><u>{$LNG.al_diplo_level.0}</u></b><br><br>{foreach item=PaktInfo from=$DiploInfo.0}<a href="?page=alliance&mode=info&amp;id={$PaktInfo.1}">{$PaktInfo.0}</a><br>{/foreach}<br>{/if}
-		{if !empty($DiploInfo.1)}<b><u>{$LNG.al_diplo_level.1}</u></b><br><br>{foreach item=PaktInfo from=$DiploInfo.1}<a href="?page=alliance&mode=info&amp;id={$PaktInfo.1}">{$PaktInfo.0}</a><br>{/foreach}<br>{/if}
-		{if !empty($DiploInfo.2)}<b><u>{$LNG.al_diplo_level.2}</u></b><br><br>{foreach item=PaktInfo from=$DiploInfo.2}<a href="?page=alliance&mode=info&amp;id={$PaktInfo.1}">{$PaktInfo.0}</a><br>{/foreach}<br>{/if}
-		{if !empty($DiploInfo.3)}<b><u>{$LNG.al_diplo_level.3}</u></b><br><br>{foreach item=PaktInfo from=$DiploInfo.3}<a href="?page=alliance&mode=info&amp;id={$PaktInfo.1}">{$PaktInfo.0}</a><br>{/foreach}<br>{/if}
-			{if !empty($DiploInfo.4)}<b><u>{$LNG.al_diplo_level.4}</u></b><br><br>{foreach item=PaktInfo from=$DiploInfo.4}<a href="?page=alliance&mode=info&amp;id={$PaktInfo.1}">{$PaktInfo.0}</a><br>{/foreach}<br>{/if}
+
+	<section class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_home_presentation}</h2></header>
+		{if $ally_description}
+		<div class="ally-bb-content">{$ally_description}</div>
 		{else}
-			{$LNG.al_no_diplo}
+		<p class="ally-empty">{$LNG.al_description_message}</p>
 		{/if}
-		</td>
-	</tr>
-	<tr>
-		<th colspan="2">{$LNG.pl_fightstats}</th>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_totalfight}</td><td>{$totalfight|number}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_fightwon}</td><td>{$fightwon|number} {if $totalfight}({round($fightwon / $totalfight * 100, 2)}%){/if}</td>
-	</tr>
-	<tr>	
-		<td>{$LNG.pl_fightlose}</td><td>{$fightlose|number} {if $totalfight}({round($fightlose / $totalfight * 100, 2)}%){/if}</td>
-	</tr>
-	<tr>	
-		<td>{$LNG.pl_fightdraw}</td><td>{$fightdraw|number} {if $totalfight}({round($fightdraw / $totalfight * 100, 2)}%){/if}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_unitsshot}</td><td>{$unitsshot}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_unitslose}</td><td>{$unitslose}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_dermetal}</td><td>{$dermetal}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.pl_dercrystal}</td><td>{$dercrystal}</td>
-	</tr>
-</table>
-{if !$isOwner}
-<table class="table519 alliance-table alliance-sensitive-actions">
-	<tr>
-		<th>{$LNG.al_sensitive_actions}</th>
-	</tr>
-	<tr>
-		<td><form action="game.php?page=alliance&amp;mode=close" method="post" data-rs-confirm="{$LNG.al_leave_ally|escape:'html'}"><button type="submit">{$LNG.al_leave_alliance}</button></form></td>
-	</tr>
-</table>
-{/if}
+	</section>
+
+	<section class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_inside_section}</h2></header>
+		{if $ally_text}
+		<div class="ally-bb-content">{$ally_text}</div>
+		{else}
+		<p class="ally-empty">{$LNG.al_home_no_internal}</p>
+		{/if}
+	</section>
+
+	{if $DiploInfo}
+	<section class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_diplo}</h2></header>
+		<ul class="ally-diplo-list">
+			{foreach $DiploInfo as $level => $pacts}{foreach $pacts as $pact}
+			<li class="ally-diplo"><span class="ally-diplo-badge ally-diplo-badge--{$level}">{$LNG.al_diplo_level[$level]}</span><a href="game.php?page=alliance&amp;mode=info&amp;id={$pact.1}"><span class="ally-tag">[{$pact.3}]</span> {$pact.0}</a></li>
+			{/foreach}{/foreach}
+		</ul>
+	</section>
+	{/if}
+
+	<section class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.pl_fightstats}</h2></header>
+		<dl class="ally-stats">
+			<div class="ally-stat"><dt>{$LNG.pl_totalfight}</dt><dd>{$totalfight|number}</dd></div>
+			<div class="ally-stat ally-stat--won"><dt>{$LNG.pl_fightwon}</dt><dd>{$fightwon|number}{if $totalfight} <small>({round($fightwon / $totalfight * 100, 2)} %)</small>{/if}</dd></div>
+			<div class="ally-stat ally-stat--lost"><dt>{$LNG.pl_fightlose}</dt><dd>{$fightlose|number}{if $totalfight} <small>({round($fightlose / $totalfight * 100, 2)} %)</small>{/if}</dd></div>
+			<div class="ally-stat"><dt>{$LNG.pl_fightdraw}</dt><dd>{$fightdraw|number}{if $totalfight} <small>({round($fightdraw / $totalfight * 100, 2)} %)</small>{/if}</dd></div>
+			<div class="ally-stat"><dt>{$LNG.pl_unitsshot}</dt><dd>{$unitsshot}</dd></div>
+			<div class="ally-stat"><dt>{$LNG.pl_unitslose}</dt><dd>{$unitslose}</dd></div>
+			<div class="ally-stat"><dt>{$LNG.pl_dermetal}</dt><dd>{$dermetal}</dd></div>
+			<div class="ally-stat"><dt>{$LNG.pl_dercrystal}</dt><dd>{$dercrystal}</dd></div>
+		</dl>
+	</section>
+
+	{if !$isOwner}
+	<div class="ally-leave">
+		<form action="game.php?page=alliance&amp;mode=close" method="post" data-rs-confirm="{$LNG.al_leave_ally|escape:'html'}"><button type="submit" class="ally-btn ally-btn--danger ally-btn--small">{$LNG.al_leave_alliance}</button></form>
+	</div>
+	{/if}
+</div>
 {/block}

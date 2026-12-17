@@ -1,0 +1,284 @@
+.sim{--panel:rgba(13,16,20,.96);--muted:#9ab7c6;--line:#22343f;--att:#7fd1ff;--def:#ff9d7a;--win:#6fd08c;--draw:#c9b45a;--loss:#e0716b;
+ color:#d6e0e5;font:12px/1.45 Verdana,Arial,sans-serif;background:#0a0e12 radial-gradient(ellipse at top,#16232c,#07090b 70%);
+ padding:16px;border-radius:var(--radius,10px)}
+.sim *{box-sizing:border-box}
+.sim .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#203745;border:1px solid #000;color:#b7c9d3}
+.sim .bar strong{color:#fff}
+.sim .btn{display:inline-block;padding:4px 10px;border:1px solid #3d6272;background:#13232c;color:#a7deef;border-radius:3px;cursor:pointer;font:inherit}
+.sim .btn.primary{background:#1d4152;color:#fff;border-color:#5aa6c2}
+.sim .btn[disabled]{opacity:.45;cursor:default}
+.sim .prog{height:6px;background:#0d1418;border:1px solid #000;margin:2px 0 10px}
+.sim .prog i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2f7fa0,#62c3e6)}
+.sim .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px;margin-bottom:10px}
+.sim .card{background:var(--panel);padding:10px;min-height:96px}
+.sim .card h4{margin:0 0 6px;font-size:11px;font-weight:normal;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sim .big{font-size:20px;color:#fff;line-height:1.15}
+.sim .sub{color:var(--muted)}
+.sim .big .unit{font-size:12px}
+.sim .wdl{display:flex;height:12px;margin:6px 0 4px;border:1px solid #000}
+.sim .wdl span{display:block;height:100%}
+.sim .legend{display:flex;gap:10px;flex-wrap:wrap}
+.sim .legend b{font-weight:normal;color:#fff}
+.sim .dot{display:inline-block;width:8px;height:8px;margin-right:4px;vertical-align:0}
+.sim .att{color:var(--att)}.sim .def{color:var(--def)}
+.sim .res{display:flex;flex-wrap:wrap;gap:8px;flex-wrap:wrap;color:var(--muted);margin-top:4px}
+.sim .res em{font-style:normal;color:#d6e0e5}
+.sim table{width:100%;border-collapse:separate;border-spacing:0 2px}
+.sim th{font-weight:normal;color:var(--muted);text-align:right;padding:4px 8px;font-size:11px}
+.sim th:first-child,.sim td:first-child{text-align:left}
+.sim td{background:var(--panel);padding:5px 8px;text-align:right;white-space:nowrap}
+.sim td.band{width:32%;min-width:150px}
+.sim .bandw{position:relative;height:10px;background:#0b1216;border:1px solid #1c2a32}
+.sim .bandw .r{position:absolute;top:0;bottom:0;background:#2c5d72}
+.sim .bandw .p{position:absolute;top:0;bottom:0;background:#4fa8cc}
+.sim .bandw .m{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+.sim .side{display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px;color:#fff}
+.sim .lost{color:var(--loss)}
+.sim .rep{color:var(--muted);font-size:10px}
+@media(max-width:560px){#sim-summary table th:nth-child(3),#sim-summary table td:nth-child(3),#sim-summary table th:nth-child(5),#sim-summary table td:nth-child(5){display:none}.sim td.band{min-width:42px;width:20%}.sim th,.sim td{padding:4px 2px;font-size:10px}.sim .big{font-size:18px}}
+.sim .foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sim {max-width:1180px;margin:10px auto;text-align:left;scroll-margin-top:70px}
+.sim [hidden], .sim[hidden], body#battleSimulator form.battlesim-page[hidden] {display:none}
+.sim table {margin:0;max-width:100%;table-layout:auto}
+.sim td,.sim th {border:none;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.sim th {background:#16232c;color:var(--muted)}
+.sim td:first-child {width:23%}
+.sim .big small {font-size:12px;color:var(--muted)}
+.sim .card .att {color:var(--att)}
+.sim .card .def {color:var(--def)}
+.sim .sub {margin-top:4px}
+.sim .bandw i {min-width:1px}
+#sim-count {width:78px}
+@media(max-width:800px){
+ .sim {padding:4px}
+ .sim td.band {min-width:44px;width:20%}
+ .sim td,.sim th {padding:4px 2px}
+}
+.sim-menu,.sim-units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;margin:10px 0}
+.sim-menu a.card,.sim-units label{display:flex;align-items:center;gap:12px;padding:12px;text-align:left;background:var(--panel);border:1px solid var(--line);color:#c6e8f7}
+.sim-menu a.card:hover,.sim-menu a.selected{background:#193644;border-color:#5094ad;color:white}
+.sim-menu img{width:64px;height:64px;border-radius:4px}
+.sim-menu.compact{display:flex;flex-wrap:wrap}
+.sim-menu.compact a.card{min-height:40px;padding:6px;gap:6px;flex:auto;justify-content:center}
+.sim-menu.compact img,.sim-units img{width:32px;height:32px}
+.sim-units label{padding:5px 8px;gap:8px;color:inherit}
+.sim-units input{margin-left:auto}
+.sim-fields,.sim-fields form,.sim-fields label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sim-fields{margin:10px 0;gap:10px}
+.sim-fields form{margin:0;max-width:100%}
+.sim-fields input,.sim-calc input,.sim-fields select,.sim-calc select,.sim-target input,.sim-form input:not([type=checkbox]){max-width:100%;padding:5px;border:1px solid #385360;border-radius:3px;background:#0b141a;color:#ecf7fb;font:inherit}
+.sim-fields input,.sim-calc input{width:108px}
+.sim-fields input[name=replay]{width:210px}
+.sim-note,.sim-missing,.sim .sim-real{color:#ffd458}
+.sim-note{padding:6px}
+.sim .bandw .sim-real{position:absolute;top:-11px;transform:translateX(-50%);font:12px/1 Verdana;text-shadow:0 1px 2px #000}
+.sim-scroll{overflow:auto}
+.sim-scroll table{width:100%}
+.sim .sim-scroll td,.sim .sim-scroll th{display:table-cell;white-space:normal}
+.sim-scroll td:first-child{width:auto}
+.sim-scroll tr.selected td{background:#193644;color:white}
+.sim-import .bar a,.sim-tools .bar a{color:#abdef4}
+@media(max-width:600px){
+ .sim-fields form{width:100%}
+ .sim-fields form input,.sim-fields form select{flex:1;min-width:0}
+ .sim-menu.compact img{display:none}
+ .sim-menu.compact a.card{min-height:34px}
+ #sim-results table{table-layout:fixed}
+ #sim-results th:first-child{width:30%}
+ #sim-results th:nth-child(6){width:16%}
+ #sim-results th:nth-child(7){width:18%}
+ #sim-results th,#sim-results .rep{font-size:9px}
+ .sim .sim-scroll td,.sim .sim-scroll th{overflow-wrap:normal}
+ .sim .sim-scroll td:not(:first-child),.sim .sim-scroll th:not(:first-child){white-space:nowrap}
+ .sim .sim-scroll td,.sim .sim-scroll th{font-size:11px;padding:4px 3px}
+ .sim .sim-scroll table:has(th:nth-child(5)) :is(td,th){font-size:10px;padding:4px 2px}
+ .sim-calc .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sim-calc .card{min-height:0}
+ .sim-calc .card .big{font-size:16px;overflow-wrap:anywhere}
+ .sim-menu.compact a.card{font-size:11px}
+}
+
+/* fleet speed slider inside the calculator fields */
+.sim-fields .fleet-speed-slider{min-width:220px;width:auto;flex-wrap:nowrap}
+.sim-fields input.fleet-speed-range{width:150px;padding:0;border:0;background:transparent}
+/* Costs: one tab per kind (the Records tabs and icons), then the units of that kind to click. */
+.sim-picker{display:flex;flex-wrap:wrap;margin:10px 0 0}
+.sim-picker .sim-pick-choice{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0}
+.sim-pick-tab{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;padding:7px 10px;background:#0c151e;border:1px solid #203844;border-left:0;color:#adc5d3;font-weight:bold;cursor:pointer}
+.sim-picker>.sim-pick-tab:first-of-type{border-left:1px solid #203844}
+.sim-pick-tab::before{content:"";width:16px;height:16px;flex:none;background:currentColor;mask:var(--nav-icon) center/contain no-repeat}
+.sim-pick-tab:hover,.sim-pick-choice:checked+.sim-pick-tab{background:#102b38;color:#8de6ff}
+.sim-pick-choice:checked+.sim-pick-tab{box-shadow:inset 0 -2px #4ccbec}
+.sim-pick-choice:focus-visible+.sim-pick-tab{outline:1px solid #fff;outline-offset:-2px}
+.sim-pick-list{display:none;order:2;flex:1 0 100%;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px;padding:2px 0 0}
+#pick-build:checked~.sim-pick-build,#pick-tech:checked~.sim-pick-tech,#pick-fleet:checked~.sim-pick-fleet,#pick-defense:checked~.sim-pick-defense{display:grid}
+.sim-pick{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 8px 3px 3px;background:#0d1014f2;border:1px solid transparent;color:#d5e0e6;font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.sim-pick img{width:32px;height:32px;flex:none;border-radius:3px}
+.sim-pick span{min-width:0;overflow-wrap:anywhere}
+.sim-pick:hover{background:#132d3b;color:white}
+.sim-pick.selected{background:#193644;border-color:#5094ad;color:white}
+.sim-pick-current{display:none;order:1;flex:1 0 100%;align-items:center;gap:8px;margin:2px 0 0;padding:3px 10px 3px 3px;background:#193644;border:1px solid #5094ad;color:white;font:inherit;font-weight:bold;text-align:left;cursor:pointer}
+.sim-pick-current img{width:32px;height:32px;flex:none;border-radius:3px}
+.sim-pick-current::after{content:"";margin-left:auto;width:8px;height:8px;border:solid #8de6ff;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.sim-picker:not(.folded) .sim-pick-current::after{transform:translateY(2px) rotate(-135deg)}
+.sim-picker.folded .sim-pick-list{display:none!important}
+.sim-picker.folded .sim-pick-current{display:flex}
+.sim-picker.folded .sim-pick-choice:checked+.sim-pick-tab{box-shadow:none}
+@media (max-width:600px){
+ .sim-pick-tab{padding:9px 4px}
+ .sim-pick-tab span{display:none}
+ .sim-pick-list{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+ .sim-pick{justify-content:center;padding:3px}
+ .sim-pick span{display:none}
+ .sim-pick img{width:36px;height:36px}
+ .sim-pick-current{display:flex}
+}
+/* Calculators with many fields: one block per side or topic, label on the left, field on the right. */
+.sim-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px;margin:10px 0 0}
+.sim-section{margin:0;padding:6px 12px 10px;border:1px solid var(--line);background:var(--panel);min-width:0}
+.sim-section legend{padding:0 6px;color:#abdef4;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.sim-section label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;flex-wrap:nowrap}
+.sim-section label input,.sim-section label select{width:150px;flex:none}
+.sim-section label input[type=datetime-local]{width:200px}
+.sim-section .sim-rates{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0}
+.sim-section .sim-rates label{justify-content:flex-start;gap:6px;padding:0}
+.sim-section .sim-rates label input{width:64px}
+.sim-section .fleet-speed-slider{min-width:0;flex:1 1 auto;width:auto;max-width:260px;margin:0 2px 0 auto}
+.sim-section label input.fleet-speed-range{flex:1 1 auto;width:auto;padding:0;border:0;background:transparent}
+.sim-optional>span{display:flex;align-items:center;gap:6px;cursor:pointer}
+.sim-section label.sim-optional>span input{width:auto;margin:0}
+.sim-section label.sim-optional>span select{width:auto;padding:3px 4px;color:inherit}
+.sim-optional:has(input[type=checkbox]:not(:checked)){color:var(--muted,#7c8d96)}
+.sim-optional input:disabled{opacity:.45;cursor:not-allowed}
+.sim-when{display:flex;gap:6px;flex:none;width:150px;margin:0 2px}
+.sim-section label .sim-when input{min-width:0;width:auto;flex:1 1 0}
+.sim-section label .sim-when input[name=arrivaltime]{flex-grow:1.4}
+@media (max-width:600px){
+ .sim-section label input,.sim-section label select{width:min(150px,50%)}
+ .sim-section .sim-when{width:min(150px,50%)}
+}
+/* Tech cells: level, then the combat bonus in %. The level field gives way so nothing leaves the cell. */
+.battlesim-grid .sim-tech-row{display:flex;align-items:center;gap:3px;min-width:0}
+.battlesim-grid .sim-tech-row .battlesim-qty{flex:1 1 auto;width:auto;min-width:2.6em}
+.battlesim-grid .sim-tech-row .sim-bonus{display:flex;align-items:center;flex:none;color:#8fb9c9;font-size:11px}
+.battlesim-grid .sim-tech-row .sim-bonus i{font-style:normal;margin:0 2px}
+.battlesim-grid .sim-tech-row .battlesim-bonus{width:3.2em;min-width:0;box-sizing:border-box;padding-left:2px;padding-right:2px;text-align:center}
+.battlesim-grid .sim-unknown{color:#e0b252;font-weight:700;cursor:help;margin-left:2px}
+@media (max-width:600px){
+ .battlesim-grid .sim-tech-row{flex-wrap:wrap;gap:3px 0}
+ .battlesim-grid .sim-tech-row .battlesim-qty{flex-basis:100%}
+ .battlesim-grid .sim-tech-row .sim-bonus{flex:1 1 0;min-width:0}
+ .battlesim-grid .sim-tech-row .sim-bonus i:first-child{display:none}
+ .battlesim-grid .sim-tech-row .battlesim-bonus{flex:none;width:calc(100% - 1.3em) !important;min-width:0 !important;max-width:none}
+}
+.sim .sim-worst{color:var(--loss)}
+.sim .sim-best{color:var(--win)}
+
+/* Combat form: one table, a column per side; the chips pick the fleet each column shows. */
+.sim-import .btn:hover{border-color:#5aa6c2;color:#fff}
+.sim .btn.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:2px 6px}
+.sim .btn.ghost:hover{color:#fff;border-color:#2b4352}
+.sim-target{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--line)}
+.sim-target form{display:contents}
+.sim-target .sim-coords{width:96px;text-align:center}
+.sim-target .sim-link input{flex:1;min-width:180px}
+/* Replay and pasted report: niche tools behind a small button; the open one floats under the bar, nothing moves. */
+.sim-target{position:relative}
+.sim-more>summary{list-style:none;cursor:pointer;font-size:11px}
+.sim-more>summary::-webkit-details-marker{display:none}
+.sim-more[open]>summary{color:#fff;border-color:#2b4352}
+.sim-more form{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;display:flex;gap:6px;align-items:flex-start;padding:8px 10px;background:#0b151c;border:1px solid #3e87a3;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.sim-paste textarea{flex:1;min-width:0;min-height:90px;font:inherit;font-size:12px;background:#0b1419;color:#d6e0e5;border:1px solid #2b4352;padding:6px;resize:vertical}
+.sim-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.sim-seen{margin:4px 2px 0;color:#e0b252;font-size:11px}
+.sim-seen b{font-weight:normal;color:#d6e0e5}
+/* two-way switch, as the expedition page's period and unit switches */
+.sim-seg{display:inline-flex;border:1px solid #2b4352;border-radius:3px;overflow:hidden}
+.sim-seg button{font:inherit;border:0;background:#0b1419;color:var(--muted);padding:4px 10px;cursor:pointer}
+.sim-seg button[aria-pressed=true]{background:#1d4152;color:#fff}
+.sim-tools-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
+.sim-form .sim-search{flex:1;min-width:160px;max-width:300px;padding:4px 6px}
+.sim-tools-row label{display:inline-flex;align-items:center;gap:5px;color:var(--muted);cursor:pointer}
+.sim-sp{flex:1}
+.sim-phone-tabs{display:none}
+.sim .sim-grid{width:100%;max-width:none;border-collapse:separate;border-spacing:0 2px;table-layout:auto}
+.sim .sim-grid thead th{position:sticky;top:0;z-index:3;padding:6px 8px;background:#122029;border-bottom:1px solid #000;color:inherit;font-size:12px;text-align:left;vertical-align:top}
+.sim .sim-grid thead th.sim-col{width:31%}
+.sim-col>b{display:block;margin-bottom:5px}
+.sim-chips{display:flex;gap:3px;flex-wrap:wrap}
+.sim-chip{font:inherit;font-size:11px;border:1px solid #2b4352;background:#0b1419;color:var(--muted);padding:2px 8px;border-radius:11px;cursor:pointer}
+.sim-chip[aria-pressed=true]{color:var(--att);border-color:currentColor;background:#0f2633}
+.sim-chips[data-side="1"] .sim-chip[aria-pressed=true]{color:var(--def);background:#2c1710}
+.sim-chip-add{border-style:dashed}
+.sim-chip:hover{color:#fff}
+.sim-acts{display:flex;gap:2px;margin-top:5px}
+.sim .sim-grid td{width:auto;padding:3px 8px;background:var(--panel);text-align:left;vertical-align:middle;white-space:nowrap;overflow-wrap:normal}
+.sim .sim-grid tbody tr:nth-child(odd):not(.sim-group-head) td{background:rgba(18,24,29,.96)}
+.sim-grid td.n .nm{display:flex;align-items:center;gap:8px;min-height:30px}
+.sim-grid td.n img{flex:none;width:26px;height:26px;border-radius:2px;border:1px solid #2a3e48}
+.sim-grid tr.has td.n{color:#fff}
+.sim .sim-grid input{padding:4px 6px}
+.sim-grid td.v input.sim-n{width:100%;max-width:150px;text-align:right}
+.sim-grid input.sim-n.sim-zero{color:#5d7480}
+.sim-grid input:disabled{opacity:.45}
+.sim-grid td.v .no{display:none;padding-left:8px;color:#3e5260}
+.sim-grid td.v.is-empty .no{display:inline}
+.sim-grid .sim-slot[hidden]{display:none !important}
+.sim-grid .sim-tech-row,.sim-grid .sim-cargo{display:flex;align-items:center;gap:4px;max-width:200px}
+.sim-grid .sim-tech-row .sim-lv{flex:1 1 3em;width:3em;min-width:0;text-align:right}
+.sim-grid input.sim-pc{flex:none;width:4.2em;text-align:center}
+.sim-grid .sim-tech-row i,.sim-grid .sim-cargo i{font-style:normal;color:#8fb9c9;font-size:11px}
+.sim-grid .sim-unknown{color:#e0b252;font-weight:bold;cursor:help;margin-left:3px}
+.sim-grid .sim-res{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.sim-grid .sim-res label{display:inline-flex;flex:1 1 auto;align-items:center;gap:5px;color:var(--muted)}
+.sim-grid td.v .sim-res input.sim-n{flex:1 1 0;width:0;min-width:4.5em;max-width:none}
+/* foldable groups, as the Empire and spy report sections */
+.sim .sim-grid tr.sim-group-head td{padding:6px 8px;background:#172b36;color:#fff;cursor:pointer;user-select:none}
+.sim .sim-grid tr.sim-group-head td.t{color:var(--muted);font-size:11px;text-align:right}
+.sim-grid tr.sim-group-head td.t b{color:#fff;font-weight:normal}
+.sim-fold{display:inline-flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.sim-fold:focus-visible{outline:1px solid #9fd4e8;outline-offset:2px}
+.sim-fold .cnt{margin-left:-4px;color:var(--muted);font-size:11px}
+.sim-chevron{flex:none;width:0;height:0;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent #9fd4e8;transform:rotate(90deg);transition:transform .15s ease}
+.sim-group.is-collapsed .sim-chevron{transform:rotate(0)}
+.sim-group.is-collapsed tr:not(.sim-group-head){display:none}
+.sim-grid.sim-ally tbody.sim-static{display:none}
+.sim-run{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px;padding:8px;background:#0e1a21f2;border:1px solid #000;backdrop-filter:blur(3px)}
+.sim-run input{width:84px;text-align:center}
+.sim-sum{margin-right:auto;color:var(--muted);font-size:11px}
+.sim-sum b{font-weight:normal}
+@media(max-width:900px){
+ .sim .sim-grid td{padding:3px 4px}
+ .sim .sim-grid td.n{white-space:normal}
+ .sim-grid td.n img{width:22px;height:22px}
+ .sim-grid input.sim-pc{width:3.4em;padding-left:2px;padding-right:2px}
+}
+@media(max-width:640px){
+ .sim-import{padding:8px}
+ .sim-target .sim-sep{display:none}
+ .sim-phone-tabs{display:flex;margin-bottom:6px}
+ .sim-phone-tabs button{flex:1}
+ .sim-form.show-0 [data-side="1"],.sim-form.show-1 [data-side="0"],.sim-form.show-0 tbody.sim-static{display:none}
+ .sim .sim-grid thead th.sim-col{width:auto}
+ /* one side at a time: each row is the name and the shown side, the head row is that side only */
+ .sim .sim-grid,.sim .sim-grid thead,.sim .sim-grid tbody{display:block}
+ .sim .sim-grid thead{position:sticky;top:0;z-index:3}
+ .sim .sim-grid tr{display:grid;grid-template-columns:44% minmax(0,1fr);margin-bottom:2px}
+ .sim .sim-grid thead tr{grid-template-columns:minmax(0,1fr);margin:0}
+ .sim .sim-grid thead th{position:static;height:auto}
+ .sim .sim-grid thead th:first-child{display:none}
+ .sim-form.show-1 .sim-grid tr.sim-cargo-row{grid-template-columns:minmax(0,1fr)}
+ .sim-form.show-1 .sim-grid tr.sim-cargo-row td.n{display:none}
+ .sim-col>b{display:inline-block;margin-right:8px}
+ .sim .sim-grid td{padding:3px 4px}
+ .sim .sim-grid td.n{white-space:normal}
+ .sim-grid td.n img{width:22px;height:22px}
+ .sim-grid .sim-tech-row,.sim-grid .sim-cargo{max-width:none}
+ .sim-grid input.sim-pc{width:3.4em;padding-left:2px;padding-right:2px}
+ .sim-sum{width:100%;margin:0;text-align:center}
+}
+
+/* Tables of the simulators counted in the browser: figures on one line, headings wrap between words. */
+.sim .sim-scroll[data-table] td:not(:first-child){white-space:nowrap}
+.sim .sim-scroll[data-table] th{white-space:normal;overflow-wrap:normal}
+@media (max-width:600px){.sim-paste{flex-direction:column;align-items:stretch}.sim-paste .btn{align-self:flex-end}}

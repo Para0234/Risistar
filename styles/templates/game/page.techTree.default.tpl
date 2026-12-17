@@ -1,76 +1,54 @@
 {block name="title" prepend}{$LNG.lm_technology}{/block}
 {block name="content"}
-<style>
-#tabse{
-	width:100%;
-	text-align: center;
-}
-.active{
-	background:green;
-	font-size: 1.2em;
-	font-weight: bold;
-	display:inline; 
-	border:1px solid #000; 
-	font-size: 1.2em; 
-	padding:4px 5px; 
-	cursor:default; 
-}
-.inactive{
-cursor:pointer; 
-display:inline; 
-border:1px solid #000; 
-font-size: 1.2em; 
-padding:4px 5px; 
-background:rgba(13, 16, 20, 0.95);
-}
-.inactivetab{
-	display:none;
-}
-.activetab{
-	display:block;
-	width:100%
-}
-</style>
-<div class="tt-wrap" style="width:100%;max-width:569px;margin:auto;">
-<div id="tabse">
-{foreach $TechTreeList as $elementID => $requireList}
-{if $elementID == 0}
-
-<div onclick="tabse(this,'tab{$elementID}');" id="but0" class="active">{$LNG.tech.$requireList}</div>
-{else}
-{if !is_array($requireList)}
-<div onclick="tabse(this,'tab{$elementID}');" class="inactive">{$LNG.tech.$requireList}</div>
-{/if}{/if}
-{/foreach}
-</div><br><br>
-{foreach $TechTreeList as $elementID => $requireList}
-{if $elementID == 0}
-<table id="tab{$elementID}" class="activetab">
-{else}
-{if !is_array($requireList)}
-</table><table id="tab{$elementID}" class="inactivetab">
-{else}
-<tr class="tt-row">
-	<td class="tt-icon" style="width:20%"><a href="#" onclick="return Dialog.info({$elementID})"><img src="{$dpath}gebaeude/{$elementID}.{if $elementID >=600 && $elementID <= 699}jpg{else}gif{/if}" width="50" height="50"></a></td>
-	<td class="tt-name" style="width:30%"><a href="#" onclick="return Dialog.info({$elementID})">{$LNG.tech.$elementID}</a></td>
-	<td class="tt-req" style="width:50%">
-	{if $requireList}
-		{foreach $requireList as $requireID => $NeedLevel}
-			<a href="#" onclick="return Dialog.info({$elementID})"><span style="color:{if $NeedLevel.own < $NeedLevel.count}red{else}lime{/if};">{$LNG.tech.$requireID} ({$LNG.tt_lvl} {min($NeedLevel.count, $NeedLevel.own)}/{$NeedLevel.count})</span></a>{if !$NeedLevel@last}<br>{/if}
-		{/foreach}
+<link rel="stylesheet" href="./styles/resource/css/ingame/responsive-techtree.css?v={$REV}">
+<div class="tt-page">
+	<div class="tt-tabs" role="group" aria-label="{$LNG.lm_technology|escape}">
+	{foreach $TechTreeList as $elementID => $requireList}
+		{if !is_array($requireList)}
+			{if !$requireList@first}
+		</div>
+			{/if}
+		<input class="tt-choice" type="radio" name="tt-category" id="tt-tab-{$elementID}" aria-controls="tt-panel-{$elementID}"{if $requireList@first} checked{/if}>
+		<label for="tt-tab-{$elementID}" class="tt-tab{if $requireList == 0} nav-buildings{elseif $requireList == 100} nav-research{elseif $requireList == 200} nav-shipyard{elseif $requireList == 400} nav-defense{elseif $requireList == 600} nav-officier{elseif $requireList == 699} nav-classes{else} tt-tab--plain{/if}">{$LNG.tech.$requireList|escape}</label>
+		<div id="tt-panel-{$elementID}" class="tt-panel{if $requireList == 699} tt-panel--wide{/if}">
+			<div class="tt-row tt-head">
+				<span>{$LNG.tech.$requireList|escape}</span>
+				<span>{if $requireList == 699}{$LNG.tt_effects|default:'Effets'|escape}{else}{$LNG.tt_requirements|default:'Prérequis'|escape}{/if}</span>
+			</div>
+		{else}
+			{if isset($TechTreeClass[$elementID])}<div class="tt-class">{$TechTreeClass[$elementID]|escape}</div>{/if}
+			<div class="tt-row">
+				<a href="#" onclick="return Dialog.info({$elementID})" class="tt-item">
+					<span class="tt-thumb"><img src="{$dpath}gebaeude/{$elementID}.{if $elementID >= 600 && $elementID <= 699}jpg{else}gif{/if}?v={$REV}" alt="" loading="lazy"></span>
+					<span class="tt-item-name">{$LNG.tech.$elementID|escape}</span>
+				</a>
+				<div class="tt-req">
+				{if $requireList || !empty($TechTreeAny[$elementID])}
+					{foreach $requireList as $requireID => $NeedLevel}
+						<div class="tt-req-line"><a href="#" onclick="return Dialog.info({$requireID})" class="tt-req-link {if $NeedLevel.own < $NeedLevel.count}is-missing{else}is-met{/if}">{$LNG.tech.$requireID|escape} <span class="tt-req-lvl">({$LNG.tt_lvl} {min($NeedLevel.count, $NeedLevel.own)}/{$NeedLevel.count})</span></a></div>
+					{/foreach}
+					{if !empty($TechTreeAny[$elementID])}
+						{foreach $TechTreeAny[$elementID] as $alternatives}
+						<div class="tt-req-line">{foreach $alternatives as $requireID => $NeedLevel}<a href="#" onclick="return Dialog.info({$requireID})" class="tt-req-link {if $NeedLevel.own < $NeedLevel.count}is-missing{else}is-met{/if}">{$LNG.tech.$requireID|escape} <span class="tt-req-lvl">({$LNG.tt_lvl} {min($NeedLevel.count, $NeedLevel.own)}/{$NeedLevel.count})</span></a>{if !$NeedLevel@last} <span class="tt-or">{$LNG.tt_or}</span> {/if}{/foreach}</div>
+						{/foreach}
+					{/if}
+				{elseif isset($TechTreeBonus[$elementID])}
+					<div class="tt-bonus-list">
+						{foreach $TechTreeBonus[$elementID] as $BonusName => $Bonus}<span class="tt-bonus">{if $Bonus[0] < 0}-{else}+{/if}{if $Bonus[1] == 0}{abs($Bonus[0] * 100)}%{else}{floatval(abs($Bonus[0]))}{/if} {$LNG.bonus.$BonusName}</span>{/foreach}
+						{if isset($LNG.tt_effect.$elementID)}<span class="tt-bonus">{$LNG.tt_effect.$elementID}</span>{/if}
+					</div>
+				{elseif isset($LNG.tt_effect.$elementID)}
+					<div class="tt-bonus-list"><span class="tt-bonus">{$LNG.tt_effect.$elementID}</span></div>
+				{else}
+					<span class="tt-none">—</span>
+				{/if}
+				</div>
+			</div>
+		{/if}
+	{/foreach}
+	{if !empty($TechTreeList)}
+		</div>
 	{/if}
-	</td>
-</tr>{/if}{/if}
-{/foreach}
-</table></div><script>
-var aclass = document.getElementById('but0');
-var atab = document.getElementById('tab0');
-function tabse(geklickt,etab){
-	aclass.className ="inactive";
-	atab.className = "inactivetab";
-	aclass = geklickt;
-	atab = document.getElementById(etab);	
-	aclass.className = "active";
-	atab.className = 'activetab';	
-	}</script>
+	</div>
+</div>
 {/block}

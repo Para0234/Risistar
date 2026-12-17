@@ -1,4 +1,4 @@
-<table style="width:100%;">
+<table class="rs-panel rs-panel-wide" style="width:100%;">
 	<tbody>
 		<tr style="height:20px;">
 			<th colspan="3" class="left">{$LNG.in_jump_gate_select_ships}</th>
@@ -48,6 +48,3 @@
 		{/if}
 	</tbody>
 </table>
-{block name="script" append}
-    <script src="scripts/game/Gate.js"></script>
-{/block}

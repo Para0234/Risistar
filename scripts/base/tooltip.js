@@ -44,6 +44,7 @@ function placeTip(tip, pageX, pageY, center) {
 }
 
 $(document).ready(function () {
+	var stickyOpenedAt = 0;
 	$(".tooltip").live({
 		mouseenter : function (e) {
 			var tip = $('#tooltip');
@@ -72,7 +73,16 @@ $(document).ready(function () {
 		tip.addClass('tooltip_sticky_div');
 		placeTip(tip, pageX, pageY, true);
 		tip.show();
+		stickyOpenedAt = Date.now();
 	});
+	// On a touch screen the tap that opens a sticky tooltip also sends a click, which lands in
+	// the tooltip now centred under the finger: ignore clicks in it just after it opens.
+	document.addEventListener('click', function (e) {
+		if (Date.now() - stickyOpenedAt < 400 && $(e.target).closest('#tooltip').length) {
+			e.preventDefault();
+			e.stopPropagation();
+		}
+	}, true);
 	$(".tooltip_sticky_div").live('mouseleave', function () {
 		var tip = $('#tooltip');
 		tip.removeClass('tooltip_sticky_div');

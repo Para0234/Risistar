@@ -1,0 +1,2 @@
+{* Nothing to show: a picture in the transmission frame of the empty spy reports page, and one line. *}
+<div class="page-empty-state"><div class="spy-empty-transmission page-empty-frame"><div class="spy-empty-visual"><img class="spy-empty-image" src="{$image}" alt="" width="257" height="257">{foreach ['one','two','three'] as $n}<span class="spy-empty-glitch spy-empty-glitch-{$n}" style="background-image: url('{$image}')" aria-hidden="true"></span>{/foreach}</div></div><p class="spy-empty-label">{$label}</p></div>

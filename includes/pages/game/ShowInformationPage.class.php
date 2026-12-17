@@ -27,9 +27,37 @@ class ShowInformationPage extends AbstractGamePage
 		parent::__construct();
 	}
 
-	static function getNextJumpWaitTime($lastTime)
+	/** Last jump gate level that still shortens the wait (element 43 stops at this level). */
+	const JUMP_GATE_LAST_LEVEL = 3;
+
+	/**
+	 * Recharge time of a moon's jump gate, in seconds, for its gate level.
+	 *
+	 * Level 1 waits the full gate_wait_time; each further level removes a quarter of it, down to
+	 * half at level 3 (3600 s: 60, 45, then 30 min). Not scaled by game_speed. $factor is the
+	 * player's GateCoolTime bonus (-0.5 halves the wait), applied after the level.
+	 */
+	public static function getJumpGateCooldown(int $level, ?int $baseWaitTime = null, float $factor = 0.0): int
 	{
-		return $lastTime + Config::get()->gate_wait_time;
+		$base           = $baseWaitTime !== null ? $baseWaitTime : (int) Config::get()->gate_wait_time;
+		$effectiveLevel = min(self::JUMP_GATE_LAST_LEVEL, max(1, $level));
+		$step           = (int) floor($base / 4);
+
+		return (int) round(($base - ($effectiveLevel - 1) * $step) * max(0.0, 1 + $factor));
+	}
+
+	/**
+	 * Time at which a moon's gate can jump again, from its last jump and its own gate level.
+	 */
+	static function getNextJumpWaitTime($lastTime, int $level = 1, float $factor = 0.0)
+	{
+		return (int) $lastTime + self::getJumpGateCooldown($level, null, $factor);
+	}
+
+	/** The player's GateCoolTime bonus (0 when no element gives one). */
+	private static function gateFactor($USER): float
+	{
+		return (float) ($USER['factor']['GateCoolTime'] ?? 0);
 	}
 
 	public function sendFleet()
@@ -37,6 +65,14 @@ class ShowInformationPage extends AbstractGamePage
 		global $PLANET, $USER, $resource, $LNG, $reslist;
 
 		$db = Database::get();
+		if (CorsairMoons::away($PLANET))
+		{
+			$this->sendJSON(array(
+				'message' => $LNG['cm_away'],
+				'error' => true
+			));
+		}
+
 		if ($PLANET['sprungtor'] < 1)
 		{
 			$this->sendJSON(array(
@@ -45,7 +81,7 @@ class ShowInformationPage extends AbstractGamePage
 			));
 		}
 
-		$NextJumpTime = self::getNextJumpWaitTime($PLANET['last_jump_time']);
+		$NextJumpTime = self::getNextJumpWaitTime($PLANET['last_jump_time'], (int) $PLANET[$resource[43]], self::gateFactor($USER));
 
 		if (TIMESTAMP < $NextJumpTime)
 		{
@@ -57,13 +93,13 @@ class ShowInformationPage extends AbstractGamePage
 
 		$TargetPlanet = HTTP::_GP('jmpto', (int) $PLANET['id']);
 
-		$sql = "SELECT id, last_jump_time FROM %%PLANETS%% WHERE id = :targetID AND id_owner = :userID AND sprungtor > 0;";
+		$sql = "SELECT id, last_jump_time, moon_arrival, ".$resource[43]." FROM %%PLANETS%% WHERE id = :targetID AND id_owner = :userID AND sprungtor > 0 FOR UPDATE;";
 		$TargetGate = $db->selectSingle($sql, array(
 			':targetID' => $TargetPlanet,
 			':userID'   => $USER['id']
 		));
 
-		if (empty($TargetGate) || $TargetPlanet == $PLANET['id'])
+		if (empty($TargetGate) || $TargetPlanet == $PLANET['id'] || CorsairMoons::away($TargetGate))
 		{
 			$this->sendJSON(array(
 				'message' => $LNG['in_jump_gate_doesnt_have_one'],
@@ -71,7 +107,7 @@ class ShowInformationPage extends AbstractGamePage
 			));
 		}
 
-		$NextJumpTime   = self::getNextJumpWaitTime($TargetGate['last_jump_time']);
+		$NextJumpTime   = self::getNextJumpWaitTime($TargetGate['last_jump_time'], (int) $TargetGate[$resource[43]], self::gateFactor($USER));
 
 		if (TIMESTAMP < $NextJumpTime)
 		{
@@ -125,7 +161,8 @@ class ShowInformationPage extends AbstractGamePage
 		));
 
 		$PLANET['last_jump_time'] 	= TIMESTAMP;
-		$NextJumpTime	= self::getNextJumpWaitTime($PLANET['last_jump_time']);
+		PlayerTelemetry::action('fleet.jump', $PLANET['id'], ref: $TargetPlanet);
+		$NextJumpTime	= self::getNextJumpWaitTime($PLANET['last_jump_time'], (int) $PLANET[$resource[43]], self::gateFactor($USER));
 		$this->sendJSON(array(
 			'message' => sprintf($LNG['in_jump_gate_done'], pretty_time($NextJumpTime - TIMESTAMP)),
 			'error' => false
@@ -180,7 +217,7 @@ class ShowInformationPage extends AbstractGamePage
 
 		switch($Sort) {
 			case 1:
-				$OrderBy	= "galaxy, `system`, planet, planet_type ". $Order;
+				$OrderBy	= "galaxy ".$Order.", `system` ".$Order.", planet ".$Order;
 				break;
 			case 2:
 				$OrderBy	= "name ". $Order;
@@ -190,26 +227,93 @@ class ShowInformationPage extends AbstractGamePage
 				break;
 		}
 
-		$sql = "SELECT id, name, galaxy, `system`, planet, last_jump_time, ".$resource[43]." FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND planet_type = '3' AND ".$resource[43]." > 0 ORDER BY :order;";
+		$sql = "SELECT id, name, galaxy, `system`, planet, last_jump_time, moon_arrival, ".$resource[43]." FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND planet_type = '3' AND ".$resource[43]." > 0 ORDER BY ".$OrderBy.";";
 		$moonResult = $db->select($sql, array(
 			':planetID'         => $PLANET['id'],
 			':userID'           => $USER['id'],
-			':order'            => $OrderBy
 		));
 
 		$moonList	= array();
 
 		foreach($moonResult as $moonRow) {
-			$NextJumpTime				= self::getNextJumpWaitTime($moonRow['last_jump_time']);
+			if (CorsairMoons::away($moonRow)) {
+				continue;
+			}
+			$NextJumpTime				= self::getNextJumpWaitTime($moonRow['last_jump_time'], (int) $moonRow[$resource[43]], self::gateFactor($USER));
 			$moonList[$moonRow['id']]	= '['.$moonRow['galaxy'].':'.$moonRow['system'].':'.$moonRow['planet'].'] '.$moonRow['name'].(TIMESTAMP < $NextJumpTime ? ' ('.pretty_time($NextJumpTime - TIMESTAMP).')':'');
 		}
 
 		return $moonList;
 	}
 
+	/**
+	 * Filter rapidfire target IDs using the same techtree visibility rules, so
+	 * ship/defense info popups do not list disabled or hidden ships.
+	 *
+	 * @param array<int, int> $elementIDs
+	 * @param array<int, array<int, int>> $requirements
+	 * @param array<string, mixed> $user
+	 * @param array<int, string> $resource
+	 * @param array<int, int> $containerShips
+	 * @param array<int, int> $carriedShips
+	 * @param array<int, array<string, mixed>>|null $pricelist
+	 * @return array<int, int>
+	 */
+	public static function filterRapidFireTargets(
+		array $elementIDs,
+		array $requirements,
+		array $user,
+		array $resource,
+		array $containerShips = array(),
+		array $carriedShips = array(),
+		?array $pricelist = null
+	): array {
+		require_once 'includes/pages/game/ShowTechtreePage.class.php';
+		$alwaysVisible = $pricelist === null ? null : ShowTechtreePage::resolveAlwaysVisibleElements($pricelist);
+		return ShowTechtreePage::filterElements(
+			$elementIDs,
+			$requirements,
+			$user,
+			$resource,
+			$containerShips,
+			$carriedShips,
+			$alwaysVisible
+		);
+	}
+
+	/** Staff ships: their rapidfire hits every unit alike, so it shows only on their own sheet. */
+	private const RAPIDFIRE_FROM_HIDDEN = array(226, 238);
+
+	/** Probe, solar satellite and staff ships: nearly every unit has rapidfire against them, so it is not listed as a strength. */
+	private const RAPIDFIRE_TO_HIDDEN = array(210, 212, 226, 238);
+
+	/**
+	 * Rapidfire of an element against the listed units ("to") and of the listed units against it ("from").
+	 *
+	 * @param array<int, int> $unitIDs
+	 * @param array<int, array<string, mixed>> $combatCaps
+	 * @return array{from: array<int, int>, to: array<int, int>}
+	 */
+	public static function rapidFireLists(int $elementID, array $unitIDs, array $combatCaps): array
+	{
+		$lists = array('from' => array(), 'to' => array());
+		foreach ($unitIDs as $unitID) {
+			if (!in_array($unitID, self::RAPIDFIRE_TO_HIDDEN, true) && !empty($combatCaps[$elementID]['sd'][$unitID])) {
+				$lists['to'][$unitID] = $combatCaps[$elementID]['sd'][$unitID];
+			}
+			if (!in_array($unitID, self::RAPIDFIRE_FROM_HIDDEN, true) && !empty($combatCaps[$unitID]['sd'][$elementID])) {
+				$lists['from'][$unitID] = $combatCaps[$unitID]['sd'][$elementID];
+			}
+		}
+		// Rapidfire given: biggest first; rapidfire taken: smallest first. Ties keep the ship class order (PHP sorts are stable).
+		arsort($lists['to']);
+		asort($lists['from']);
+		return $lists;
+	}
+
 	public function show()
 	{
-		global $USER, $PLANET, $LNG, $resource, $pricelist, $reslist, $CombatCaps, $ProdGrid;
+		global $USER, $PLANET, $LNG, $resource, $pricelist, $reslist, $CombatCaps, $ProdGrid, $requeriments;
 
 		$elementID 	= HTTP::_GP('id', 0);
 
@@ -283,34 +387,41 @@ class ShowInformationPage extends AbstractGamePage
 		}
 		elseif(in_array($elementID, $reslist['fleet']))
 		{
+			// Only ships with an engine upgrade (drive 4: impulse 5, drive 5: hyperspace 8) use speed2
+			// and consumption2; for the others those columns are unused and must not be shown.
+			$hasEngineUpgrade	= in_array((int) $pricelist[$elementID]['tech'], array(4, 5, 6), true);
 			$FleetInfo	= array(
 				'structure'		=> $pricelist[$elementID]['cost'][901] + $pricelist[$elementID]['cost'][902],
 				'tech'			=> $pricelist[$elementID]['tech'],
+				'switchLevel'	=> FleetFunctions::EngineSwitchLevel($pricelist[$elementID]['tech']),
 				'attack'		=> $CombatCaps[$elementID]['attack'],
 				'shield'		=> $CombatCaps[$elementID]['shield'],
 				'capacity'		=> $pricelist[$elementID]['capacity'],
 				'speed1'		=> $pricelist[$elementID]['speed'],
-				'speed2'		=> $pricelist[$elementID]['speed2'],
+				'speed2'		=> $hasEngineUpgrade ? $pricelist[$elementID]['speed2'] : $pricelist[$elementID]['speed'],
 				'consumption1'	=> $pricelist[$elementID]['consumption'],
-				'consumption2'	=> $pricelist[$elementID]['consumption2'],
+				'consumption2'	=> $hasEngineUpgrade ? $pricelist[$elementID]['consumption2'] : $pricelist[$elementID]['consumption'],
 				'rapidfire'		=> array(
 					'from'	=> array(),
 					'to'	=> array(),
 				),
 			);
 
-			$fleetIDs	= array_merge($reslist['fleet'], $reslist['defense']);
+			require_once 'includes/pages/game/ShowTechtreePage.class.php';
+			$hiddenClasses	= ShowTechtreePage::loadHiddenShipClasses();
+			// Ships by class (Technology page order inside a class), then defenses.
+			// Same visibility as the Technology page, whatever the account owns.
+			$fleetIDs	= self::filterRapidFireTargets(
+				array_merge(ShowTechtreePage::orderFleet($reslist['fleet']), $reslist['defense']),
+				$requeriments,
+				array(),
+				$resource,
+				$hiddenClasses['containers'],
+				$hiddenClasses['carried'],
+				$pricelist
+			);
 
-			foreach($fleetIDs as $fleetID)
-			{
-				if (isset($CombatCaps[$elementID]['sd']) && !empty($CombatCaps[$elementID]['sd'][$fleetID])) {
-					$FleetInfo['rapidfire']['to'][$fleetID] = $CombatCaps[$elementID]['sd'][$fleetID];
-				}
-
-				if (isset($CombatCaps[$fleetID]['sd']) && !empty($CombatCaps[$fleetID]['sd'][$elementID])) {
-					$FleetInfo['rapidfire']['from'][$fleetID] = $CombatCaps[$fleetID]['sd'][$elementID];
-				}
-			}
+			$FleetInfo['rapidfire'] = self::rapidFireLists((int) $elementID, ShowTechtreePage::orderFleet($fleetIDs, $pricelist), $CombatCaps);
 		}
 		elseif (in_array($elementID, $reslist['defense']))
 		{
@@ -324,24 +435,27 @@ class ShowInformationPage extends AbstractGamePage
 				),
 			);
 
-			$fleetIDs	= array_merge($reslist['fleet'], $reslist['defense']);
+			require_once 'includes/pages/game/ShowTechtreePage.class.php';
+			$hiddenClasses	= ShowTechtreePage::loadHiddenShipClasses();
+			// Ships by class (Technology page order inside a class), then defenses.
+			// Same visibility as the Technology page, whatever the account owns.
+			$fleetIDs	= self::filterRapidFireTargets(
+				array_merge(ShowTechtreePage::orderFleet($reslist['fleet']), $reslist['defense']),
+				$requeriments,
+				array(),
+				$resource,
+				$hiddenClasses['containers'],
+				$hiddenClasses['carried'],
+				$pricelist
+			);
 
-			foreach($fleetIDs as $fleetID)
-			{
-				if (isset($CombatCaps[$elementID]['sd']) && !empty($CombatCaps[$elementID]['sd'][$fleetID])) {
-					$FleetInfo['rapidfire']['to'][$fleetID] = $CombatCaps[$elementID]['sd'][$fleetID];
-				}
-
-				if (isset($CombatCaps[$fleetID]['sd']) && !empty($CombatCaps[$fleetID]['sd'][$elementID])) {
-					$FleetInfo['rapidfire']['from'][$fleetID] = $CombatCaps[$fleetID]['sd'][$elementID];
-				}
-			}
+			$FleetInfo['rapidfire'] = self::rapidFireLists((int) $elementID, ShowTechtreePage::orderFleet($fleetIDs, $pricelist), $CombatCaps);
 		}
 
 		if($elementID == 43 && $PLANET[$resource[43]] > 0)
 		{
 			$this->tplObj->loadscript('gate.js');
-			$nextTime	= self::getNextJumpWaitTime($PLANET['last_jump_time']);
+			$nextTime	= self::getNextJumpWaitTime($PLANET['last_jump_time'], (int) $PLANET[$resource[43]], self::gateFactor($USER));
 			$gateData	= array(
 				'nextTime'	=> _date($LNG['php_tdformat'], $nextTime, $USER['timezone']),
 				'restTime'	=> max(0, $nextTime - TIMESTAMP),
@@ -358,6 +472,10 @@ class ShowInformationPage extends AbstractGamePage
 			);
 		}
 
+		require_once 'includes/classes/cronjob/DmMailCronjob.class.php';
+		$this->assign(array(
+			'postMailRules'	=> $elementID == 135 ? DmMailCronjob::rulesText($LNG, $USER['universe']) : '',
+		));
 		$this->assign(array(
 			'elementID'			=> $elementID,
 			'productionTable'	=> $productionTable,

@@ -6,6 +6,7 @@
 	var FAVORITES_OPEN_KEY = 'risistar.navFavoritesOpen';
 	var ZERO_KEY = 'risistar.showZeros';
 	var COMPACT_KEY = 'risistar.compactNumbers';
+	var MOONS_KEY = 'risistar.hideMoons';
 	var MOBILE_NAV_QUERY = '(max-width: 640px)';
 	var SPY_LABEL_KEY = 'risistar.spyLabelWidth';
 	var EMPIRE_LABEL_KEY = 'risistar.empireLabelWidth';
@@ -88,6 +89,10 @@
 				return;
 			}
 			if (page === 'shipyard' && mode && href.indexOf('mode=' + mode) === -1) {
+				return;
+			}
+			// Classes and Officiers share page=officier: only the link of the open view is lit.
+			if (page === 'officier' && (href.indexOf('mode=classes') !== -1) !== (mode === 'classes')) {
 				return;
 			}
 			$(this).addClass('is-active');
@@ -427,6 +432,18 @@
 		syncEmpireLayout();
 	}
 
+	function applyHideMoons(hide, persist) {
+		document.documentElement.classList.toggle('hide-moons', hide);
+		var moonsBox = document.getElementById('empireOptMoons');
+		if (moonsBox) {
+			moonsBox.checked = hide;
+		}
+		if (persist !== false) {
+			writeStorage(MOONS_KEY, hide ? '1' : '0');
+		}
+		syncEmpireLayout();
+	}
+
 	var compactFormatter = null;
 
 	function getCompactFormatter() {
@@ -462,6 +479,11 @@
 				return;
 			}
 			this.setAttribute('data-compact-ready', '1');
+			// A spy report's combat bonus stays after the number.
+			var bonus = this.querySelector('.spy-bonus');
+			if (bonus) {
+				bonus.remove();
+			}
 			var full = this.textContent.trim();
 			var compact = formatCompactNumber(this.getAttribute('data-value'));
 			this.textContent = '';
@@ -473,6 +495,10 @@
 			compactSpan.textContent = compact;
 			this.appendChild(fullSpan);
 			this.appendChild(compactSpan);
+			if (bonus) {
+				this.appendChild(document.createTextNode(' '));
+				this.appendChild(bonus);
+			}
 		});
 	}
 
@@ -566,7 +592,8 @@
 			return menu.scrollHeight;
 		}
 		var bar = menu.querySelector('.empire-settings-bar');
-		return body.scrollHeight + (bar ? bar.offsetHeight : 0);
+		var barHeight = bar && window.getComputedStyle(bar).position !== 'absolute' ? bar.offsetHeight : 0;
+		return body.scrollHeight + barHeight;
 	}
 
 	function clampLabelWidth(px) {
@@ -979,6 +1006,13 @@
 				applyCompact(compactBox.checked, true);
 			});
 		}
+		var moonsBox = document.getElementById('empireOptMoons');
+		if (moonsBox) {
+			moonsBox.checked = document.documentElement.classList.contains('hide-moons');
+			moonsBox.addEventListener('change', function () {
+				applyHideMoons(moonsBox.checked, true);
+			});
+		}
 
 		document.addEventListener('click', function (event) {
 			var btn = event.target.closest('.empire-settings-toggle');
@@ -1189,6 +1223,45 @@
 		if (!bar.hidden && bar.scrollLeft !== wrap.scrollLeft) {
 			bar.scrollLeft = wrap.scrollLeft;
 		}
+		syncEmpirePageNav(wrap);
+	}
+
+	// Title-row buttons that page the columns, one visible screen at a time (the label column stays put).
+	function syncEmpirePageNav(wrap) {
+		var nav = wrap.querySelector('.empire-page-nav');
+		if (!nav) {
+			return;
+		}
+		if (!nav._empireBound) {
+			nav._empireBound = true;
+			var step = function (dir) {
+				var label = wrap.querySelector('.empire-table tbody td:first-child, .empire-table thead .empire-settings-cell');
+				var labelWidth = label ? label.getBoundingClientRect().width : 0;
+				var width = Math.max(140, wrap.clientWidth - labelWidth - 20);
+				// Animated by hand: the top scrollbar mirrors the table and its sync cancels a native smooth scroll.
+				var from = wrap.scrollLeft;
+				var to = Math.max(0, Math.min(wrap.scrollWidth - wrap.clientWidth, from + dir * width));
+				var start = null;
+				var frame = function (now) {
+					if (start === null) {
+						start = now;
+					}
+					var t = Math.min(1, (now - start) / 250);
+					wrap.scrollLeft = from + (to - from) * (1 - Math.pow(1 - t, 3));
+					if (t < 1) {
+						window.requestAnimationFrame(frame);
+					}
+				};
+				window.requestAnimationFrame(frame);
+			};
+			nav.querySelector('.empire-page-prev').addEventListener('click', function () { step(-1); });
+			nav.querySelector('.empire-page-next').addEventListener('click', function () { step(1); });
+			wrap.addEventListener('scroll', function () { syncEmpirePageNav(wrap); }, { passive: true });
+		}
+		var max = wrap.scrollWidth - wrap.clientWidth;
+		nav.hidden = max <= 1;
+		nav.querySelector('.empire-page-prev').disabled = wrap.scrollLeft <= 1;
+		nav.querySelector('.empire-page-next').disabled = wrap.scrollLeft >= max - 1;
 	}
 
 	function buildSpyPlanetSticky() {
@@ -1674,7 +1747,7 @@
 		if (factorHelpPop) {
 			factorHelpPop.hidden = true;
 		}
-		document.querySelectorAll('.resources-factor-help[aria-expanded="true"]').forEach(function (el) {
+		document.querySelectorAll('.rs-help[aria-expanded="true"]').forEach(function (el) {
 			el.setAttribute('aria-expanded', 'false');
 		});
 		factorHelpBtn = null;
@@ -1708,7 +1781,7 @@
 		}
 		if (!factorHelpPop) {
 			factorHelpPop = document.createElement('div');
-			factorHelpPop.className = 'resources-factor-help-pop';
+			factorHelpPop.className = 'rs-help-pop';
 			factorHelpPop.setAttribute('role', 'tooltip');
 			factorHelpPop.hidden = true;
 			document.body.appendChild(factorHelpPop);
@@ -1723,12 +1796,12 @@
 	var factorHelpBound = false;
 
 	function initResourcesFactorHelp() {
-		if (factorHelpBound || !document.querySelector('.resources-factor-help')) {
+		if (factorHelpBound || !document.querySelector('.rs-help')) {
 			return;
 		}
 		factorHelpBound = true;
 		document.addEventListener('click', function (event) {
-			var btn = event.target.closest ? event.target.closest('.resources-factor-help') : null;
+			var btn = event.target.closest ? event.target.closest('.rs-help') : null;
 			if (!btn) {
 				return;
 			}
@@ -1745,7 +1818,7 @@
 			if (!factorHelpPop || factorHelpPop.hidden) {
 				return;
 			}
-			if (event.target.closest && (event.target.closest('.resources-factor-help') || event.target.closest('.resources-factor-help-pop'))) {
+			if (event.target.closest && (event.target.closest('.rs-help') || event.target.closest('.rs-help-pop'))) {
 				return;
 			}
 			closeFactorHelp();
@@ -1753,6 +1826,13 @@
 		document.addEventListener('keydown', function (event) {
 			if (event.key === 'Escape') {
 				closeFactorHelp();
+				return;
+			}
+			// A help mark that is a focusable span (inside a label) opens with the keyboard like a button.
+			var mark = event.target.closest ? event.target.closest('.rs-help') : null;
+			if (mark && mark.tagName !== 'BUTTON' && (event.key === 'Enter' || event.key === ' ')) {
+				event.preventDefault();
+				mark.click();
 			}
 		});
 		window.addEventListener('resize', closeFactorHelp);
@@ -1760,13 +1840,12 @@
 	}
 
 	function initResourcesFaders() {
+		initResourcesFactorHelp();
 		if (!document.querySelector('.resources-page')) {
 			closeFaderPicker();
 			hideFaderHud();
-			closeFactorHelp();
 			return;
 		}
-		initResourcesFactorHelp();
 		if (faderBound) {
 			return;
 		}
@@ -1917,6 +1996,8 @@
 
 	var subSyncRaf = 0;
 	var lastGridWidth = -1;
+	var buildGridObserver = null;
+	var buildCardListenersBound = false;
 
 	function syncBuildCardSubs() {
 		if (subSyncRaf) {
@@ -1925,7 +2006,6 @@
 		subSyncRaf = window.requestAnimationFrame(function () {
 			subSyncRaf = 0;
 			resetBuildCardSubs();
-			syncBuildCardQuantityPlaceholders();
 			if (!document.querySelector('.build-card-meta')) {
 				return;
 			}
@@ -1950,62 +2030,65 @@
 				delete input.dataset.mobileDefault;
 			}
 		});
-		window.requestAnimationFrame(syncBuildCardQuantityPlaceholders);
 	}
 
-	function syncBuildCardQuantityPlaceholders() {
-		var isNarrow = window.matchMedia(CARD_NARROW_QUERY).matches;
-		document.querySelectorAll('.build-card-quantity-input').forEach(function (input) {
-			var field = input.closest('.build-card-quantity-field');
-			var placeholder = field ? field.querySelector('.build-card-quantity-placeholder') : null;
-			if (!placeholder) {
-				return;
+	// Card names hold on one line: a long one ("Synthétiseur de Deutérium") takes at most 1 px less, so the
+	// difference does not show. One still too long wraps.
+	function fitBuildCardTitles() {
+		document.querySelectorAll('.build-card-art > div > a').forEach(function (a) {
+			if (!a.dataset.fontSize) {
+				a.dataset.fontSize = window.getComputedStyle(a).fontSize;
 			}
-			if (!isNarrow) {
-				placeholder.classList.remove('is-scrolling');
-				placeholder.style.removeProperty('--build-placeholder-shift');
-				return;
+			var size = parseFloat(a.dataset.fontSize);
+			a.style.fontSize = size + 'px';
+			a.classList.add('build-card-name');
+			while (a.scrollWidth > a.clientWidth && size > 10) {
+				size -= 0.5;
+				a.style.fontSize = size + 'px';
 			}
-			var availableWidth = field.clientWidth - 10;
-			var overflow = Math.ceil(placeholder.scrollWidth - availableWidth);
-			if (overflow <= 0) {
-				placeholder.classList.remove('is-scrolling');
-				placeholder.style.removeProperty('--build-placeholder-shift');
-				return;
-			}
-			var shift = -(overflow + 6) + 'px';
-			if (placeholder.style.getPropertyValue('--build-placeholder-shift') !== shift) {
-				placeholder.style.setProperty('--build-placeholder-shift', shift);
-			}
-			if (!placeholder.classList.contains('is-scrolling')) {
-				placeholder.classList.add('is-scrolling');
+			if (a.scrollWidth > a.clientWidth) {
+				a.classList.remove('build-card-name');
+				a.style.fontSize = a.dataset.fontSize;
 			}
 		});
 	}
 
 	function initBuildCards() {
+		// Also called again after an AJAX content swap (refreshBuildCards):
+		// drop the observer of the old grid first so observers never pile up.
+		if (buildGridObserver) {
+			buildGridObserver.disconnect();
+			buildGridObserver = null;
+		}
 		if (!document.querySelector('.build-grid')) {
 			return;
 		}
 		syncBuildCardSubs();
+		fitBuildCardTitles();
 		syncBuildCardQuantityDefaults();
-		window.addEventListener('resize', syncBuildCardSubs);
-		var quantityQuery = window.matchMedia(CARD_NARROW_QUERY);
-		if (quantityQuery.addEventListener) {
-			quantityQuery.addEventListener('change', syncBuildCardQuantityDefaults);
-		} else if (quantityQuery.addListener) {
-			quantityQuery.addListener(syncBuildCardQuantityDefaults);
+		if (!buildCardListenersBound) {
+			buildCardListenersBound = true;
+			window.addEventListener('resize', syncBuildCardSubs);
+			var quantityQuery = window.matchMedia(CARD_NARROW_QUERY);
+			if (quantityQuery.addEventListener) {
+				quantityQuery.addEventListener('change', syncBuildCardQuantityDefaults);
+			} else if (quantityQuery.addListener) {
+				quantityQuery.addListener(syncBuildCardQuantityDefaults);
+			}
 		}
 		if (window.ResizeObserver) {
+			lastGridWidth = -1;
+			buildGridObserver = new ResizeObserver(function (entries) {
+				var width = Math.round(entries[0].contentRect.width);
+				if (width === lastGridWidth) {
+					return;
+				}
+				lastGridWidth = width;
+				fitBuildCardTitles();
+				syncBuildCardSubs();
+			});
 			document.querySelectorAll('.build-grid').forEach(function (grid) {
-				new ResizeObserver(function (entries) {
-					var width = Math.round(entries[0].contentRect.width);
-					if (width === lastGridWidth) {
-						return;
-					}
-					lastGridWidth = width;
-					syncBuildCardSubs();
-				}).observe(grid);
+				buildGridObserver.observe(grid);
 			});
 		}
 	}
@@ -2032,11 +2115,12 @@
 		initBuildCards();
 		applyZeros(readStorage(ZERO_KEY) === '1', false);
 		applyCompact(readStorage(COMPACT_KEY) === '1', false);
+		applyHideMoons(readStorage(MOONS_KEY) === '1', false);
 	}
 
-	window.RisistarLayout = {
-		refreshEmpire: refreshEmpire
-	};
+	window.RisistarLayout = window.RisistarLayout || {};
+	window.RisistarLayout.refreshEmpire = refreshEmpire;
+	window.RisistarLayout.refreshBuildCards = initBuildCards;
 
 	$(init);
 }(window, document, window.jQuery));

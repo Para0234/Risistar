@@ -24,7 +24,8 @@ class ShowPhalanxPage extends AbstractGamePage
 	{
 		global $PLANET, $resource;
 
-		if ($PLANET['galaxy'] != $toGalaxy || $PLANET[$resource[42]] == 0 || !isModuleAvailable(MODULE_PHALANX) || $PLANET[$resource[903]] < PHALANX_DEUTERIUM) {
+		if ($PLANET['galaxy'] != $toGalaxy || $PLANET[$resource[42]] == 0 || !isModuleAvailable(MODULE_PHALANX) || $PLANET[$resource[903]] < PHALANX_DEUTERIUM
+			|| CorsairMoons::away($PLANET)) {
 			return false;
 		}
 		
@@ -50,7 +51,6 @@ class ShowPhalanxPage extends AbstractGamePage
 
 		$this->initTemplate();
 		$this->setWindow('popup');
-		$this->tplObj->loadscript('phalanx.js');
 		
 		$Galaxy 			= HTTP::_GP('galaxy', 0);
 		$System 			= HTTP::_GP('system', 0);

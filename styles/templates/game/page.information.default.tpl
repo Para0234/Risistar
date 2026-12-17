@@ -1,6 +1,7 @@
 {block name="title" prepend}{$LNG.lm_info}{/block}
 {block name="content"}
-<table style="width:100%;">
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<table class="rs-panel rs-panel-wide" style="width:100%;">
 	<tbody>
 	<tr>
 		<th>{$LNG.tech.$elementID}</th>
@@ -9,8 +10,8 @@
 		<td>
 			<table class="info-hero">
 				<tr>
-					<td class="transparent info-hero-art" style="width:120px"><img width="120" height="120" src="{$dpath}gebaeude/{$elementID}.{if $elementID >=600 && $elementID <= 699}jpg{else}gif{/if}" alt=""></td>
-					<td class="transparent left info-hero-text"><p>{$LNG.longDescription.$elementID}</p>
+					<td class="transparent info-hero-art" style="width:120px"><img width="120" height="120" src="{$dpath}gebaeude/{$elementID}.{if $elementID >=600 && $elementID <= 699}jpg{else}gif{/if}?v={$REV}" alt=""></td>
+					<td class="transparent left info-hero-text"><p>{$LNG.longDescription.$elementID}{if $postMailRules}<br><br>{$postMailRules}{/if}</p>
 					{if !empty($Bonus)}<p>
 					<b>{$LNG.in_bonus}</b><br>
 					{foreach $Bonus as $BonusName => $elementBouns}{if $elementBouns[0] < 0}-{else}+{/if}{if $elementBouns[1] == 0}{abs($elementBouns[0] * 100)}%{else}{floatval($elementBouns[0])}{/if} {$LNG.bonus.$BonusName}<br>{/foreach}

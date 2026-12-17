@@ -1,4 +1,5 @@
 {block name="title" prepend}{$pageTitle}{/block}
+{block name="dialog_title"}{if !empty($Info)}<span class="combat-report-bar-vs"><span class="{if $Raport.result == 'a'}is-win{elseif $Raport.result == 'r'}is-lose{/if}">{$Info[0]|escape}</span> <span class="combat-report-bar-label">VS</span> <span class="{if $Raport.result == 'r'}is-win{elseif $Raport.result == 'a'}is-lose{/if}">{$Info[1]|escape}</span></span>{elseif !empty($barNames[0])}<span class="combat-report-bar-vs"><span class="{if $Raport.result == 'a'}is-win{elseif $Raport.result == 'r'}is-lose{/if}">{$barNames[0]|escape}</span> <span class="combat-report-bar-label">VS</span> <span class="{if $Raport.result == 'r'}is-win{elseif $Raport.result == 'a'}is-lose{/if}">{$barNames[1]|escape}</span></span>{/if}{/block}
 {block name="content"}
 <div class="combat-report">
 {if !empty($Info)}
@@ -13,6 +14,7 @@
 		<span class="combat-report-intro-time">{$Raport.time}</span>
 	</p>
 {foreach $Raport.rounds as $Round => $RoundInfo}
+	{* The first and last rounds open, the ones between folded. *}
 	<details class="combat-round"{if $RoundInfo@first || $RoundInfo@last} open{/if}>
 		<summary class="combat-round-title">
 			<span class="combat-round-label">{if $RoundInfo@last && !$RoundInfo@first}{$LNG.sys_attack_after}{else}{$LNG.sys_attack_round} {$RoundInfo@iteration}{/if}</span>
@@ -60,7 +62,7 @@
 						<tr>
 							<th class="combat-label-col is-start{if empty($RoundInfo.attackLabels[$ShipID])} is-defense{/if}" scope="row">
 								<span class="combat-ship">
-									<img class="combat-ship-icon" src="{$dpath}gebaeude/{$ShipID}.gif" alt="">
+									<span class="spy-class-icon combat-ship-icon spy-ci-{$RoundInfo.shipIcons.$ShipID}" aria-hidden="true"></span>
 									<span class="combat-ship-label" title="{$LNG.shortNames.{$ShipID}}">{$LNG.shortNames.{$ShipID}}</span>
 								</span>
 							</th>
@@ -80,7 +82,7 @@
 							{/foreach}
 							<td class="combat-label-col is-end" aria-hidden="true">
 								<span class="combat-ship">
-									<img class="combat-ship-icon" src="{$dpath}gebaeude/{$ShipID}.gif" alt="">
+									<span class="spy-class-icon combat-ship-icon spy-ci-{$RoundInfo.shipIcons.$ShipID}" aria-hidden="true"></span>
 									<span class="combat-ship-label" title="{$LNG.shortNames.{$ShipID}}">{$LNG.shortNames.{$ShipID}}</span>
 								</span>
 							</td>
@@ -102,6 +104,9 @@
 		{else}
 		<p class="combat-result-winner">{$LNG.sys_both_won}</p>
 		{/if}
+		{if $Raport.result != "a"}{$stealTotal = 0}{foreach $Raport.steal as $amount}{$stealTotal = $stealTotal + $amount}{/foreach}{if $stealTotal > 0}
+		<p class="combat-result-line">{$LNG.sys_stealed_ressources} {foreach $Raport.steal as $elementID => $amount}{$amount|number} {$LNG.tech.$elementID}{if ($amount@index + 2) == count($Raport.steal)} {$LNG.sys_and} {elseif !$amount@last}, {/if}{/foreach}</p>
+		{/if}{/if}
 		<p class="combat-result-line">{$LNG.sys_attacker_lostunits} {$Raport['units'][0]|number} {$LNG.sys_units}</p>
 		<p class="combat-result-line">{$LNG.sys_defender_lostunits} {$Raport['units'][1]|number} {$LNG.sys_units}</p>
 		<p class="combat-result-line">{$LNG.debree_field_1} {foreach $Raport.debris as $elementID => $amount}{$amount|number} {$LNG.tech.$elementID}{if ($amount@index + 2) == count($Raport.debris)} {$LNG.sys_and} {elseif !$amount@last}, {/if}{/foreach}{$LNG.debree_field_2}</p>
@@ -128,7 +133,7 @@
 		<p class="combat-result-line">{$LNG.sys_moonproba} {$Raport.moon.moonChance} %</p>
 		{if !empty($Raport.moon.moonName)}
 			{if !empty($Info)}
-			<p class="combat-result-line">{sprintf($LNG.sys_moonbuilt, "{$Raport.moon.moonName}", "XX", "XX", "XX")}</p>
+			<p class="combat-result-line">{sprintf($LNG.sys_moonbuilt_hidden, "{$Raport.moon.moonName}")}</p>
 			{else}
 			<p class="combat-result-line">{sprintf($LNG.sys_moonbuilt, "{$Raport.moon.moonName}", "{$Raport.koords[0]}", "{$Raport.koords[1]}", "{$Raport.koords[2]}")}</p>
 			{/if}
@@ -139,14 +144,12 @@
 		{/if}
 	</section>
 	<div class="combat-report-close-wrap">
+		{if !empty($Info) || !empty($shareLink)}<button type="button" class="combat-report-close combat-report-share{if !empty($shareLater)} is-later{/if}" id="combatReportShare" data-done="{$LNG.hall_share_done|escape}"{if !empty($shareLink)} data-url="{$shareLink|escape}"{/if}{if !empty($shareLater)} aria-disabled="true" title="{$LNG.hall_share_later|escape}"{/if}>{$LNG.hall_share|escape}</button>{/if}
 		<button type="button" class="combat-report-close" id="combatReportClose">{$LNG.sys_raport_close}</button>
 	</div>
 </div>
 <script>
 $(function () {
-	if (window.matchMedia('(min-width: 641px)').matches) {
-		$('details.combat-round').prop('open', true);
-	}
 	$('.combat-report').on('click', '.combat-compare tbody tr', function () {
 		var $row = $(this);
 		var wasSelected = $row.hasClass('is-selected');
@@ -156,7 +159,35 @@ $(function () {
 			$row.addClass('is-selected');
 		}
 	});
+	$('#combatReportShare').on('click', function () {
+		var $button = $(this);
+		if ($button.hasClass('is-later')) return;
+		var url = new URL($button.data('url') || window.location.href, window.location.href).href;
+		function copied() {
+			$button.text($button.data('done')).addClass('is-done');
+		}
+		if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+			navigator.share({ title: document.title, url: url }).catch(function () {});
+			return;
+		}
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(url).then(copied);
+			return;
+		}
+		var field = $('<input type="text" readonly>').val(url).css({ position: 'fixed', opacity: 0 }).appendTo('body');
+		field[0].select();
+		document.execCommand('copy');
+		field.remove();
+		copied();
+	});
 	$('#combatReportClose').on('click', function () {
+		// Opened in a dialog over the game: close the dialog.
+		try {
+			if (window.parent !== window && window.parent.$ && window.parent.$.fancybox) {
+				window.parent.$.fancybox.close();
+				return;
+			}
+		} catch (e) {}
 		window.close();
 		window.setTimeout(function () {
 			if (window.history.length > 1) {

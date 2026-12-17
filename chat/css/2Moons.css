@@ -179,3 +179,47 @@
 		padding: 10px;
 	}
 }
+@media screen and (max-width: 700px) {
+	#content { --chat-mobile: 1; }
+	#content #chatList,
+	#content #onlineListContainer,
+	#content #helpContainer,
+	#content #settingsContainer {
+		left: 5px;
+		right: 5px;
+		width: auto;
+		top: 65px;
+		bottom: 165px;
+	}
+
+	#content #onlineListContainer,
+	#content #helpContainer,
+	#content #settingsContainer {
+		z-index: 1;
+		background: #0d1014;
+	}
+
+	#content #inputFieldContainer { left: 5px; right: 5px; bottom: 110px; }
+	#content #submitButtonContainer { right: 5px; bottom: 10px; }
+	#content #optionsContainer { left: 5px; right: auto; bottom: 5px; }
+	#content #bbCodeContainer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		left: 5px;
+		right: 5px;
+		bottom: 45px;
+		max-height: 55px;
+		overflow: auto;
+	}
+
+	#content #emoticonsContainer,
+	#content #colorCodesContainer {
+		left: 5px;
+		right: 5px;
+		bottom: 105px;
+		z-index: 2;
+		max-height: 45vh;
+		overflow: auto;
+	}
+}

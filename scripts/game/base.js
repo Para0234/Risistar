@@ -96,15 +96,6 @@ function dezInt(num, size, prefix) {
 	return result;
 }
 
-function getFormatedTime(time) {
-	hours = Math.floor(time / 3600);
-	timeleft = time % 3600;
-	minutes = Math.floor(timeleft / 60);
-	timeleft = timeleft % 60;
-	seconds = timeleft;
-	return dezInt(hours, 2) + ":" + dezInt(minutes, 2) + ":" + dezInt(seconds, 2);
-}
-
 function GetRestTimeFormat(Secs) {
 	var s = Secs;
 	var m = 0;
@@ -197,11 +188,51 @@ var Dialog	= {
 	Buddy: function(ID) {
 		return Dialog.open('game.php?page=buddyList&mode=request&id='+ID, 650, 300);
 	},
-	
-	PlanetAction: function() {
-		return Dialog.open('game.php?page=overview&mode=actions', 400, 180);
+
+	// From inside a player card dialog: the action (PM, Buddy) takes the card's place
+	// in the same dialog, and closing it brings the card back.
+	cardAction: function(kind, ID) {
+		var host = null;
+		try {
+			if (window.parent && window.parent !== window && window.parent.Dialog) {
+				host = window.parent.Dialog;
+			}
+		} catch (e) {
+			host = null;
+		}
+		if (!host || typeof host[kind] !== 'function' || typeof host.openThenReturn !== 'function') {
+			return Dialog[kind](ID);
+		}
+		// The card page is unloaded when the action replaces it, so the way back is built
+		// by the parent page itself (a callback from this page could no longer run).
+		return host.openThenReturn(kind, ID, 'Playercard', ID);
+	},
+
+	openThenReturn: function(kind, ID, backKind, backID) {
+		Dialog.returnTo = function() {
+			Dialog[backKind](backID);
+		};
+		return Dialog[kind](ID);
 	},
 	
+	PlanetAction: function() {
+		return Dialog.open('game.php?page=overview&mode=actions', 400, 150);
+	},
+	
+	// Combat reports open the same way everywhere (messages, Hall of Fame, simulator):
+	// in a dialog over the page, or in a new tab when the player chose it in the settings.
+	reportInTab: function() {
+		return window.combatReportInTab === true;
+	},
+
+	CombatReport: function(url) {
+		if (Dialog.reportInTab()) {
+			window.open(url, '_blank', 'noopener');
+			return false;
+		}
+		return Dialog.open(url, 1040, window.innerHeight);
+	},
+
 	AllianceChat: function() {
 	    return OpenPopup('game.php?page=chat&action=alliance', "alliance_chat", 960, 900);
 	},
@@ -254,7 +285,19 @@ var Dialog	= {
 			};
 		}
 
+		var returnTo = Dialog.returnTo;
+		Dialog.returnTo = null;
+		$(document).off('fancybox-cleanup.rsReturn');
+
 		$.fancybox(fancyboxOptions);
+
+		if (typeof returnTo === 'function') {
+			// Closing this dialog (close button, Escape, or after sending) reopens the previous one.
+			// fancybox is still busy when it fires the event: reopen on the next tick.
+			$(document).one('fancybox-cleanup.rsReturn', function() {
+				window.setTimeout(returnTo, 0);
+			});
+		}
 		
 		return false;
 	},
@@ -322,11 +365,11 @@ var Dialog	= {
 }
 
 function NotifyBox(text) {
-	tip = $('#tooltip')
-	tip.html(text).addClass('notify').css({
-		left : (($(window).width() - $('#leftmenu').width()) / 2 - tip.outerWidth() / 2) + $('#leftmenu').width(),
-	}).show();
-	window.setTimeout(function(){tip.fadeOut(1000, function() {tip.removeClass('notify')})}, 500);
+	var tip = $('#game-notification');
+	if (!tip.length) {
+		tip = $('<div id="game-notification" class="tip notify" role="status"></div>').appendTo('body');
+	}
+	tip.stop(true, true).html(text).show().delay(3000).fadeOut(300);
 }
 
 
@@ -369,16 +412,19 @@ $(function() {
 	});
 	
 	
-	window.setInterval(function() {
-		$('.countdown').each(function() {
-			var s		= $(this).data('time') - (serverTime.getTime() - startTime) / 1000;
+	// Countdowns of every page: .countdown (data-time) and fleet times (.fleets, data-fleet-time), a dash at zero.
+	function countdowns() {
+		$('.countdown, .fleets').each(function() {
+			var s		= $(this).data($(this).hasClass('fleets') ? 'fleet-time' : 'time') - (serverTime.getTime() - startTime) / 1000;
 			if(s <= 0) {
 				$(this).text('-');
 			} else {
 				$(this).text(GetRestTimeFormat(s));
 			}
 		});
-	}, 1000);
+	}
+	countdowns();
+	window.setInterval(countdowns, 1000);
 	
 	$('#planetSelector').on('change', function() {
 		document.location = '?'+queryString+'&cp='+$(this).val();
@@ -397,4 +443,14 @@ $(function() {
 
 		return false;
 	});
+});
+
+// Every combat report link (battle messages, expedition messages, Hall of Fame) goes
+// through Dialog.CombatReport. A Ctrl, Cmd, Shift or middle click keeps the browser's own way.
+$(document).on('click', 'a[href*="page=raport"], a[href^="CombatReport.php"]', function(e) {
+	if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+		return;
+	}
+	e.preventDefault();
+	Dialog.CombatReport(this.href);
 });

@@ -6,26 +6,6 @@
 	overflow-x: hidden;
 }
 
-body#galaxy .galaxy-nav {
-	width: 324px;
-	max-width: 100%;
-	min-width: 0;
-}
-
-body#galaxy .galaxy-nav table {
-	width: 100%;
-}
-
-body#galaxy .galaxy-nav > tbody > tr > td {
-	width: 50%;
-	vertical-align: top;
-}
-
-body#galaxy .galaxy-nav-show {
-	background-color: transparent;
-	border: 0;
-}
-
 body#galaxy .galaxy-cols th,
 body#galaxy .galaxy-name,
 body#galaxy .galaxy-moon,
@@ -35,46 +15,327 @@ body#galaxy .galaxy-actions {
 	white-space: nowrap;
 }
 
+/* Galaxy / system selector and missile launch: thin S20 strips, same width as the table. */
+body#galaxy .galaxy-nav,
 body#galaxy .galaxy-missile {
-	width: 100% !important;
-	min-width: 0 !important;
-	max-width: 420px !important;
+	width: 580px;
+	max-width: 100%;
+	margin: 0 auto 6px;
+	box-sizing: border-box;
+	text-align: left;
 }
 
+body#galaxy .galaxy-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+body#galaxy .galaxy-nav-fields {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 6px;
+	min-width: 0;
+}
+
+body#galaxy .galaxy-nav-group,
+body#galaxy .galaxy-missile-body {
+	border: 1px solid #203541;
+	background: linear-gradient(180deg, rgba(10, 16, 22, 0.92) 0%, rgba(7, 11, 15, 0.92) 100%);
+	box-sizing: border-box;
+}
+
+body#galaxy .galaxy-nav-group {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 30px;
+	padding-left: 8px;
+}
+
+body#galaxy .galaxy-nav-label {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: #8fb0bf;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+body#galaxy .galaxy-nav-step {
+	display: flex;
+	flex: 0 0 auto;
+	align-self: stretch;
+}
+
+body#galaxy .galaxy-nav-arrow {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid #203541;
+	border-radius: 0;
+	background: transparent;
+	color: #8ad3e8;
+	cursor: pointer;
+}
+
+body#galaxy .galaxy-nav-arrow svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+body#galaxy .galaxy-nav-arrow:hover,
+body#galaxy .galaxy-nav-arrow:focus-visible {
+	background: #243844;
+	color: #f3fbff;
+}
+
+body#galaxy .galaxy-nav-step input[type="text"] {
+	width: 3em;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid #203541;
+	border-radius: 0;
+	background: rgba(0, 0, 0, 0.35);
+	color: #f3fbff;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+body#galaxy .galaxy-nav-step input[type="text"]:focus {
+	outline: none;
+	box-shadow: inset 0 0 0 1px #55b8d9;
+}
+
+body#galaxy .galaxy-nav-show {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 6px;
+}
+
+body#galaxy .galaxy-nav-fields.is-quick-hidden + .galaxy-nav-show {
+	flex: 1 1 auto;
+}
+
+body#galaxy .galaxy-nav-show input.coord-quick[type="text"] {
+	flex: 1 1 8em;
+	width: 8em;
+	min-width: 0;
+}
+
+body#galaxy .galaxy-nav-show input,
+body#galaxy .galaxy-nav-show button,
+body#galaxy .galaxy-missile-body input,
+body#galaxy .galaxy-missile-body select {
+	height: 30px;
+	margin: 0;
+	padding: 0 10px;
+	border: 1px solid #203541;
+	border-radius: 2px;
+	background: rgba(7, 14, 20, 0.9);
+	color: #d6e0e5;
+	box-sizing: border-box;
+	font-size: inherit;
+}
+
+body#galaxy .galaxy-nav-show input[type="submit"],
+body#galaxy .galaxy-nav-show button,
+body#galaxy .galaxy-missile-send {
+	cursor: pointer;
+}
+
+body#galaxy .galaxy-nav-show .galaxy-nav-submit {
+	border-color: #2d6b84;
+	color: #f3fbff;
+}
+
+body#galaxy .galaxy-nav-show input[type="submit"]:hover,
+body#galaxy .galaxy-nav-show button:hover,
+body#galaxy .galaxy-missile-body input[type="submit"]:hover {
+	border-color: #55b8d9;
+	background: #243844;
+	color: #f3fbff;
+}
+
+body#galaxy .galaxy-nav-show input[type="text"]:focus,
+body#galaxy .galaxy-missile-body input[type="text"]:focus,
+body#galaxy .galaxy-missile-body select:focus {
+	outline: none;
+	border-color: #55b8d9;
+}
+
+body#galaxy .galaxy-missile-title {
+	padding: 5px 8px;
+	border-left: 3px solid #d52b2b;
+	border-bottom: 1px solid rgba(45, 107, 132, 0.62);
+	background: rgba(7, 14, 20, 0.9);
+	color: #f3fbff;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+body#galaxy .galaxy-missile-coord {
+	color: #8ad3e8;
+	letter-spacing: 0.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+body#galaxy .galaxy-missile-body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	padding: 6px 8px;
+	border-top: 0;
+}
+
+body#galaxy .galaxy-missile-field {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	color: #8fb0bf;
+	white-space: nowrap;
+}
+
+body#galaxy .galaxy-missile-field b {
+	color: #f3fbff;
+}
+
+body#galaxy .galaxy-missile-body input[name="SendMI"] {
+	width: 4.5em;
+	padding: 0 4px;
+	color: #f3fbff;
+	font-weight: 700;
+	text-align: center;
+}
+
+body#galaxy .galaxy-missile-body select {
+	min-width: 0;
+	max-width: 100%;
+	padding: 0 6px;
+}
+
+body#galaxy .galaxy-missile-body .galaxy-missile-send {
+	margin-left: auto;
+	padding: 0 16px;
+	border-color: rgba(213, 43, 43, 0.7);
+	background: rgba(213, 43, 43, 0.14);
+	color: #f3fbff;
+	font-weight: 600;
+}
+
+body#galaxy .galaxy-missile-body .galaxy-missile-send:hover {
+	border-color: #e04848;
+	background: rgba(213, 43, 43, 0.3);
+}
+
+@media (max-width: 640px) {
+	body#galaxy .galaxy-nav-fields,
+	body#galaxy .galaxy-nav-show {
+		flex: 1 1 100%;
+	}
+
+	/* Phone: label above a full-width stepper, controls sized for a finger. */
+	body#galaxy .galaxy-nav-group {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+		height: auto;
+		padding: 0;
+	}
+
+	body#galaxy .galaxy-nav-label {
+		padding: 2px 8px;
+		border-bottom: 1px solid #203541;
+		font-size: 10px;
+	}
+
+	body#galaxy .galaxy-nav-step {
+		height: 36px;
+	}
+
+	body#galaxy .galaxy-nav-arrow {
+		flex: 0 0 40px;
+		width: 40px;
+	}
+
+	body#galaxy .galaxy-nav-step .galaxy-nav-arrow:first-child {
+		border-left: 0;
+	}
+
+	body#galaxy .galaxy-nav-step input[type="text"] {
+		flex: 1 1 auto;
+		width: auto;
+		min-width: 0;
+		border-right: 1px solid #203541;
+	}
+
+	body#galaxy .galaxy-nav-step input[type="text"] + .galaxy-nav-arrow {
+		border-left: 0;
+	}
+
+	body#galaxy .galaxy-nav-show input,
+	body#galaxy .galaxy-nav-show button,
+	body#galaxy .galaxy-missile-body input,
+	body#galaxy .galaxy-missile-body select {
+		height: 36px;
+	}
+
+	body#galaxy .galaxy-nav-show input[type="submit"],
+	body#galaxy .galaxy-nav-show button {
+		flex: 1 1 0;
+	}
+
+	/* Phone: count on one line, target and send button on the next. */
+	body#galaxy .galaxy-missile-body {
+		gap: 6px;
+	}
+
+	body#galaxy .galaxy-missile-field.is-count {
+		flex: 1 1 100%;
+		justify-content: space-between;
+		white-space: normal;
+	}
+
+	body#galaxy .galaxy-missile-field.is-target {
+		flex: 1 1 0;
+	}
+
+	body#galaxy .galaxy-missile-body select {
+		flex: 1 1 auto;
+		width: auto;
+	}
+
+	body#galaxy .galaxy-missile-body .galaxy-missile-send {
+		flex: 0 0 auto;
+		width: auto;
+		margin-left: 0;
+		padding: 0 14px;
+	}
+}
 
 @media (max-width: 640px) {
 	body#galaxy #content {
 		margin: 8px 6px 0;
 		padding: 8px 4px 12px;
-	}
-
-	body#galaxy .galaxy-nav {
-		width: 100%;
-		max-width: 100%;
-		table-layout: fixed;
-		border-spacing: 4px 2px;
-		box-sizing: border-box;
-	}
-
-	body#galaxy .galaxy-nav input[type="button"],
-	body#galaxy .galaxy-nav input[type="submit"],
-	body#galaxy .galaxy-nav .coord-quick-toggle {
-		min-height: 36px;
-		min-width: 36px;
-	}
-
-	body#galaxy .galaxy-nav input[type="text"] {
-		width: 3.5em;
-		text-align: center;
-	}
-
-	body#galaxy .galaxy-nav input.coord-quick[type="text"] {
-		width: 8em;
-		min-height: 36px;
-	}
-
-	body#galaxy .galaxy-missile {
-		max-width: 100% !important;
 	}
 
 	body#galaxy .table-scroll {
@@ -109,10 +370,10 @@ body#galaxy .galaxy-missile {
 
 	body#galaxy .galaxy-row {
 		display: grid;
-		grid-template-columns: 22px 32px minmax(0, 1fr) auto auto auto auto;
+		grid-template-columns: 22px 32px minmax(0, 1fr) auto 24px 88px;
 		grid-template-areas:
-			"pos planet name name moon debris actions"
-			"pos planet player ally moon debris actions";
+			"pos planet name name moon actions"
+			"pos planet player ally debris actions";
 		align-items: center;
 		column-gap: 6px;
 		row-gap: 1px;
@@ -136,18 +397,28 @@ body#galaxy .galaxy-missile {
 		min-width: 0;
 		white-space: normal;
 		line-height: 1.25;
+		text-align: left;
 	}
 	body#galaxy .galaxy-moon { grid-area: moon; text-align: center; }
 	body#galaxy .galaxy-debris { grid-area: debris; text-align: center; }
-	body#galaxy .galaxy-moon:not(:has(img)),
 	body#galaxy .galaxy-debris:not(:has(img)) {
 		display: none;
+	}
+	/* Moon and debris share one column: alone, each takes the full row height. */
+	body#galaxy .galaxy-row:not(:has(.galaxy-debris img)) .galaxy-moon,
+	body#galaxy .galaxy-row:not(:has(.galaxy-moon img)) .galaxy-debris {
+		grid-row: 1 / span 2;
+	}
+	body#galaxy .galaxy-row:has(.galaxy-moon img):has(.galaxy-debris img) :is(.galaxy-moon, .galaxy-debris) img {
+		width: 18px;
+		height: 18px;
 	}
 	body#galaxy .galaxy-row .galaxy-player {
 		grid-area: player;
 		min-width: 0;
 		white-space: normal;
 		line-height: 1.25;
+		text-align: left;
 	}
 	body#galaxy .galaxy-ally { grid-area: ally; }
 	body#galaxy .galaxy-actions {
@@ -236,3 +507,538 @@ body#galaxy .galaxy-missile {
 	}
 
 }
+
+/* --- S20 proposal v1: "Bandeaux" ---
+   Each position is one thin strip, strips separated by a transparent gap (the space background shows through).
+   Same font, same planet size, rows a little lower than before. */
+
+@media (min-width: 641px) {
+	body#galaxy .galaxy-table {
+		border-collapse: separate;
+	}
+
+	body#galaxy .galaxy-table {
+		border-spacing: 0 3px;
+		width: 580px;
+	}
+
+	body#galaxy .galaxy-cols th {
+		background: rgba(7, 14, 20, 0.9);
+		border-bottom: 1px solid rgba(45, 107, 132, 0.62);
+		box-shadow: inset 0 -1px 0 rgba(85, 184, 217, 0.08);
+	}
+
+	body#galaxy .galaxy-cols th {
+		padding: 3px 6px;
+		font-weight: 600;
+		color: #8fb0bf;
+		letter-spacing: 0.02em;
+		background: rgba(7, 14, 20, 0.72);
+		box-shadow: none;
+	}
+
+	body#galaxy .galaxy-row td,
+	body#galaxy .galaxy-foot td {
+		height: 34px;
+		padding: 0 6px;
+		border: 0;
+		border-top: 1px solid #203541;
+		border-bottom: 1px solid #203541;
+		background: linear-gradient(180deg, rgba(10, 16, 22, 0.92) 0%, rgba(7, 11, 15, 0.92) 100%);
+	}
+
+	body#galaxy .galaxy-row td:first-child,
+	body#galaxy .galaxy-foot td:first-child {
+		border-left: 1px solid #203541;
+	}
+
+	body#galaxy .galaxy-row td:last-child,
+	body#galaxy .galaxy-foot td:last-child {
+		border-right: 1px solid #203541;
+	}
+
+	body#galaxy .galaxy-row:hover td {
+		border-color: #35677b;
+		background: linear-gradient(180deg, rgba(16, 30, 40, 0.94) 0%, rgba(9, 17, 23, 0.94) 100%);
+	}
+
+	body#galaxy .galaxy-row.is-empty td,
+	body#galaxy .galaxy-row.is-destroyed td {
+		height: 18px;
+		border-color: rgba(32, 53, 65, 0.6);
+		background: rgba(7, 11, 15, 0.55);
+	}
+
+	body#galaxy .galaxy-pos {
+		width: 22px;
+		text-align: center;
+		font-weight: 700;
+		color: #8ad3e8;
+		font-variant-numeric: tabular-nums;
+	}
+
+	body#galaxy .galaxy-pos a {
+		color: inherit;
+	}
+
+	body#galaxy .galaxy-name,
+	body#galaxy .galaxy-player {
+		text-align: left;
+	}
+
+	body#galaxy .galaxy-name {
+		color: #edf7fc;
+	}
+
+	body#galaxy .galaxy-planet,
+	body#galaxy .galaxy-moon,
+	body#galaxy .galaxy-debris {
+		width: 38px;
+		text-align: center;
+	}
+
+	body#galaxy .galaxy-planet img,
+	body#galaxy .galaxy-moon img,
+	body#galaxy .galaxy-debris img {
+		display: block;
+		margin: 0 auto;
+	}
+
+	body#galaxy .galaxy-alliance {
+		padding: 0 4px;
+		border: 1px solid rgba(45, 107, 132, 0.45);
+		border-radius: 2px;
+	}
+
+	/* Each header sits like its column: name and player on the left, the rest centred. */
+	body#galaxy .galaxy-ally,
+	body#galaxy .galaxy-actions,
+	body#galaxy .galaxy-cols th:nth-child(4),
+	body#galaxy .galaxy-cols th:nth-child(5),
+	body#galaxy .galaxy-cols th:nth-child(7),
+	body#galaxy .galaxy-cols th:last-child {
+		text-align: center;
+	}
+
+	body#galaxy .galaxy-cols th:nth-child(3),
+	body#galaxy .galaxy-cols th:nth-child(6) {
+		text-align: left;
+	}
+
+	body#galaxy .galaxy-actions a {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		vertical-align: middle;
+		border-radius: 2px;
+	}
+
+	body#galaxy .galaxy-actions a:hover {
+		background: #243844;
+	}
+
+	body#galaxy .galaxy-foot td {
+		height: 20px;
+		color: #8fb0bf;
+	}
+
+	body#galaxy .galaxy-foot span[id] {
+		color: #f3fbff;
+		font-weight: 600;
+	}
+}
+
+@media (max-width: 640px) {
+	body#galaxy .galaxy-table {
+		width: 100% !important;
+	}
+
+	body#galaxy .galaxy-table > tbody {
+		gap: 3px;
+	}
+
+	body#galaxy .galaxy-title th {
+		text-align: left;
+	}
+
+	body#galaxy .galaxy-row,
+	body#galaxy .galaxy-foot,
+	body#galaxy .galaxy-status,
+	body#galaxy #fleetstatusrow ~ tr {
+		padding: 4px 8px;
+		border: 1px solid #203541;
+		background: linear-gradient(180deg, rgba(10, 16, 22, 0.92) 0%, rgba(7, 11, 15, 0.92) 100%);
+	}
+
+	body#galaxy .galaxy-row td,
+	body#galaxy .galaxy-foot td {
+		height: auto;
+		border: 0 !important;
+		background: transparent;
+	}
+
+	body#galaxy .galaxy-row:hover td {
+		background: transparent;
+	}
+
+	body#galaxy .galaxy-row.is-empty,
+	body#galaxy .galaxy-row.is-destroyed {
+		min-height: 22px;
+		padding: 2px 8px;
+		border-color: rgba(32, 53, 65, 0.6);
+		background: rgba(7, 11, 15, 0.55);
+	}
+
+	body#galaxy .galaxy-actions a {
+		width: 28px;
+		height: 28px;
+	}
+}
+
+/* The expedition row (position 16) is one button: unchanged until hovered. */
+body#galaxy .galaxy-expe {
+	cursor: pointer;
+}
+
+@media (min-width: 641px) {
+	body#galaxy .galaxy-expe:hover td {
+		border-color: #35677b;
+		background: linear-gradient(180deg, rgba(16, 30, 40, 0.94) 0%, rgba(9, 17, 23, 0.94) 100%);
+	}
+}
+
+@media (max-width: 640px) {
+	body#galaxy .galaxy-expe:hover {
+		border-color: #35677b;
+		background: linear-gradient(180deg, rgba(16, 30, 40, 0.94) 0%, rgba(9, 17, 23, 0.94) 100%);
+	}
+}
+
+/* Galaxy tooltips (planet, moon, debris, player, alliance): a title strip and thin action rows. */
+#tooltip.tip:has(> .gtip) {
+	padding: 0;
+	border: 1px solid #2d6b84;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #0a1219 0%, #060a0e 100%);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+	text-align: left;
+}
+
+.gtip {
+	width: 228px;
+	font-size: 11px;
+	line-height: 1.3;
+	color: #d6e0e5;
+	text-align: left;
+}
+
+.gtip-head {
+	padding: 4px 8px;
+	border-left: 3px solid #d52b2b;
+	border-bottom: 1px solid rgba(45, 107, 132, 0.62);
+	background: rgba(7, 14, 20, 0.9);
+	color: #f3fbff;
+	font-weight: 700;
+}
+
+.gtip-coord {
+	color: #8ad3e8;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.gtip-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 6px 6px 6px 8px;
+	/* The sphere images are turned by 30 degrees: their transparent corners must not make the
+	   tooltip scroll when there are few actions. The sphere itself stays inside its 56 px. */
+	overflow: hidden;
+}
+
+.gtip-img {
+	flex: 0 0 56px;
+	width: 56px;
+	height: 56px;
+}
+
+.gtip-side {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.gtip-body > .gtip-actions {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.gtip-stat {
+	display: flex;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 1px 4px 3px;
+	border-bottom: 1px solid #203541;
+	color: #8fb0bf;
+}
+
+.gtip-stat b {
+	color: #f3fbff;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.gtip-stat + .gtip-actions {
+	margin-top: 4px;
+}
+
+.gtip-side > .gtip-stat + .gtip-stat {
+	padding-top: 3px;
+}
+
+.gtip-actions a {
+	display: block;
+	padding: 3px 6px;
+	border-left: 2px solid transparent;
+	color: #cfe6ef;
+}
+
+.gtip-actions a + a {
+	border-top: 1px solid rgba(32, 53, 65, 0.6);
+}
+
+.gtip-actions a:hover,
+.gtip-actions a:focus-visible {
+	border-left-color: #55b8d9;
+	background: #243844;
+	color: #f3fbff;
+}
+
+.gtip-actions a:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.gtip-text .gtip-actions {
+	padding: 3px 4px 4px;
+}
+
+@media (hover: none) {
+	.gtip-actions a {
+		padding: 6px 8px;
+	}
+}
+
+/* Legend tooltip: one line per status, label left, short code right. */
+.gtip-list {
+	padding: 3px 4px 4px;
+}
+
+.gtip-legend .gtip-stat b {
+	font-weight: 700;
+}
+
+/* The theme status colours (formate.css); .gtip-stat b would otherwise paint them white. */
+.gtip-legend .gtip-stat .galaxy-short-strong { color: #ffa0a0; }
+.gtip-legend .gtip-stat .galaxy-short-noob { color: #a0ffa0; }
+.gtip-legend .gtip-stat .galaxy-short-vacation { color: #659ec7; }
+.gtip-legend .gtip-stat .galaxy-short-inactive { color: #ccc; }
+.gtip-legend .gtip-stat .galaxy-short-longinactive { color: #999; }
+
+/* Quick-action results under the table (spy, recycle, missiles...): thin strips like the rows,
+   red edge for a failure, green edge for a success; the header row stays hidden. */
+body#galaxy #fleetstatusrow {
+	display: none !important;
+}
+
+body#galaxy #fleetstatusrow ~ tr {
+	padding: 0 !important;
+	border: 0 !important;
+	background: none !important;
+}
+
+body#galaxy #fleetstatusrow ~ tr td {
+	padding: 6px 10px;
+	border: 1px solid #203541;
+	border-left: 3px solid #d52b2b;
+	background: linear-gradient(180deg, rgba(10, 16, 22, 0.92) 0%, rgba(7, 11, 15, 0.92) 100%);
+	color: #ff8a8a;
+	font-weight: 400;
+	text-align: left;
+}
+
+body#galaxy #fleetstatusrow ~ tr td.success {
+	border-left-color: #3fbf73;
+	color: #9fe0b5;
+}
+
+body#galaxy #fleetstatusrow ~ tr td .galaxy-status-count {
+	margin-left: 6px;
+	color: #8fb0bf;
+	font-variant-numeric: tabular-nums;
+}
+
+/* System title: the same strip on a phone as on a computer. */
+body#galaxy .galaxy-title th {
+	padding: 5px 8px;
+	border: 0;
+	border-left: 3px solid #d52b2b;
+	border-bottom: 1px solid rgba(45, 107, 132, 0.62);
+	background: rgba(7, 14, 20, 0.9);
+	color: #f3fbff;
+	letter-spacing: 0.08em;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+/* Links in the table keep their colour on hover (the theme turns every hovered link red). */
+body#galaxy .galaxy-table a:hover {
+	color: #f3fbff;
+}
+
+/* Long names (planet, player, alliance tag) end with an ellipsis instead of widening the table
+   or stretching a phone card; the status letters stay next to the player name. */
+body#galaxy .galaxy-name-text,
+body#galaxy .galaxy-username,
+body#galaxy .galaxy-alliance {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
+body#galaxy .galaxy-player-link {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.3em;
+	max-width: 100%;
+	min-width: 0;
+	white-space: nowrap;
+}
+
+body#galaxy .galaxy-username {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+body#galaxy .galaxy-player-tags {
+	flex: 0 0 auto;
+}
+
+@media (min-width: 641px) {
+	body#galaxy .galaxy-name-text {
+		max-width: 118px;
+	}
+
+	body#galaxy .galaxy-username {
+		max-width: 110px;
+	}
+
+	body#galaxy .galaxy-alliance {
+		max-width: 64px;
+		box-sizing: border-box;
+	}
+}
+
+@media (max-width: 640px) {
+	body#galaxy .galaxy-row .galaxy-name {
+		display: flex;
+		align-items: baseline;
+		gap: 0.3em;
+	}
+
+	body#galaxy .galaxy-name-text {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
+	/* The player keeps room for a few letters and the status; a long alliance tag gives way. */
+	body#galaxy .galaxy-row {
+		grid-template-columns: 22px 32px minmax(6em, 1fr) minmax(0, auto) 24px 88px;
+	}
+
+	body#galaxy .galaxy-ally {
+		min-width: 0;
+	}
+
+	body#galaxy .galaxy-ally-link {
+		display: block;
+		max-width: 100%;
+	}
+
+	body#galaxy .galaxy-alliance {
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+}
+
+/* Wide screens: the table is exactly as wide as the navigation and missile strips above it
+   (.table569 alone gives 569 px). */
+@media (min-width: 1101px) {
+	body#galaxy .galaxy-table {
+		width: 580px !important;
+		min-width: 580px !important;
+	}
+}
+
+/* Tablet: tighter columns so the whole table, actions included, fits without sideways scrolling. */
+@media (min-width: 641px) and (max-width: 1100px) {
+	body#galaxy .galaxy-table {
+		/* A table ignores max-width: the 580 px cap goes in the width itself. */
+		width: min(100%, 580px) !important;
+		min-width: 0 !important;
+		/* responsive.css fixes .table569 columns to equal widths: here they follow the content. */
+		table-layout: auto;
+	}
+
+	body#galaxy .galaxy-cols th,
+	body#galaxy .galaxy-row td,
+	body#galaxy .galaxy-foot td {
+		padding-left: 3px;
+		padding-right: 3px;
+	}
+
+	body#galaxy .galaxy-planet,
+	body#galaxy .galaxy-moon,
+	body#galaxy .galaxy-debris {
+		width: 30px;
+	}
+
+	body#galaxy .galaxy-name-text,
+	body#galaxy .galaxy-username {
+		max-width: 84px;
+	}
+
+	/* The player cell keeps the room of its name and status (a percentage would let the table squeeze it). */
+	body#galaxy .galaxy-username {
+		flex-shrink: 0;
+	}
+
+	body#galaxy .galaxy-player-link {
+		max-width: none;
+	}
+
+	body#galaxy .galaxy-alliance {
+		max-width: 48px;
+	}
+
+	/* Headers and the activity time may go to a second line rather than overlap. */
+	body#galaxy .galaxy-cols th,
+	body#galaxy .galaxy-row .galaxy-name {
+		white-space: normal;
+	}
+
+	body#galaxy .galaxy-cols th {
+		line-height: 1.15;
+	}
+}
+
+/* Planet and moon spheres by diameter (GalaxyRows::SPHERE_SIZE_STEPS). `scale` keeps the row's size and the
+   turn of the sphere variants (their transform). */
+body#galaxy :is(.galaxy-planet, .galaxy-moon) .sphere-size-1 { scale: .975; }
+body#galaxy :is(.galaxy-planet, .galaxy-moon) .sphere-size-2 { scale: .95; }
+body#galaxy :is(.galaxy-planet, .galaxy-moon) .sphere-size-3 { scale: .925; }
+body#galaxy :is(.galaxy-planet, .galaxy-moon) .sphere-size-4 { scale: .9; }

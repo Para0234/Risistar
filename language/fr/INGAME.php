@@ -368,12 +368,11 @@ $LNG['spy_hide']							= 'Masquer';
 $LNG['spy_delete']							= 'Supprimer';
 $LNG['spy_delete_confirm']					= 'Supprimer ce rapport d\'espionnage ?';
 $LNG['spy_delete_yes']						= 'Oui, supprimer ce rapport';
-$LNG['spy_delete_dont_ask']					= 'Ne plus me demander';
 $LNG['spy_delete_cancel']					= 'Annuler';
+$LNG['spy_delete_dont_ask']					= 'Ne plus me demander';
 $LNG['spy_delete_all']						= 'Tout supprimer';
 $LNG['spy_delete_all_confirm']				= 'Supprimer tous les rapports d\'espionnage ?';
 $LNG['spy_delete_all_yes']					= 'Oui, tout supprimer';
-$LNG['spy_skip_delete_confirm']				= 'Ne pas confirmer la suppression';
 $LNG['spy_purge']							= 'Purge';
 $LNG['spy_purge_old']						= 'Supprimer les rapports de plus de 24 h';
 $LNG['spy_purge_old_line1']					= 'Supprimer les rapports';
@@ -401,6 +400,7 @@ $LNG['spy_cards_no_defense']					= 'Aucune défense';
 $LNG['spy_cards_nothing']					= 'Rien';
 $LNG['spy_cards_unseen']						= 'Non vue';
 $LNG['spy_cards_unseen_detail']				= 'Non vue par ce rapport.';
+$LNG['spy_bonus_total']						= 'Total %s';
 $LNG['spy_cards_pts']						= 'pts';
 $LNG['spy_cards_counter']					= '%d %%';
 $LNG['spy_cards_counter_title']				= 'Contre-espionnage : ';
@@ -580,13 +580,14 @@ $LNG['bd_add_to_list']						= 'Ajouter à la queue de production';
 $LNG['bd_no_more_fields']					= 'Plus de place';
 $LNG['bd_destroy_failed']					= 'Le démontage a été refusé.';
 $LNG['bd_remaining']						= 'Ressources manquantes :';
-$LNG['bd_lab_required']						= 'Vous devez construire un laboratoire de recherche sur cette planète en premier lieu !';
+$LNG['bd_lab_required']						= 'Aucun laboratoire de recherche sur %s';
+$LNG['bd_here']								= array(1 => 'cette planète', 3 => 'cette lune');
 $LNG['bd_building_lab']						= 'Le laboratoire de recherche est élargi!';
 $LNG['bd_max_lvl']							= '(Max. Niveau: %s)';
 $LNG['bd_lvl']								= 'Niveau';
 $LNG['bd_lvl_short']						= 'Nv';
 $LNG['bd_research']							= 'Recherche pour';
-$LNG['bd_shipyard_required']				= 'Vous devez construire un chantier spatial sur cette planète en premier lieu !';
+$LNG['bd_shipyard_required']				= 'Aucun chantier spatial sur %s';
 $LNG['bd_building_shipyard']				= 'L\'usine de Nanites ou le chantier spatial est actuellement en cours de développement !';
 $LNG['bd_available']						= 'Stock : ';
 $LNG['bd_available_short']					= 'Stock :';
@@ -793,6 +794,7 @@ $LNG['mg_no_subject']						= 'Pas de sujet';
 $LNG['mg_no_text']							= 'Aucun texte fourni';
 $LNG['mg_msg_sended']						= 'Message envoyé !';
 $LNG['mg_delete_marked']					= 'Supprimer le(s) message(s) sélectionné(s)';
+$LNG['mg_clear_outbox'] = 'Vider la boîte d’envoi';
 $LNG['mg_delete_type_all']					= 'Supprimer tous les messages de ce type';
 $LNG['mg_delete_unmarked']					= 'Supprimer tous les messages non sélectionnés';
 $LNG['mg_delete_all']						= 'Supprimer tous les messages';
@@ -1235,7 +1237,7 @@ $LNG['op_admin_title_options']				= 'Options disponibles pour la gestion de votr
 $LNG['op_admin_planets_protection']			= 'Protection des planètes';
 $LNG['op_user_data']						= 'Données Utilisateur';
 $LNG['op_username']							= 'Nom d\'Utilisateur';
-$LNG['op_old_pass']							= 'Ancien Mot de Passe';
+$LNG['op_old_pass']							= 'Mot de passe actuel';
 $LNG['op_new_pass']							= 'Nouveau Mot de Passe (min. 8 caractères)';
 $LNG['op_repeat_new_pass']					= 'Nouveau Mot de Passe (répéter)';
 $LNG['op_email_adress']						= 'Adresse Email';
@@ -1254,7 +1256,7 @@ $LNG['op_galaxy_settings']					= 'Paramétrage de la vue de la galaxie ';
 $LNG['op_spy_probes_number']				= 'Nombre de sondes d\'espionnage';
 $LNG['op_toolt_data']						= 'Afficher tooltips pour';
 $LNG['op_seconds']							= 'secondes';
-$LNG['op_max_fleets_messages']				= 'Nombre maximal de messages de flottes';
+$LNG['op_max_fleets_messages']				= 'Messages d\'envoi en vue Galaxie';
 $LNG['op_show_planetmenu']					= 'Menu Vue Planète';
 $LNG['op_shortcut']							= 'Raccourcis';
 $LNG['op_show']								= 'Afficher';
@@ -1269,8 +1271,18 @@ $LNG['op_dlte_account']						= 'Supprimer le compte';
 $LNG['op_email_adress_descrip']				= 'Vous pouvez changer cette adresse Email à tout moment. Celle-ci remplacera l\'adresse permanente après 7 jours sans changement.';
 $LNG['op_deactivate_ipcheck_descrip']		= 'Vérifier l\'IP signifie que la déconnexion de sécurité se produit automatiquement lorsque l\'IP change ou que deux personnes sont connectés sur un compte à partir de différentes adresses IP. Désactiver la vérification IP peut représenter un risque pour la sécurité !';
 $LNG['op_spy_probes_number_descrip']		= 'Nombre de sondes d\'espionnage qui peuvent être envoyées directement à partir de chaque scan dans le menu Galaxie.';
-$LNG['op_activate_vacation_mode_descrip']	= 'Le mode vacances vous protège pendant les absences prolongées. Il ne peut seulement être activé si il n\'y a aucune activité sur les planètes et colonies (pas de constructions de bâtiments, flottes ou défenses, aucun mouvement de flottes). A partir du moment où il est activé, vous êtes protégé des nouvelles attaques. Les attaques en cours iront à leur terme. Durant le mode vacances, la production est paramétrée à 0 et vous devrez manuellement la rétablir à 100% à votre retour. Le mode vacances dure au minimum deux jours et ne peut être désactivé avant cette échéance.';
-$LNG['op_dlte_account_descrip']				= 'Si vous cocher cette case, votre compte sera supprimé d\'ici 7 jours.';
+$LNG['op_activate_vacation_mode_descrip']	= 'Protège vos planètes des nouvelles attaques pendant une absence. S\'active seulement sans construction en cours ni flotte en vol. Dure au moins %s ; la production est à 0 jusqu\'à la sortie.';
+$LNG['op_dlte_account_descrip']				= 'Votre compte sera supprimé %d jour%s après avoir coché cette case. Décochez-la avant pour annuler.';
+$LNG['op_help']							= 'Aide';
+$LNG['op_planet_list_descrip']				= 'Nouvelle : planètes avec leur image, lunes rangées sous leur planète. D\'origine : liste simple.';
+$LNG['op_fleet_presets_descrip']			= 'Flottes enregistrées sur la page Flotte, à envoyer en un clic.';
+$LNG['op_sim_runs_descrip']				= 'Combats joués à chaque simulation : plus il y en a, plus le résultat est fiable, mais plus c\'est long.';
+$LNG['op_spy_reports_keep_descrip']		= 'Pour chaque planète ou lune espionnée, au-delà de ce nombre, les plus anciens rapports sont supprimés.';
+$LNG['op_max_fleets_messages_descrip']	= 'Lignes de suivi gardées en bas de la vue Galaxie quand vous envoyez des sondes ou des missiles depuis celle-ci.';
+$LNG['op_vacation_confirm']				= 'Le mode vacances dure au moins %s : impossible d\'en sortir avant. La production de vos planètes passe à 0. L\'activer ?';
+$LNG['op_vacation_confirm_yes']			= 'Activer';
+$LNG['op_vacation_confirm_no']			= 'Annuler';
+$LNG['op_vacation_units']				= array('day' => 'jour', 'days' => 'jours', 'hour' => 'heure', 'hours' => 'heures');
 $LNG['op_need_pass_mail']					= 'Pour changer votre adresse e-mail, vous devez entrer votre mot de passe!';
 $LNG['op_need_pass_delete']					= 'Pour supprimer votre compte, vous devez entrer votre mot de passe actuel !';
 $LNG['op_not_vaild_mail']					= 'L\'Email entré est invalide !';
@@ -1289,6 +1301,7 @@ $LNG['op_spy_reports_view']					= 'Page Espionnage';
 $LNG['op_spy_view_cards']					= 'Vue cartes';
 $LNG['op_spy_view_empire']					= 'Vue tableau';
 $LNG['op_spy_reports_keep']					= 'Rapports gardés par corps espionné';
+$LNG['op_spy_delete_confirm']					= 'Confirmer la suppression des rapports d\'espionnage';
 $LNG['op_spy_keep_n']						= '%d derniers';
 $LNG['op_block_pm']							= 'Bloquer les messages privés';
 $LNG['op_combat_report_classic']			= 'Afficher les rapports de combat en format classique';
@@ -1303,7 +1316,9 @@ $LNG['sim_tools'] = [
     'moon'=>'Lune', 'missiles'=>'Missiles', 'planet'=>'Planète', 'dock'=>'Ma flotte',
 	'legacy'=>'Les combats utilisent en ce moment l\'ancien moteur (S19) : le simulateur calcule avec le moteur S20, les résultats peuvent différer.',
     'latest'=>'Dernier rapport', 'link'=>'Lien du rapport de combat',
-    'replay'=>'Rejouer', 'date'=>'Rapport du %s', 'format'=>'d/m à H:i', 'current'=>'rejoué avec le moteur actuel', 'absent'=>'Rapport introuvable',
+    'replay'=>'Rejouer', 'replayOpen'=>'Rejouer un combat', 'pasteOpen'=>'Coller un rapport',
+    'pasteHint'=>'Rapport d\'espionnage copié', 'pasteLoad'=>'Charger', 'pasted'=>'Rapport collé', 'pasteNone'=>'Aucune unité reconnue dans le texte collé',
+    'date'=>'Rapport du %s', 'format'=>'d/m à H:i', 'current'=>'rejoué avec le moteur actuel', 'absent'=>'Rapport introuvable',
     'unseen'=>'non vu', 'origin'=>'Départ', 'target'=>'Destination', 'speed'=>'Vitesse', 'time'=>'Durée',
     'fuel'=>'Consommation', 'calculate'=>'Calculer', 'diameter'=>'Diamètre de la lune (km)',
     'destruction'=>'Destruction de la lune', 'fleetloss'=>'Perte des vaisseaux', 'flybonus'=>'Réduction de la durée de vol (%)', 'fuelbonus'=>'Réduction de la consommation (%)',
@@ -1655,10 +1670,10 @@ $LNG['achievements_metrics'] = [
     'long_research' => 'Recherche de plus de %d h en cours',
     'active_build_planets' => 'Constructions simultanées sur planètes',
     'metal_store' => 'Hangar de métal', 'crystal_store' => 'Hangar de cristal', 'deuterium_store' => 'Réservoir de deutérium',
-    'ally_id' => 'Faire partie d’une alliance', 'ach_stay_ally_done' => 'Stationner une flotte chez un allié',
+    'ally_id' => 'Faire partie d’une alliance', 'ach_stay_ally_done' => 'Combattre aux côtés d’un allié avec une flotte stationnée chez lui',
     'ach_moon_destroyed' => 'Perdre une lune', 'ach_attacks' => 'Attaques menées',
     'ach_recycling_done' => 'Recycler %s de métal et %s de cristal en une mission',
-    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Participer à une attaque groupée',
+    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée',
     'post_mail' => 'Boîte aux Lettres', 'metal_proc_tech' => 'Optimisation du métal',
     'crystal_proc_tech' => 'Optimisation du cristal', 'deuterium_proc_tech' => 'Optimisation du deutérium',
     'spy_tech' => 'Espionnage', 'graviton_tech' => 'Graviton', 'rpg_empereur' => 'Recruter l’Empereur',

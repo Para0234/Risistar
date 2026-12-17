@@ -30,17 +30,54 @@ class ShowTraderPage extends AbstractGamePage
 		902	=> array(901 => 0.5, 902 => 1, 903 => 2),
 		903	=> array(901 => 0.25, 902 => 0.5, 903 => 1),
 	);
+
+	/** Dark matter paid per trade, less the player's Marchand discount when a player is given. */
+	public static function getDarkMatterCost($USER = null)
+	{
+		$cost = max(0, (int) Config::get()->darkmatter_cost_trader);
+
+		return $USER === null ? $cost : ClassAbilities::traderDarkMatterCost($cost, $USER);
+	}
+
+	/** Merchant fee in %, less the player's Marchand discount when a player is given. */
+	public static function getFee($USER = null)
+	{
+		$fee = min(99, max(0, (int) Config::get()->trader_fee));
+
+		return $USER === null ? $fee : ClassAbilities::traderFee($fee, $USER);
+	}
+
+	/**
+	 * Resources paid for $amount of the bought resource. The fee comes out of what the player
+	 * gets, so the price rises by 100 / (100 - fee), rounded up.
+	 */
+	public static function getPrice($amount, $charge, $fee)
+	{
+		$price	= $amount * $charge;
+		return $fee > 0 ? ceil($price * 100 / (100 - $fee)) : $price;
+	}
 	
 	public function show() 
 	{
-		global $LNG, $USER, $resource;
+		global $LNG, $USER, $PLANET, $resource;
 
-		$darkmatter_cost_trader	= Config::get()->darkmatter_cost_trader;
+		$darkmatter_cost_trader	= self::getDarkMatterCost($USER);
+		$fee					= self::getFee($USER);
+
+		$tradeStock	= array();
+		$tradeFor	= array();
+		foreach(array_keys(self::$Charge) as $resourceID)
+		{
+			$tradeStock[$resourceID]	= floor($PLANET[$resource[$resourceID]]);
+			$buys						= array_values(array_diff(array_keys(self::$Charge[$resourceID]), array($resourceID)));
+			$tradeFor[$resourceID]		= sprintf($LNG['tr_card_for'], $LNG['tech'][$buys[0]], $LNG['tech'][$buys[1]]);
+		}
 
 		$this->assign(array(
-			'tr_cost_dm_trader'		=> sprintf($LNG['tr_cost_dm_trader'], pretty_number($darkmatter_cost_trader), $LNG['tech'][921]),
 			'charge'				=> self::$Charge,
 			'resource'				=> $resource,
+			'tradeStock'			=> $tradeStock,
+			'tradeFor'				=> $tradeFor,
 			'requiredDarkMatter'	=> $USER['darkmatter'] < $darkmatter_cost_trader ? sprintf($LNG['tr_not_enought'], $LNG['tech'][921]) : false,
 		));
 		
@@ -49,11 +86,10 @@ class ShowTraderPage extends AbstractGamePage
 		
 	function trade()
 	{
-		global $USER, $LNG;
+		global $USER, $PLANET, $LNG, $resource;
 		
-		if ($USER['darkmatter'] < Config::get()->darkmatter_cost_trader) {
-			$this->redirectTo('game.php?page=trader');
-		}
+		// Without enough dark matter the form still opens as a price preview; send() refuses the trade.
+		$darkmatter_cost_trader	= self::getDarkMatterCost($USER);
 		
 		$resourceID	= HTTP::_GP('resource', 0);
 		
@@ -65,11 +101,19 @@ class ShowTraderPage extends AbstractGamePage
 		}
 		
 		$tradeResources	= array_values(array_diff(array_keys(self::$Charge[$resourceID]), array($resourceID)));
+		$fee			= self::getFee($USER);
 		$this->tplObj->loadscript("trader.js");
 		$this->assign(array(
 			'tradeResourceID'	=> $resourceID,
 			'tradeResources'	=> $tradeResources,
+			'resource'			=> $resource,
+			'tradeStock'		=> floor($PLANET[$resource[$resourceID]]),
+			'tr_not_enough_stock'	=> sprintf($LNG['tr_not_enought'], $LNG['tech'][$resourceID]),
 			'charge' 			=> self::$Charge[$resourceID],
+			'traderFee'			=> $fee,
+			'traderDmCost'		=> sprintf($LNG['tr_trade_dm_cost'], pretty_number($darkmatter_cost_trader), $LNG['tech'][921]),
+			'requiredDarkMatter'	=> $USER['darkmatter'] < $darkmatter_cost_trader
+				? sprintf($LNG['tr_trader_preview'], pretty_number($darkmatter_cost_trader), $LNG['tech'][921]) : false,
 		));
 
 		$this->display('page.trader.trade.tpl');
@@ -79,7 +123,7 @@ class ShowTraderPage extends AbstractGamePage
 	{
 		global $USER, $PLANET, $LNG, $resource;
 		
-		if ($USER['darkmatter'] < Config::get()->darkmatter_cost_trader) {
+		if ($USER['darkmatter'] < self::getDarkMatterCost($USER)) {
 			$this->redirectTo('game.php?page=trader');
 		}
 		
@@ -95,22 +139,26 @@ class ShowTraderPage extends AbstractGamePage
 		$getTradeResources	= HTTP::_GP('trade', array());
 		
 		$tradeResources		= array_values(array_diff(array_keys(self::$Charge[$resourceID]), array($resourceID)));
-		$tradeSum 			= 0;
-		$tradeCost			= 0;
+		// The whole trade, Merchant fee included, must be affordable before any balance changes.
+		$fee				= self::getFee($USER);
+		$tradePrice			= 0;
 		foreach($tradeResources as $tradeRessID)
 		{
 			if(isset($getTradeResources[$tradeRessID]))
 			{
-				$tradeCost += max(0, round((float) $getTradeResources[$tradeRessID])) * self::$Charge[$resourceID][$tradeRessID];
+				$tradePrice	+= self::getPrice(max(0, round((float) $getTradeResources[$tradeRessID])), self::$Charge[$resourceID][$tradeRessID], $fee);
 			}
 		}
-		if($tradeCost > $PLANET[$resource[$resourceID]])
+		if($tradePrice > $PLANET[$resource[$resourceID]])
 		{
 			$this->printMessage(sprintf($LNG['tr_not_enought'], $LNG['tech'][$resourceID]), array(array(
 				'label'	=> $LNG['sys_back'],
 				'url'	=> 'game.php?page=trader'
 			)));
 		}
+		
+		$tradeSum 			= 0;
+		$received = [];
 		
 		foreach($tradeResources as $tradeRessID)
 		{
@@ -127,7 +175,7 @@ class ShowTraderPage extends AbstractGamePage
 			
 			if(isset($PLANET[$resource[$resourceID]]))
 			{
-				$usedResources	= $tradeAmount * self::$Charge[$resourceID][$tradeRessID];
+				$usedResources	= self::getPrice($tradeAmount, self::$Charge[$resourceID][$tradeRessID], $fee);
 				
 				if($usedResources > $PLANET[$resource[$resourceID]])
 				{
@@ -140,31 +188,6 @@ class ShowTraderPage extends AbstractGamePage
 				$tradeSum	  						+= $tradeAmount;
 				$PLANET[$resource[$resourceID]]		-= $usedResources;
 			}
-			elseif(isset($USER[$resource[$resourceID]]))
-			{
-				if($resourceID == 921)
-				{
-					$USER[$resource[$resourceID]]	-= Config::get()->darkmatter_cost_trader;
-				}
-				
-				$usedResources	= $tradeAmount * self::$Charge[$resourceID][$tradeRessID];
-				
-				if($usedResources > $USER[$resource[$resourceID]])
-				{
-					$this->printMessage(sprintf($LNG['tr_not_enought'], $LNG['tech'][$resourceID]), array(array(
-						'label'	=> $LNG['sys_back'],
-						'url'	=> 'game.php?page=trader'
-					)));
-				}
-				
-				$tradeSum	  						+= $tradeAmount;
-				$USER[$resource[$resourceID]]		-= $usedResources;
-				
-				if($resourceID == 921)
-				{
-					$USER[$resource[$resourceID]]	+= Config::get()->darkmatter_cost_trader;
-				}
-			}
 			else
 			{
 				throw new Exception('Unknown resource ID #'.$resourceID);
@@ -173,10 +196,7 @@ class ShowTraderPage extends AbstractGamePage
 			if(isset($PLANET[$resource[$tradeRessID]]))
 			{
 				$PLANET[$resource[$tradeRessID]]	+= $tradeAmount;
-			}
-			elseif(isset($USER[$resource[$tradeRessID]]))
-			{
-				$USER[$resource[$tradeRessID]]		+= $tradeAmount;
+				$received[$tradeRessID] = $tradeAmount;
 			}
 			else
 			{
@@ -186,7 +206,10 @@ class ShowTraderPage extends AbstractGamePage
 		
 		if ($tradeSum > 0)
 		{
-			$USER[$resource[921]]	-= Config::get()->darkmatter_cost_trader;
+			$cost = self::getDarkMatterCost($USER);
+			$USER[$resource[921]] -= $cost;
+			PlayerTelemetry::action('trade.exchange', $PLANET['id'], element: $resourceID, amount: $tradePrice,
+				data: json_encode([$received, $cost]));
 		}
 		
 		$this->printMessage($LNG['tr_exchange_done'], array(array(
