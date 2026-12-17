@@ -116,6 +116,7 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 
 		$this->setState(FLEET_RETURN);
 		$this->SaveFleet();
+		Lairs::clearAbandoned((int) $this->_fleet['fleet_end_id']);
 	}
 	
 	function EndStayEvent()

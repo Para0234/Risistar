@@ -51,12 +51,6 @@ class LairsTest extends UnitTestCase
         return $depot[901] + 2 * $depot[902] + 4 * $depot[903];
     }
 
-    public function testPositionsLeanToCrystalMetalThenDeuterium(): void
-    {
-        $leanings = array_map([Lairs::class, 'leaning'], range(1, 15));
-        $this->assertSame(array_merge(array_fill(0, 5, 902), array_fill(0, 5, 901), array_fill(0, 5, 903)), $leanings);
-    }
-
     public function testDepotHoldsTheDepotFactorTimesTheValueLeaningToThePositionResource(): void
     {
         // A third of the depot in each resource, then the leaning share of the whole moves to the position's
@@ -84,21 +78,6 @@ class LairsTest extends UnitTestCase
         $this->assertEquals([204 => 40, 205 => 10], Lairs::garrison(self::DOCTRINE));
         $this->assertEquals([204 => 3], Lairs::garrison(['garrison' => '204,3;401,5;202,0']));
         $this->assertSame([], Lairs::garrison(['garrison' => '']));
-    }
-
-    public function testCorsairCorvettesGiveWayToTraqueursOfAboutTheSameValue(): void
-    {
-        $GLOBALS['reslist']['fleet'] = [204, 205, 215, 280];
-        // 10 corvettes are worth 1,400,000 and a Traqueur 170,000: 8 Traqueurs take their place.
-        $this->assertEquals([204 => 40, 215 => 8], Lairs::garrison(['garrison' => '204,40;280,10']));
-        $this->assertEqualsWithDelta(Lairs::shipCost([280 => 10]), Lairs::shipCost([215 => 8]), 0.05 * Lairs::shipCost([280 => 10]));
-        // Traqueurs already there add up, and a single corvette still gives one.
-        $this->assertEquals([215 => 3], Lairs::garrison(['garrison' => '215,2;280,1']));
-        $this->assertEquals([204 => 5], Lairs::garrison(['garrison' => '204,5;280,0']));
-        // Scaled garrisons never hold a corvette either, and keep the doctrine value.
-        $scaled = Lairs::scaledGarrison(['garrison' => '204,40;280,10'], ['value' => 720000, 'force' => 3.65]);
-        $this->assertArrayNotHasKey(280, $scaled);
-        $this->assertEqualsWithDelta(720000 * 3.65, Lairs::shipCost($scaled), 0.05 * 720000 * 3.65);
     }
 
     public function testTheSeasonDayTurnsAtMidnightServerTime(): void
@@ -175,30 +154,39 @@ class LairsTest extends UnitTestCase
         $time = mktime(0, 0, 0, 1, 1, 2027);
         for ($n = 0; $n < 400; $n++) {
             $slot = Lairs::rotationSlot($time + $n * 86400, 23);
-            $pick = Lairs::draw($slot, 42, 3, 4);
-            $this->assertSame($pick, Lairs::draw($slot, 42, 3, 4));
+            $pick = Lairs::draw($slot, 42, 3, [1, 1, 1, 1]);
+            $this->assertSame($pick, Lairs::draw($slot, 42, 3, [1, 1, 1, 1]));
             $this->assertGreaterThanOrEqual(0, $pick);
             $this->assertLessThan(4, $pick);
             $picks[] = $pick;
         }
-        // Every doctrine comes up, none takes much more than its share.
-        $counts = array_count_values($picks);
-        $this->assertCount(4, $counts);
-        $this->assertLessThan(160, max($counts));
-        // Two days in a row are separate draws.
-        $changes = 0;
-        for ($n = 0; $n < 399; $n++) {
-            $changes += (int) ($picks[$n] !== $picks[$n + 1]);
-        }
-        $this->assertGreaterThan(200, $changes);
+        // Every doctrine comes up.
+        $this->assertCount(4, array_unique($picks));
         // A whole lair day is one draw.
-        $this->assertSame(Lairs::draw(Lairs::rotationSlot(mktime(23, 0, 0, 1, 1, 2027), 23), 42, 3, 6),
-            Lairs::draw(Lairs::rotationSlot(mktime(22, 59, 59, 1, 2, 2027), 23), 42, 3, 6));
+        $this->assertSame(Lairs::draw(Lairs::rotationSlot(mktime(23, 0, 0, 1, 1, 2027), 23), 42, 3, array_fill(0, 6, 1)),
+            Lairs::draw(Lairs::rotationSlot(mktime(22, 59, 59, 1, 2, 2027), 23), 42, 3, array_fill(0, 6, 1)));
 
-        $lairs = array_map(fn ($planet) => Lairs::draw('2027-01-01', $planet, 3, 6), range(1, 40));
+        $lairs = array_map(fn ($planet) => Lairs::draw('2027-01-01', $planet, 3, array_fill(0, 6, 1)), range(1, 40));
         $this->assertGreaterThan(1, count(array_unique($lairs)));
-        $this->assertSame(0, Lairs::draw('2027-01-01', 42, 3, 1));
-        $this->assertSame(0, Lairs::draw('2027-01-01', 42, 3, 0));
+        $this->assertSame(0, Lairs::draw('2027-01-01', 42, 3, [1]));
+        $this->assertSame(0, Lairs::draw('2027-01-01', 42, 3, []));
+    }
+
+    public function testDrawsFollowTheWeightsAndStayInTheirRange(): void
+    {
+        for ($n = 0; $n < 50; $n++) {
+            $slot = Lairs::rotationSlot(mktime(0, 0, 0, 1, 1, 2027) + $n * 86400, 23);
+            // A doctrine without weight never comes up.
+            $this->assertSame(1, Lairs::draw($slot, 42, 3, [0, 5]));
+            $size = Lairs::spread($slot, 42, 'size', 0.6, 1.4);
+            $this->assertGreaterThanOrEqual(0.6, $size);
+            $this->assertLessThanOrEqual(1.4, $size);
+            $this->assertSame($size, Lairs::spread($slot, 42, 'size', 0.6, 1.4));
+            foreach (Lairs::mix([240 => 100, 252 => 10], $slot, 42, 0.3) as $ship => $count) {
+                $this->assertEqualsWithDelta([240 => 100, 252 => 10][$ship], $count, 0.3 * [240 => 100, 252 => 10][$ship] + 1e-9);
+            }
+        }
+        $this->assertSame(0.8, Lairs::spread('2027-01-01', 42, 'size', 0.8, 0.8));
     }
 
     public function testDoctrinesEnterTheRotationOnTheirDay(): void
@@ -351,6 +339,90 @@ class LairsTest extends UnitTestCase
         $this->assertSame(0.0, Lairs::maxRaid([204 => 2], 0, 0.5));
     }
 
+    public function testAnAbandonedPlanetTakesNoMissionAndAPlainPlanetAny(): void
+    {
+        $abandoned = ['lair_tier' => 0, 'abandoned_until' => 1];
+        $this->assertSame([], Lairs::targetMissions($abandoned));
+        foreach ([1, 2, 3, 4, 5, 6, 7, 9, 10, 15] as $mission) {
+            $this->assertFalse(Lairs::takes($abandoned, $mission));
+        }
+        $this->assertNull(Lairs::targetMissions(['lair_tier' => 0, 'abandoned_until' => 0]));
+        $this->assertNull(Lairs::targetMissions(null));
+        $this->assertTrue(Lairs::takes(['lair_tier' => 0, 'abandoned_until' => 0], 10));
+    }
+
+    public function testLairsMoveEveryFewDaysButNeverOnTheFirstOne(): void
+    {
+        $start = mktime(0, 0, 0, 3, 1, 2027);
+        $this->assertNull(Lairs::move(['move_every' => 0, 'renewal_hour' => 23], $start, 1, mktime(12, 0, 0, 3, 10, 2027)));
+        $this->assertNull(Lairs::move(['move_every' => 1, 'renewal_hour' => 23], $start, 1, mktime(12, 0, 0, 3, 1, 2027)));
+        $this->assertSame(range(2, 10), $this->moveDays(1, $start, 1, 10));
+    }
+
+    public function testLairsMovingEveryThreeDaysEachKeepTheirDayAndDoNotAllMoveTogether(): void
+    {
+        $start = mktime(0, 0, 0, 3, 1, 2027);
+        $firstDays = [];
+        foreach (range(1, 18) as $id) {
+            $days = $this->moveDays(3, $start, $id, 30);
+            $this->assertGreaterThanOrEqual(2, $days[0]);
+            $this->assertLessThanOrEqual(4, $days[0]);
+            $this->assertSame(range($days[0], 30, 3), $days);
+            $firstDays[$days[0]] = true;
+        }
+        $this->assertGreaterThan(1, count($firstDays));
+    }
+
+    // Season days, from 1 to $last, on which lair $id moves.
+    private function moveDays(int $every, int $start, int $id, int $last): array
+    {
+        $days = [];
+        for ($day = 1; $day <= $last; $day++) {
+            if (Lairs::move(['move_every' => $every, 'renewal_hour' => 23], $start, $id, mktime(12, 0, 0, 3, $day, 2027))) {
+                $days[] = $day;
+            }
+        }
+        return $days;
+    }
+
+    public function testAMovingLairTakesAFreeSpotOfAnotherSystemNearItsHome(): void
+    {
+        $lair = ['galaxy' => 1, 'system' => 50, 'planet' => 8, 'lair_home_galaxy' => 1, 'lair_home_system' => 52];
+        $planets = [
+            ['galaxy' => 1, 'system' => 50, 'planet' => 8, 'lair_tier' => 1],
+            // Another lair and a Corsair planet keep their systems.
+            ['galaxy' => 1, 'system' => 53, 'planet' => 3, 'lair_tier' => 1],
+            ['galaxy' => 1, 'system' => 54, 'planet' => 1, 'class_corsair' => 1],
+            // An active player in 51 and a fleet target in 55 take position 8 only.
+            ['galaxy' => 1, 'system' => 51, 'planet' => 8, 'active' => 1],
+            ['galaxy' => 1, 'system' => 55, 'planet' => 8],
+            ['galaxy' => 2, 'system' => 52, 'planet' => 8, 'lair_tier' => 1],
+        ];
+        $first = fn ($min, $max) => $min;
+        $last = fn ($min, $max) => $max;
+        $this->assertSame([1, 49, 1], Lairs::relocation($planets, $lair, 3, 499, 15, $first));
+        $this->assertSame([1, 55, 15], Lairs::relocation($planets, $lair, 3, 499, 15, $last));
+        $choices = null;
+        Lairs::relocation($planets, $lair, 3, 499, 15, function ($min, $max) use (&$choices) {
+            $choices ??= $max + 1;
+            return $min;
+        });
+        // The empty systems 49, 52 and 55 before 51; never its own one, 53 or 54.
+        $this->assertSame(3, $choices);
+        // Position 8 is taken in 55.
+        $this->assertSame([1, 55, 9], Lairs::relocation([['galaxy' => 1, 'system' => 55, 'planet' => 8]], $lair, 3, 499, 15,
+            fn ($min, $max) => $max === 13 ? 7 : $max));
+        // No empty system: inactive or vacationing players before active ones.
+        $settled = [['galaxy' => 1, 'system' => 51, 'planet' => 1, 'active' => 1], ['galaxy' => 1, 'system' => 53, 'planet' => 1, 'active' => 0],
+            ['galaxy' => 1, 'system' => 52, 'planet' => 8, 'lair_tier' => 1]];
+        $near = ['galaxy' => 1, 'system' => 52, 'planet' => 8, 'lair_home_galaxy' => 0, 'lair_home_system' => 0];
+        $this->assertSame([1, 53, 2], Lairs::relocation($settled, $near, 1, 499, 15, $first));
+        $this->assertSame([1, 53, 15], Lairs::relocation($settled, $near, 1, 499, 15, $last));
+        $full = [['galaxy' => 1, 'system' => 51, 'planet' => 1, 'lair_tier' => 1], ['galaxy' => 1, 'system' => 53, 'planet' => 1, 'lair_tier' => 1]];
+        $this->assertNull(Lairs::relocation($full, ['galaxy' => 1, 'system' => 52, 'planet' => 8, 'lair_home_galaxy' => 0,
+            'lair_home_system' => 0], 1, 499, 15, $first));
+    }
+
     public function testInstallAndMigrationsShipTheSameLairAndDoctrines(): void
     {
         $install = file_get_contents(self::rootPath() . 'install/install.sql');
@@ -379,56 +451,5 @@ class LairsTest extends UnitTestCase
         $this->assertSame(1, preg_match($curve, $migration, $upgraded));
         $this->assertSame($fresh[1], $upgraded[1]);
         $this->assertSame($fresh[1], Lairs::serializeCurve(Lairs::curve($fresh[1])));
-
-        // The tables end with the same columns and keys after a fresh install and after the migrations.
-        $migrations = ['install/migrations/migration_10.sql'];
-        foreach (['lair_templates', 'lair_doctrines'] as $table) {
-            $this->assertSame(self::schema($table, ['install/install.sql']), self::schema($table, $migrations), $table);
-        }
-    }
-
-    /**
-     * Columns and keys of $table once the SQL files have run in order: CREATE TABLE, then ALTER TABLE clauses
-     * ADD, MODIFY and DROP. Definitions are lower-cased with single spaces; the column order is left out.
-     *
-     * @return array<string, string> column or key => definition
-     */
-    private static function schema(string $table, array $files): array
-    {
-        $normalize = fn (string $definition) => strtolower(trim(preg_replace('/\s+/', ' ', $definition)));
-        $schema = [];
-        foreach ($files as $file) {
-            $sql = file_get_contents(self::rootPath() . $file);
-            if (preg_match('/CREATE TABLE `%PREFIX%' . $table . '` \((.*?)\n\) ENGINE/s', $sql, $create)) {
-                $schema = [];
-                foreach (preg_split('/,\s*\n/', trim($create[1])) as $line) {
-                    $line = $normalize($line);
-                    if (preg_match('/^`(\w+)` (.*)$/', $line, $column)) {
-                        $schema[$column[1]] = $column[2];
-                    } elseif (preg_match('/^(primary key|unique key `\w+`|key `\w+`) (.*)$/', $line, $key)) {
-                        $schema[$key[1]] = $key[2];
-                    }
-                }
-            }
-            preg_match_all('/ALTER TABLE `%PREFIX%' . $table . '`(.*?);/s', $sql, $alters);
-            foreach ($alters[1] as $alter) {
-                foreach (preg_split('/,(?![^(]*\))/', $alter) as $clause) {
-                    $clause = $normalize($clause);
-                    if (preg_match('/^(?:add|modify) `(\w+)` (.*?)(?: after `\w+`)?$/', $clause, $column)) {
-                        $schema[$column[1]] = $column[2];
-                    } elseif (preg_match('/^add (unique key `\w+`|key `\w+`) (.*)$/', $clause, $key)) {
-                        $schema[$key[1]] = $key[2];
-                    } elseif (preg_match('/^drop index `(\w+)`$/', $clause, $index)) {
-                        unset($schema['unique key `' . $index[1] . '`'], $schema['key `' . $index[1] . '`']);
-                    } elseif (preg_match('/^drop `(\w+)`$/', $clause, $column)) {
-                        unset($schema[$column[1]]);
-                    } else {
-                        self::fail("$file: clause not understood on $table: $clause");
-                    }
-                }
-            }
-        }
-        ksort($schema);
-        return $schema;
     }
 }

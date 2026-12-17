@@ -24,8 +24,24 @@
 			<td><input type="date" id="lair-start" name="start" value="{if $startPinned}{$start}{/if}" placeholder="{$start}"></td>
 		</tr>
 		<tr>
-			<td class="label"><label for="lair-hour">{$LNG.lairs_renewal_hour}</label></td>
+			<td class="label"><label for="lair-hour">{$LNG.lairs_renewal_hour}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_renewal_hour_help|escape}">?</span></td>
 			<td><input type="number" class="short" id="lair-hour" name="renewal_hour" value="{$renewalHour}" min="0" max="23" step="1" required> h</td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-daily">{$LNG.lairs_daily_attacks}</label></td>
+			<td><input type="number" class="short" id="lair-daily" name="daily_attacks" value="{$dailyAttacks}" min="0" max="255" step="1" required></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-each">{$LNG.lairs_lair_attacks}</label></td>
+			<td><input type="number" class="short" id="lair-each" name="lair_attacks" value="{$lairAttacks}" min="0" max="255" step="1" required></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-move">{$LNG.lairs_move_every}</label></td>
+			<td><input type="number" class="short" id="lair-move" name="move_every" value="{$moveEvery}" min="0" max="255" step="1" required></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-radius">{$LNG.lairs_move_radius}</label></td>
+			<td><input type="number" class="short" id="lair-radius" name="move_radius" value="{$moveRadius}" min="1" max="255" step="1" required></td>
 		</tr>
 		</table>
 		<div class="actions"><input type="submit" value="{$LNG.lairs_save_season}"{if !$enabled} disabled{/if}></div>
@@ -46,20 +62,34 @@
 			</td>
 		</tr>
 		<tr>
-			<td class="label"><label for="lair-value">{$LNG.lairs_fixed_value}</label></td>
+			<td class="label"><label for="lair-value">{$LNG.lairs_fixed_value}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_fixed_value_help|escape}">?</span></td>
 			<td><input type="number" id="lair-value" name="value" value="{$value}" min="0" step="1"></td>
 		</tr>
 		<tr>
-			<td class="label"><label for="lair-leaning">{$LNG.lairs_leaning}</label></td>
+			<td class="label"><label for="lair-leaning">{$LNG.lairs_leaning}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_leaning_help|escape}">?</span></td>
 			<td><input type="range" id="lair-leaning-range" min="0" max="1" step="0.01" value="{$leaning}">
 				<input type="number" class="short" id="lair-leaning" name="leaning" value="{$leaning}" min="0" max="1" step="0.01"></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-size-min">{$LNG.lairs_size_range}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_size_range_help|escape}">?</span></td>
+			<td>&times;<input type="number" class="short" id="lair-size-min" name="size_min" value="{$spreads.size_min|string_format:"%.2f"}" min="0.1" max="9.99" step="0.01" required>
+				&ndash; &times;<input type="number" class="short" name="size_max" value="{$spreads.size_max|string_format:"%.2f"}" min="0.1" max="9.99" step="0.01" required></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-depot-min">{$LNG.lairs_depot_range}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_depot_range_help|escape}">?</span></td>
+			<td>&times;<input type="number" class="short" id="lair-depot-min" name="depot_min" value="{$spreads.depot_min|string_format:"%.2f"}" min="0.1" max="9.99" step="0.01" required>
+				&ndash; &times;<input type="number" class="short" name="depot_max" value="{$spreads.depot_max|string_format:"%.2f"}" min="0.1" max="9.99" step="0.01" required></td>
+		</tr>
+		<tr>
+			<td class="label"><label for="lair-mix">{$LNG.lairs_mix_spread}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_mix_spread_help|escape}">?</span></td>
+			<td>&plusmn;<input type="number" class="short" id="lair-mix" name="mix_spread" value="{$spreads.mix_spread|string_format:"%.2f"}" min="0" max="0.9" step="0.01" required></td>
 		</tr>
 		</table>
 		<div class="split">
 			<div>
-				<strong>{$LNG.lairs_milestones}</strong>
+				<strong>{$LNG.lairs_milestones}</strong> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_milestones_help|escape}">?</span>
 				<table id="lair-milestones" data-max="{$maxMilestones}">
-				<tr><th>{$LNG.lairs_day}</th><th>{$LNG.lairs_value}</th><th>{$LNG.lairs_force}</th><th>{$LNG.lairs_bonus}</th><th></th></tr>
+				<tr><th>{$LNG.lairs_day}</th><th>{$LNG.lairs_value} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_value_help|escape}">?</span></th><th>{$LNG.lairs_force} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_force_help|escape}">?</span></th><th>{$LNG.lairs_bonus} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_bonus_help|escape}">?</span></th><th></th></tr>
 				{foreach $milestones as $n => $point}
 				<tr class="milestone">
 					<td><input type="number" class="short" name="milestone[{$n}][day]" value="{$point.day}" min="1" max="65535" step="1"></td>
@@ -112,12 +142,16 @@
 			{foreach $doctrines as $slot => $doctrine}<td><input type="text" name="doctrine_name[{$slot}]" value="{$doctrine.name|escape}" maxlength="32"></td>{/foreach}
 		</tr>
 		<tr>
-			<td class="label">{$LNG.lairs_min_day}</td>
+			<td class="label">{$LNG.lairs_min_day} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_min_day_help|escape}">?</span></td>
 			{foreach $doctrines as $slot => $doctrine}<td><input type="number" name="doctrine_day[{$slot}]" value="{$doctrine.min_day}" min="1" max="65535" step="1"></td>{/foreach}
 		</tr>
 		<tr>
-			<td class="label">{$LNG.lairs_doctrine_force}</td>
+			<td class="label">{$LNG.lairs_doctrine_force} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_doctrine_force_help|escape}">?</span></td>
 			{foreach $doctrines as $slot => $doctrine}<td><input type="number" name="doctrine_force[{$slot}]" value="{$doctrine.force|string_format:"%.2f"}" min="0.01" max="100" step="0.01"></td>{/foreach}
+		</tr>
+		<tr>
+			<td class="label">{$LNG.lairs_weight} <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_weight_help|escape}">?</span></td>
+			{foreach $doctrines as $slot => $doctrine}<td><input type="number" name="doctrine_weight[{$slot}]" value="{$doctrine.weight}" min="1" max="1000" step="1"></td>{/foreach}
 		</tr>
 		<tr>
 			<td class="label">{$LNG.lairs_active_today}</td>
@@ -152,7 +186,7 @@
 		<input type="hidden" name="action" value="targets">
 		<table>
 		<tr>
-			<td class="label"><label for="lair-target">{$LNG.lairs_target}</label><small>{$LNG.lairs_count}: {$count}</small></td>
+			<td class="label"><label for="lair-target">{$LNG.lairs_target}</label> <span class="tooltip lair-tip" data-tooltip-content="{$LNG.lairs_target_help|escape}">?</span><small>{$LNG.lairs_count}: {$count}</small></td>
 			<td><input type="number" id="lair-target" name="target" value="{$target}" min="0" max="65535" step="1">
 				<input type="submit" value="{$LNG.lairs_save_targets}"{if !$enabled} disabled{/if}></td>
 		</tr>
@@ -172,17 +206,19 @@
 		</table>
 		</form>
 		<table>
-		<tr><th>{$LNG.lairs_coords}</th><th>{$LNG.lairs_leaning_resource}</th><th>{$LNG.lairs_doctrine_now}</th><th>{$LNG.lairs_fleets}</th><th></th></tr>
+		<tr><th>{$LNG.lairs_coords}</th><th>{$LNG.lairs_leaning_resource}</th><th>{$LNG.lairs_doctrine_now}</th><th>{$LNG.lairs_size_now}</th><th>{$LNG.lairs_depot_now}</th><th>{$LNG.lairs_fleets}</th><th></th></tr>
 		{foreach $lairs as $lair}
 		<tr>
 			<td>{$lair.coords}</td>
 			<td>{$lair.leaning}</td>
 			<td>{$lair.doctrine|escape}</td>
+			<td class="num">&times;{$lair.size|string_format:"%.2f"}</td>
+			<td class="num">&times;{$lair.stock|string_format:"%.2f"}</td>
 			<td>{if $lair.busy}{$LNG.lairs_busy_short}{else}-{/if}</td>
 			<td class="num"><form method="post" action="?page=lairs"><input type="hidden" name="sid" value="{$sid|escape}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{$lair.id}"><input type="submit" value="{$LNG.lairs_remove}"{if !$enabled || $lair.busy} disabled{/if}></form></td>
 		</tr>
 		{foreachelse}
-		<tr><td colspan="5" class="muted">{$LNG.lairs_none}</td></tr>
+		<tr><td colspan="7" class="muted">{$LNG.lairs_none}</td></tr>
 		{/foreach}
 		</table>
 	</div>

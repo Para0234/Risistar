@@ -123,7 +123,7 @@ class ShowFleetStep2Page extends AbstractGamePage
 		$fleetArray    				= $_SESSION['fleet'][$token]['fleet'];
 
 		$db = Database::get();
-		$sql = "SELECT id, name, id_owner, der_metal, der_crystal, lair_tier FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
+		$sql = "SELECT id, name, id_owner, ally_deposit, der_metal, der_crystal, lair_tier, abandoned_until FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
 		$targetPlanetData = $db->selectSingle($sql, array(
 			':universe' => Universe::current(),
 			':targetGalaxy' => $targetGalaxy,

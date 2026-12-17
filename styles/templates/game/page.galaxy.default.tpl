@@ -120,6 +120,7 @@
         {/if}
 		</td>
 		<td class="galaxy-player">
+			{if $currentPlanet.user}
 			<a href="#" class="galaxy-player-link" onclick="return Dialog.Playercard({$currentPlanet.user.id});">
 				<span class="{foreach $currentPlanet.user.class as $class}{if !$class@first} {/if}galaxy-username-{$class}{/foreach} galaxy-username">{$currentPlanet.user.username}</span>
 
@@ -127,6 +128,7 @@
 				<span class="galaxy-player-tags">({foreach $currentPlanet.user.class as $class}{if !$class@first}&nbsp;{/if}<span class="galaxy-short-{$class} galaxy-short">{$ShortStatus.$class}</span>{/foreach})</span>
 				{/if}
 			</a>
+			{/if}
 		</td>
 		<td class="galaxy-ally">
 			{if $currentPlanet.alliance}

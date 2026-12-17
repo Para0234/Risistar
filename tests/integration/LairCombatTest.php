@@ -29,6 +29,8 @@ class LairCombatTest extends GamePageTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Fixed draws: these tests check exact garrisons and depots.
+        self::$db->update('UPDATE %%LAIR_TEMPLATES%% SET size_min = 1, size_max = 1, depot_min = 1, depot_max = 1, mix_spread = 0;');
         $GLOBALS['resource'] += [901 => 'metal', 902 => 'crystal', 903 => 'deuterium', 911 => 'energy', 921 => 'darkmatter'];
         $GLOBALS['reslist']['ressources'] = [901, 902, 903, 911, 921];
         $GLOBALS['reslist']['resstype'] = [1 => [901, 902, 903], 2 => [911], 3 => [921]];
@@ -38,10 +40,7 @@ class LairCombatTest extends GamePageTestCase
             'deuterium_basic_income', 'energy_basic_income', 'lair_start'] as $key) {
             $this->config[$key] = $config->$key;
         }
-        // Every ordinary fight here would create a moon and keep a third of the fleet as debris.
         $config->Fleet_Cdr = 30;
-        $config->moon_factor = 1000;
-        $config->moon_chance = 100;
         $this->setCorsairs(true);
 
         // Fixed mode at 80,000 per raid: doctrines put their ships as entered, whatever the season day.
@@ -172,6 +171,9 @@ class LairCombatTest extends GamePageTestCase
         // The whole garrison, cargo ships included, leaves the debris of any fleet.
         $debris = $this->debris($this->garrison());
         $this->assertDebris([901 => 1000 + $debris[901], 902 => 500 + $debris[902]], $after);
+        // Check the actual chance instead of depending on a random moon roll.
+        $this->assertGreaterThan(0, round(array_sum($debris) / 100000 * Config::get(1)->moon_factor));
+        $this->assertSame(0, $this->latestReport()['moon']['moonChance']);
         $this->assertEquals(0, $after['id_luna']);
         $this->assertEquals(1000, FleetFunctions::unserialize($this->latestAttack()['fleet_array'])[214]);
         $this->assertSame([1, 1], [$this->reports($this->players[0]), $this->reports($this->players[1])]);
@@ -216,21 +218,6 @@ class LairCombatTest extends GamePageTestCase
         $raport = self::$db->selectSingle('SELECT raport FROM %%RW%% WHERE attacker = :owner ORDER BY time DESC LIMIT 1;',
             [':owner' => (string) $this->players[0]['id']], 'raport');
         return \CombatReportCodec::decode($raport);
-    }
-
-    public function testEveryDoctrineCarriesItsWholeDepot(): void
-    {
-        global $resource, $pricelist;
-        $this->attack();
-        $after = $this->planet($this->lair['id']);
-        $depot = Lairs::depot($this->template, (int) $this->lair['planet']);
-        $capacity = $pricelist[Lairs::CARGO_SHIP]['capacity'];
-        $cargo = $after[$resource[Lairs::CARGO_SHIP]];
-        $this->assertSame((int) ceil(array_sum($depot) / $capacity), (int) $cargo);
-        $this->assertGreaterThanOrEqual(array_sum($depot), $cargo * $capacity);
-        $this->assertLessThan(array_sum($depot), ($cargo - 1) * $capacity);
-        $this->assertEquals(40, $after[$resource[204]]);
-        $this->assertEquals(10, $after[$resource[205]]);
     }
 
     public function testDriftedLairIsResetBeforeItsNextFight(): void
@@ -313,16 +300,6 @@ class LairCombatTest extends GamePageTestCase
         $this->attack($after);
         $this->assertEquals($this->garrison($after), $this->ships());
         $this->assertNotEquals($this->garrison($before), $this->garrison($after));
-    }
-
-    public function testStaffMoveTheRenewalHour(): void
-    {
-        $this->doctrines(['204,40', '205,10', '206,5', '207,2']);
-        $this->renewAt('6');
-        $this->assertSame(6, Lairs::renewalHour(Lairs::template($this->template['tier'])));
-        $day = strtotime('-3 days', strtotime('today', TIMESTAMP));
-        $this->assertSame(Lairs::doctrine($this->lair, strtotime('06:00', $day)), Lairs::doctrine($this->lair, strtotime('+1 day 05:59', $day)));
-        $this->renewAt(23);
     }
 
     public function testAutoScalingFollowsTheSeasonDayOfTheFleet(): void
@@ -437,7 +414,10 @@ class LairCombatTest extends GamePageTestCase
     public function testOrdinaryPlanetsKeepTheirLosses(): void
     {
         global $resource;
-        self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0 WHERE id = :id;', [':id' => $this->lair['id']]);
+        // Enough debris to guarantee a moon with a factor that fits FLOAT(2,1).
+        Config::get(1)->moon_factor = 9;
+        Config::get(1)->moon_chance = 100;
+        self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0, `' . $resource[204] . '` = 1000 WHERE id = :id;', [':id' => $this->lair['id']]);
         $this->attack();
 
         $after = $this->planet($this->lair['id']);

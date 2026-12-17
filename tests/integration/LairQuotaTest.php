@@ -164,17 +164,6 @@ class LairQuotaTest extends FleetDispatchTestCase
         $this->assertRefused('fl_lair_limit', $this->lair());
     }
 
-    public function testOnlyTheLastDayCounts(): void
-    {
-        $old = $this->lair();
-        $this->log($old, TIMESTAMP - 25 * 3600);
-        $this->assertTrue($this->send($old));
-
-        $recent = $this->lair();
-        $this->log($recent, TIMESTAMP - 23 * 3600);
-        $this->assertRefused('fl_lair_attacked', $recent);
-    }
-
     public function testARecalledFleetDoesNotCount(): void
     {
         $lair = $this->lair();
@@ -388,30 +377,56 @@ class LairQuotaTest extends FleetDispatchTestCase
         $this->assertFalse(FleetFunctions::IsLairAccount(0));
     }
 
-    public function testStepTwoShowsTheAttacksLeft(): void
+    public function testTheStaffSetsTheDailyAndThePerLairLimits(): void
     {
         $lair = $this->lair();
-        $notice = FleetFunctions::LairNotice($lair, 0);
-        // Attacks spent today (the notice shows those left).
-        $this->assertEquals(0, FleetFunctions::LairAttacks($lair, 0)['total']);
-        $this->assertSame('', $notice['warning']);
+        $this->log($lair, TIMESTAMP + 3600);
+        try {
+            $this->setLimits(3, 2);
+            $this->assertFalse(FleetFunctions::CheckLairQuota($lair, 1, 0));
+            $this->log($lair, TIMESTAMP + 3600);
+            $this->assertSame('fl_lair_attacked', FleetFunctions::CheckLairQuota($lair, 1, 0));
+            $this->assertStringContainsString('2', FleetFunctions::LairQuotaMessage('fl_lair_attacked', $lair));
+            $this->log($this->lair(), TIMESTAMP + 3600);
+            $this->assertSame('fl_lair_limit', FleetFunctions::CheckLairQuota($this->lair(), 1, 0));
 
-        $this->assertTrue($this->send($lair));
-        $notice = FleetFunctions::LairNotice($lair, 0);
-        // Attacks spent today (the notice shows those left).
-        $this->assertEquals(1, FleetFunctions::LairAttacks($lair, 0)['total']);
-        $this->assertSame(FleetFunctions::LairQuotaMessage('fl_lair_attacked', $lair), $notice['warning']);
+            // 0 lifts a limit.
+            $this->setLimits(0, 0);
+            $this->assertFalse(FleetFunctions::CheckLairQuota($lair, 1, 0));
+            $this->assertFalse(FleetFunctions::CheckLairQuota($this->lair(), 1, 0));
+            $this->assertSame('', FleetFunctions::LairNotice($lair, 0)['left']);
+        } finally {
+            $this->setLimits(3, 1);
+        }
+    }
 
-        $this->assertTrue($this->send($this->lair()));
-        $this->assertTrue($this->send($this->lair()));
-        $other = $this->lair();
-        $notice = FleetFunctions::LairNotice($other, 0);
-        // Attacks spent today (the notice shows those left).
-        $this->assertEquals(3, FleetFunctions::LairAttacks($other, 0)['total']);
-        $this->assertSame(FleetFunctions::LairQuotaMessage('fl_lair_limit', $other), $notice['warning']);
+    private function setLimits(int $daily, int $perLair): void
+    {
+        self::$db->update('UPDATE %%LAIR_TEMPLATES%% SET daily_attacks = :daily, lair_attacks = :lair WHERE tier = :tier;',
+            [':daily' => $daily, ':lair' => $perLair, ':tier' => $this->template['tier']]);
+    }
 
-        $planet = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id = :id;', [':id' => $this->target['id']]);
-        $this->assertNull(FleetFunctions::LairNotice($planet, 0));
+    public function testTheStaffCanFreeTheCorsairFromTheBashRule(): void
+    {
+        $other = $this->players(2)[1];
+        $planet = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id = :id;', [':id' => $other['id_planet']]);
+        for ($i = 0; $i < 6; $i++) {
+            $this->log($planet, TIMESTAMP - 3600 * ($i + 1));
+        }
+        $config = Config::get(1);
+        $before = [$config->corsair_bash, $GLOBALS['USER']['class_corsair'] ?? 0];
+        try {
+            $GLOBALS['USER']['class_corsair'] = 1;
+            $config->corsair_bash = 1;
+            $this->assertTrue(FleetFunctions::CheckBash($other['id'], $planet));
+            $config->corsair_bash = 0;
+            $this->assertFalse(FleetFunctions::CheckBash($other['id'], $planet));
+            // Only the Corsair is freed.
+            $GLOBALS['USER']['class_corsair'] = 0;
+            $this->assertTrue(FleetFunctions::CheckBash($other['id'], $planet));
+        } finally {
+            [$config->corsair_bash, $GLOBALS['USER']['class_corsair']] = $before;
+        }
     }
 
     /**

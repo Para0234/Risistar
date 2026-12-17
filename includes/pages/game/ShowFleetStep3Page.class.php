@@ -101,16 +101,6 @@ class ShowFleetStep3Page extends AbstractGamePage
 			)));
 		}
 		
-		$ActualFleets		= FleetFunctions::GetCurrentFleets($USER['id']);
-		
-		if (FleetFunctions::GetMaxFleetSlots($USER) <= $ActualFleets)
-		{
-			$this->printMessage($LNG['fl_no_slots'], array(array(
-				'label'	=> $LNG['sys_back'],
-				'url'	=> 'game.php?page=fleetTable'
-			)));
-		}
-		
 		$ACSTime = 0;
 
         $db = Database::get();
@@ -146,7 +136,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 			}
 		}
 
-        $sql = "SELECT id, id_owner, der_metal, der_crystal, destruyed, ally_deposit, lair_tier, moon_arrival FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType;";
+        $sql = "SELECT id, id_owner, der_metal, der_crystal, destruyed, ally_deposit, lair_tier, abandoned_until, moon_arrival FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :targetGalaxy AND `system` = :targetSystem AND planet = :targetPlanet AND planet_type = :targetType".($targetType == 3 ? " FOR UPDATE" : "").";";
         $targetPlanetData = $db->selectSingle($sql, array(
             ':universe'     => Universe::current(),
             ':targetGalaxy' => $targetGalaxy,
@@ -154,6 +144,14 @@ class ShowFleetStep3Page extends AbstractGamePage
             ':targetPlanet' => $targetPlanet,
             ':targetType' => ($targetType == 2 ? 1 : $targetType),
         ));
+
+		if (!empty($targetPlanetData['lair_tier']) && Lairs::leaving((int) $targetPlanetData['id'], TIMESTAMP, (int) $targetMission))
+		{
+			$this->printMessage($LNG['fl_lair_leaving'], array(array(
+				'label'	=> $LNG['sys_back'],
+				'url'	=> 'game.php?page=fleetTable'
+			)));
+		}
 
 		if ($targetMission == 7)
 		{
@@ -178,15 +176,8 @@ class ShowFleetStep3Page extends AbstractGamePage
 		}
 		else
 		{
-			if (!empty($targetPlanetData["destruyed"]) || CorsairMoons::away($targetPlanetData)) {
-				$this->printMessage($LNG['fl_no_target'], array(array(
-					'label'	=> $LNG['sys_back'],
-					'url'	=> 'game.php?page=fleetTable'
-				)));
-			}
-				
-			if (empty($targetPlanetData)) {
-				$this->printMessage($LNG['fl_no_target'], array(array(
+			if (empty($targetPlanetData) || !empty($targetPlanetData['destruyed']) || CorsairMoons::away($targetPlanetData)) {
+				$this->printMessage($LNG[$targetType == 3 ? 'fl_error_no_moon' : 'fl_no_target'], array(array(
 					'label'	=> $LNG['sys_back'],
 					'url'	=> 'game.php?page=fleetTable'
 				)));
@@ -203,6 +194,17 @@ class ShowFleetStep3Page extends AbstractGamePage
 			}
 		}
 		
+		FleetFunctions::lockDispatch($USER['id']);
+		$ActualFleets		= FleetFunctions::GetCurrentFleets($USER['id']);
+
+		if (FleetFunctions::GetMaxFleetSlots($USER) <= $ActualFleets)
+		{
+			$this->printMessage($LNG['fl_no_slots'], array(array(
+				'label'	=> $LNG['sys_back'],
+				'url'	=> 'game.php?page=fleetTable'
+			)));
+		}
+
 		if ($targetMission == 15)
 		{		
 			$activeExpedition	= FleetFunctions::GetCurrentFleets($USER['id'], 15, true);
@@ -350,38 +352,13 @@ class ShowFleetStep3Page extends AbstractGamePage
 			}
 		}
 
-		if ($targetMission == 5)
-		{	
-			$sql = "SELECT COUNT(*) as state FROM %%USERS%%
-			WHERE id = :userID AND authlevel = '3';";
-			$admmis = $db->selectSingle($sql, array(
-				':userID'   => $USER['id']
-			), 'state');
-			if($admmis == 0)
-			{
-				$sql = "SELECT COUNT(*) as state FROM %%PLANETS%%
-				WHERE id = :planetID AND ally_deposit != '0';";
-				$depally = $db->selectSingle($sql, array(
-					':planetID'   => $targetPlanetData['id']
-				), 'state');
-				if($depally != 0)
-				{
-					if(!FleetFunctions::isHoldPartner($USER['ally_id'], $targetPlayerData['ally_id'],
-						FleetFunctions::isAcceptedFriend($USER['id'], $targetPlayerData['id']))) {
-						$this->printMessage($LNG['fl_no_same_alliance'], array(array(
-							'label'	=> $LNG['sys_back'],
-							'url'	=> 'game.php?page=fleetTable'
-						)));
-					}
-				}
-				else
-				{
-					$this->printMessage($LNG['fl_not_ally_deposit'], array(array(
-						'label'	=> $LNG['sys_back'],
-						'url'	=> 'game.php?page=fleetTable'
-					)));
-				}
-			}
+		if ($targetMission == 5 && $USER['authlevel'] != AUTH_ADM
+			&& !FleetFunctions::isHoldPartner($USER['ally_id'], $targetPlayerData['ally_id'],
+				FleetFunctions::isAcceptedFriend($USER['id'], $targetPlayerData['id']))) {
+			$this->printMessage($LNG['fl_no_same_alliance'], array(array(
+				'label'	=> $LNG['sys_back'],
+				'url'	=> 'game.php?page=fleetTable'
+			)));
 		}
 
 		$quote			= FleetFunctions::flightQuote($fleetArray, $USER, array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']),

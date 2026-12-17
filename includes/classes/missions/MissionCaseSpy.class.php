@@ -131,6 +131,7 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 		if (!empty($lairTemplate))
 		{
 			$targetUser['factor']	= Lairs::combatFactor($targetUser['factor'], (float) $lairTemplate['bonus']);
+			$targetUser['spy_tech']	= $lairTemplate['spy'];
 		}
 
 		$planetUpdater 						= new ResourceUpdate();

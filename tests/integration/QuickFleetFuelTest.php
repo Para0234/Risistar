@@ -46,6 +46,15 @@ class QuickFleetFuelTest extends GamePageTestCase
         $this->assertFuelPaid(6, [210 => 5]);
     }
 
+    public function testQuickRecycleWithoutRecyclersRejectsDispatch(): void
+    {
+        $GLOBALS['PLANET']['recycler'] = 0;
+        $GLOBALS['_REQUEST']['mission'] = 8;
+        $this->send();
+        $this->assertEquals(611, $this->response['code']);
+        $this->assertEquals(100000, $GLOBALS['PLANET']['deuterium']);
+    }
+
     public function testQuickRecyclePaysFuel(): void
     {
         $this->assertFuelPaid(8, [209 => 1]);
@@ -96,7 +105,7 @@ class QuickFleetFuelTest extends GamePageTestCase
     public function testQuickSpyRejectsMoonThatLeftAfterSnapshot(): void
     {
         $id = $this->target['id'];
-        self::$db->update('UPDATE %%PLANETS%% SET planet_type = 3 WHERE id = :id', [':id' => $id]);
+        self::$db->update('UPDATE %%PLANETS%% SET planet_type = "3" WHERE id = :id', [':id' => $id]);
         self::$db->commit();
         try {
             $this->withStaleSnapshot('UPDATE '.PLANETS.' SET moon_arrival = :arrival WHERE id = :id',
@@ -106,7 +115,7 @@ class QuickFleetFuelTest extends GamePageTestCase
                     $this->assertEquals(601, $this->response['code']);
                 });
         } finally {
-            self::$db->update('UPDATE %%PLANETS%% SET planet_type = 1, moon_arrival = 0 WHERE id = :id', [':id' => $id]);
+            self::$db->update('UPDATE %%PLANETS%% SET planet_type = "1", moon_arrival = 0 WHERE id = :id', [':id' => $id]);
         }
     }
 }

@@ -522,7 +522,7 @@ class FleetFunctions
 	{
 		$db				= Database::get();
 
-		$sql			= 'SELECT start_time, fleet_start_time, fleet_mission, fleet_group, fleet_owner, fleet_mess FROM %%FLEETS%% WHERE fleet_id = :fleetId;';
+		$sql			= 'SELECT start_time, fleet_start_time, fleet_mission, fleet_group, fleet_owner, fleet_mess FROM %%FLEETS%% WHERE fleet_id = :fleetId FOR UPDATE;';
 		$fleetResult	= $db->selectSingle($sql, array(
 			':fleetId'	=> $FleetID,
 		));
@@ -677,7 +677,7 @@ class FleetFunctions
 				if (!$YourPlanet) {
 					if(isModuleAvailable(MODULE_MISSION_ATTACK))
 						$availableMissions[]	= 1;
-					if(isModuleAvailable(MODULE_MISSION_HOLD))
+					if (isModuleAvailable(MODULE_MISSION_HOLD) && (!empty($GetInfoPlanet['ally_deposit']) || $USER['authlevel'] == AUTH_ADM))
 						$availableMissions[]	= 5;}
 						
 				if(isModuleAvailable(MODULE_MISSION_STATION)) {
@@ -703,8 +703,9 @@ class FleetFunctions
 			}
 		}
 		
-		if (!empty($GetInfoPlanet['lair_tier']) && $MissionInfo['planettype'] != 2) {
-			$availableMissions	= array_values(array_intersect($availableMissions, Lairs::missions($USER['universe'])));
+		$only	= Lairs::targetMissions($GetInfoPlanet, $USER['universe']);
+		if ($only !== null && $MissionInfo['planettype'] != 2) {
+			$availableMissions	= array_values(array_intersect($availableMissions, $only));
 		}
 
 		return $availableMissions;
@@ -727,6 +728,11 @@ class FleetFunctions
 
 		// All lairs share one account: the lair quotas govern raids on them, never the bash rule.
 		if(!empty($targetPlanet['lair_tier']) || self::IsLairAccount($Target))
+		{
+			return false;
+		}
+		// The staff may free the Corsair from the bash rule (corsair_bash, Corsair admin page).
+		if(Corsairs::hasClass($USER) && !Config::get($USER['universe'])->corsair_bash)
 		{
 			return false;
 		}
@@ -796,8 +802,8 @@ class FleetFunctions
 		), 'n') > 0;
 	}
 
-	// Refusal key for an attack on a lair, or false. A lair takes one attack per player in 24 hours, and
-	// a player attacks at most Lairs::DAILY_ATTACKS lairs in 24 hours.
+	// Refusal key for an attack on a lair, or false. In 24 rolling hours a player attacks at most daily_attacks
+	// lairs and each lair lair_attacks times (lair template, 0 = no limit).
 	public static function CheckLairQuota($targetPlanet, $fleetMission, $fleetGroup)
 	{
 		global $USER;
@@ -822,7 +828,7 @@ class FleetFunctions
 		// value. Fleets sent in one group to another lair count as one more attack.
 		$sql	= 'SELECT COUNT(DISTINCT fleet.fleet_group > 0, IF(fleet.fleet_group > 0, fleet.fleet_group, fleet.fleet_id),
 			IF(fleet.fleet_group > 0, fleet.fleet_end_id, 0)) as total,
-		COALESCE(SUM(fleet.fleet_end_id = :targetId), 0) as here,
+		COUNT(DISTINCT IF(fleet.fleet_end_id = :targetId, IF(fleet.fleet_group > 0, -CAST(fleet.fleet_group AS SIGNED), fleet.fleet_id), NULL)) as here,
 		COALESCE(SUM(fleet.fleet_end_id = :groupTargetId AND fleet.fleet_group = :fleetGroup), 0) as inGroup
 		FROM %%LOG_FLEETS%% fleet
 		INNER JOIN %%PLANETS%% planet ON planet.id = fleet.fleet_end_id
@@ -852,12 +858,13 @@ class FleetFunctions
 			return false;
 		}
 
-		if($quota['here'] > 0)
+		$limits	= self::LairLimits($targetPlanet);
+		if($limits['lair'] > 0 && $quota['here'] >= $limits['lair'])
 		{
 			return 'fl_lair_attacked';
 		}
 
-		if($quota['total'] >= Lairs::DAILY_ATTACKS)
+		if($limits['daily'] > 0 && $quota['total'] >= $limits['daily'])
 		{
 			return 'fl_lair_limit';
 		}
@@ -865,17 +872,20 @@ class FleetFunctions
 		return false;
 	}
 
+	// Attack limits of a lair's template: 'daily' on all lairs, 'lair' on this one, 0 = no limit.
+	private static function LairLimits($targetPlanet)
+	{
+		$template	= Lairs::template($targetPlanet['lair_tier']);
+		return array('daily' => (int) ($template['daily_attacks'] ?? 0), 'lair' => (int) ($template['lair_attacks'] ?? 0));
+	}
+
 	// Text of a refusal key of CheckLairQuota.
 	public static function LairQuotaMessage($key, $targetPlanet)
 	{
 		global $LNG;
 
-		if($key === 'fl_lair_limit')
-		{
-			return sprintf($LNG[$key], Lairs::DAILY_ATTACKS);
-		}
-
-		return $LNG[$key];
+		$limits	= self::LairLimits($targetPlanet);
+		return sprintf($LNG[$key], $key === 'fl_lair_limit' ? $limits['daily'] : $limits['lair']);
 	}
 
 	// What fleet step 2 shows for a lair: attacks left, and why an attack would be refused, if it would.
@@ -891,9 +901,21 @@ class FleetFunctions
 		$quota		= self::LairAttacks($targetPlanet, $fleetGroup);
 		$refusal	= self::LairRefusal($targetPlanet, empty($fleetGroup) ? 1 : 2, $fleetGroup, $quota);
 
+		$limits		= self::LairLimits($targetPlanet);
+		$parts		= array();
+		if($limits['daily'] > 0)
+		{
+			$parts[]	= sprintf($LNG['fl_lair_left_daily'], max(0, $limits['daily'] - $quota['total']), $limits['daily']);
+		}
+		if($limits['lair'] > 0)
+		{
+			$parts[]	= sprintf($LNG['fl_lair_left_each'], $limits['lair']);
+		}
+
 		return array(
-			'left'		=> sprintf($LNG['fl_lair_left'], max(0, Lairs::DAILY_ATTACKS - $quota['total']), Lairs::DAILY_ATTACKS),
-			'warning'	=> $refusal === false ? '' : self::LairQuotaMessage($refusal, $targetPlanet),
+			'left'		=> $parts ? sprintf($LNG['fl_lair_left'], implode(', ', $parts)) : '',
+			'warning'	=> Lairs::leaving((int) $targetPlanet['id'], TIMESTAMP) ? $LNG['fl_lair_leaving']
+				: ($refusal === false ? '' : self::LairQuotaMessage($refusal, $targetPlanet)),
 		);
 	}
 	
@@ -983,7 +1005,7 @@ class FleetFunctions
 		));
 
 		if (class_exists('PlayerTelemetry', false)) {
-			PlayerTelemetry::action('fleet.send');
+			PlayerTelemetry::action('fleet.send', $fleetStartPlanetID, (int) $fleetTargetOwner, $fleetId, $fleetMission);
 		}
 	}
 }

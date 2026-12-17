@@ -93,11 +93,12 @@ function ShowLairsPage()
 function lairsLogState($universe): array
 {
 	$db = Database::get();
-	$state = $db->selectSingle('SELECT name, scaling, value, curve, leaning, renewal_hour FROM %%LAIR_TEMPLATES%%
+	$state = $db->selectSingle('SELECT name, scaling, value, curve, leaning, renewal_hour, daily_attacks, lair_attacks, size_min, size_max, depot_min,
+		depot_max, mix_spread, move_every, move_radius FROM %%LAIR_TEMPLATES%%
 		WHERE universe = :universe;', [':universe' => $universe]) ?: array();
-	foreach ($db->select('SELECT d.slot, d.name, d.min_day, d.force_factor, d.garrison FROM %%LAIR_DOCTRINES%% d
+	foreach ($db->select('SELECT d.slot, d.name, d.min_day, d.force_factor, d.weight, d.garrison FROM %%LAIR_DOCTRINES%% d
 		INNER JOIN %%LAIR_TEMPLATES%% t ON t.tier = d.tier WHERE t.universe = :universe;', [':universe' => $universe]) as $doctrine) {
-		$state['doctrine_'.$doctrine['slot']] = implode(' / ', [$doctrine['name'], $doctrine['min_day'], $doctrine['force_factor'], $doctrine['garrison']]);
+		$state['doctrine_'.$doctrine['slot']] = implode(' / ', [$doctrine['name'], $doctrine['min_day'], $doctrine['force_factor'], $doctrine['weight'], $doctrine['garrison']]);
 	}
 	$state['lairs'] = implode(' ', array_map(fn ($lair) => $lair['galaxy'].':'.$lair['system'].':'.$lair['planet'],
 		$db->select('SELECT galaxy, `system`, planet FROM %%PLANETS%% WHERE universe = :universe AND lair_tier != 0
@@ -172,6 +173,7 @@ function lairsView($universe)
 			'name'		=> $doctrine['name'],
 			'min_day'	=> (int) $doctrine['min_day'],
 			'force'		=> Lairs::doctrineForce($doctrine),
+			'weight'	=> (int) $doctrine['weight'],
 			'garrison'	=> Lairs::garrison($doctrine),
 			'today'		=> $ships,
 			'cost'		=> Lairs::shipCost($ships),
@@ -180,18 +182,20 @@ function lairsView($universe)
 		);
 	}
 	while (count($doctrines) < Lairs::MAX_DOCTRINES) {
-		$doctrines[] = array('name' => '', 'min_day' => 1, 'force' => 1, 'garrison' => array(), 'today' => array(), 'cost' => 0,
+		$doctrines[] = array('name' => '', 'min_day' => 1, 'force' => 1, 'weight' => 10, 'garrison' => array(), 'today' => array(), 'cost' => 0,
 			'maxRaid' => 0, 'active' => false);
 	}
 
 	$lairs = array();
 	foreach (Lairs::lairs($universe) as $lair) {
-		$doctrine = Lairs::doctrine($lair, TIMESTAMP);
+		$state = Lairs::state($lair, TIMESTAMP);
 		$lairs[] = array(
 			'id'		=> $lair['id'],
 			'coords'	=> sprintf('%d:%d:%d', $lair['galaxy'], $lair['system'], $lair['planet']),
 			'leaning'	=> $LNG['tech'][Lairs::leaning((int) $lair['planet'])],
-			'doctrine'	=> $doctrine ? $doctrine['name'] : '-',
+			'doctrine'	=> $state && $state['doctrine'] ? $state['doctrine']['name'] : '-',
+			'size'		=> $state ? $state['size'] : 1.0,
+			'stock'		=> $state ? $state['stock'] : 1.0,
 			'busy'		=> (bool) $lair['busy'],
 		);
 	}
@@ -211,32 +215,75 @@ function lairsView($universe)
 		'lairs'			=> $lairs,
 		'count'			=> count($lairs),
 		'target'		=> (int) $template['target'],
+		'dailyAttacks'	=> (int) $template['daily_attacks'],
+		'spreads'		=> array_map('floatval', array_intersect_key($template, array_flip(['size_min', 'size_max', 'depot_min', 'depot_max', 'mix_spread']))),
+		'lairAttacks'	=> (int) $template['lair_attacks'],
+		'moveEvery'		=> (int) $template['move_every'],
+		'moveRadius'	=> (int) $template['move_radius'],
 	) + $view;
 }
 
 // Returns the message to show and whether it is an error.
 function lairsHandlePost($universe)
 {
+	if (!in_array(HTTP::_GP('action', ''), ['season', 'scaling'], true)) {
+		return lairsApplyPost($universe);
+	}
+
+	$db = Database::get();
+	$db->beginTransaction();
+	try {
+		$result = lairsApplyPost($universe);
+		if ($result[1]) {
+			$db->rollBack();
+		} else {
+			$db->commit();
+		}
+		return $result;
+	} catch (Throwable $e) {
+		$db->rollBack();
+		throw $e;
+	}
+}
+
+function lairsApplyPost($universe)
+{
 	global $LNG;
 	try {
 		switch (HTTP::_GP('action', '')) {
 			case 'season':
 				$hour = HTTP::_GP('renewal_hour', '');
+				// Left out of the form, the limits and the spreads stay as they are.
+				if (isset($_REQUEST['daily_attacks']) || isset($_REQUEST['lair_attacks'])) {
+					Lairs::saveLimits($universe, HTTP::_GP('daily_attacks', ''), HTTP::_GP('lair_attacks', ''));
+				}
+				if (isset($_REQUEST['move_every']) || isset($_REQUEST['move_radius'])) {
+					Lairs::saveMoves($universe, HTTP::_GP('move_every', ''), HTTP::_GP('move_radius', ''));
+				}
 				Lairs::saveSeason($universe, HTTP::_GP('name', '', true), HTTP::_GP('start', ''), $hour === '' ? null : $hour);
 				return array($LNG['lairs_season_saved'], false);
 			case 'scaling':
-				Lairs::saveScaling($universe, HTTP::_GP('scaling', 0), HTTP::_GP('value', 0.0), HTTP::_GP('milestone', array()),
-					HTTP::_GP('leaning', 0.0));
+				$value = HTTP::_GP('value', '');
+				$leaning = HTTP::_GP('leaning', '');
+				if (!is_numeric($value) || !is_numeric($leaning)) {
+					throw new DomainException('lairs_bad_scaling');
+				}
+				Lairs::saveScaling($universe, HTTP::_GP('scaling', 0), $value, HTTP::_GP('milestone', array()), $leaning);
+				if (isset($_REQUEST['size_min'])) {
+					Lairs::saveSpreads($universe, HTTP::_GP('size_min', ''), HTTP::_GP('size_max', ''), HTTP::_GP('depot_min', ''),
+						HTTP::_GP('depot_max', ''), HTTP::_GP('mix_spread', ''));
+				}
 				return array($LNG['lairs_scaling_saved'], false);
 			case 'doctrines':
 				$names		= HTTP::_GP('doctrine_name', array(), true);
 				$days		= HTTP::_GP('doctrine_day', array());
 				$forces		= HTTP::_GP('doctrine_force', array());
+				$weights	= HTTP::_GP('doctrine_weight', array());
 				$garrisons	= HTTP::_GP('doctrine', array());
 				$doctrines	= array();
 				for ($slot = 0; $slot < Lairs::MAX_DOCTRINES; $slot++) {
 					$doctrines[] = array('name' => $names[$slot] ?? '', 'min_day' => $days[$slot] ?? 1,
-						'force' => $forces[$slot] ?? '', 'garrison' => $garrisons[$slot] ?? array());
+						'force' => $forces[$slot] ?? '', 'weight' => $weights[$slot] ?? '', 'garrison' => $garrisons[$slot] ?? array());
 				}
 				Lairs::saveDoctrines($universe, $doctrines);
 				return array($LNG['lairs_doctrines_saved'], false);

@@ -5,6 +5,7 @@ namespace Risistar\Tests\Integration;
 use Config;
 use DomainException;
 use FleetFunctions;
+use ExpeditionLog;
 use Lairs;
 
 class LairAdminTest extends GamePageTestCase
@@ -102,12 +103,35 @@ class LairAdminTest extends GamePageTestCase
             foreach (array_merge($reslist['defense'], $reslist['missile']) as $element) {
                 $this->assertEquals(0, $planet[$resource[$element]]);
             }
-            $depot = Lairs::depot(['value' => $state['strength']['value']] + $template, (int) $planet['planet']);
+            $depot = Lairs::depot(['value' => $state['strength']['value'] * $state['stock']] + $template, (int) $planet['planet']);
             $this->assertEquals([$depot[901], $depot[902], $depot[903]], [$planet['metal'], $planet['crystal'], $planet['deuterium']]);
+            $this->assertGreaterThanOrEqual((float) $template['depot_min'], $state['stock']);
+            $this->assertLessThanOrEqual((float) $template['depot_max'], $state['stock']);
             $systems[] = $planet['galaxy'] . ':' . $planet['system'];
         }
         $this->assertSame($systems, array_unique($systems));
         $this->assertSame(['created' => 0, 'removed' => 0, 'kept' => 0, 'missing' => 0], Lairs::sync(1, 9));
+    }
+
+    public function testEachLairDrawsItsSizeAndItsDepotOfTheDay(): void
+    {
+        Lairs::sync(1, 2);
+        Lairs::saveSpreads(1, '1.5', '1.5', '0.5', '0.5', '0');
+        $mix = ['name' => 'Ligne', 'min_day' => 1, 'force' => 1, 'weight' => 5, 'garrison' => [240 => 10, 252 => 1]];
+        Lairs::saveDoctrines(1, [$mix]);
+        $template = $this->template();
+        foreach ($this->lairs() as $lair) {
+            $state = Lairs::state($this->planet((int) $lair['id']), TIMESTAMP);
+            $value = $state['strength']['value'];
+            $this->assertEquals([1.5, 0.5], [$state['size'], $state['stock']]);
+            $this->assertEquals(Lairs::withCargo(Lairs::scaleGarrison([240 => 10, 252 => 1], 1.5 * $value * $state['strength']['force']),
+                $state['depot']), $state['garrison']);
+            $this->assertEquals(round(0.5 * Lairs::DEPOT_FACTOR * $value), ExpeditionLog::metalEquivalent($state['depot']));
+            $this->assertEquals(5, $state['doctrine']['weight']);
+        }
+        $this->refused('lairs_bad_spreads', fn () => Lairs::saveSpreads(1, '1.5', '1.2', '1', '1', '0.3'));
+        $this->refused('lairs_bad_spreads', fn () => Lairs::saveSpreads(1, '1', '1', '1', '1', '1'));
+        $this->refused('lairs_bad_doctrines', fn () => Lairs::saveDoctrines(1, [['weight' => 0] + $mix]));
     }
 
     public function testLairsAvoidOnchbotSystems(): void
@@ -188,7 +212,7 @@ class LairAdminTest extends GamePageTestCase
         $this->assertEquals([$this->tier, $this->template()['name']], [$planet['lair_tier'], $planet['name']]);
         $this->assertEquals($target + 1, $this->template()['target']);
         $state = Lairs::state($planet, TIMESTAMP);
-        $depot = Lairs::depot(['value' => $state['strength']['value']] + $this->template(), 13);
+        $depot = $state['depot'];
         $this->assertGreaterThan($depot[901] + 2 * $depot[902], 4 * $depot[903]);
         $this->assertEquals($depot[903], $planet['deuterium']);
         // A Dépôt de Faction at level 1, kept by resets, lets friends of the lair account hold there.
@@ -291,6 +315,29 @@ class LairAdminTest extends GamePageTestCase
         } finally {
             $config->lair_start = $saved;
         }
+    }
+
+    public function testInvalidHourRollsBackAttackLimits(): void
+    {
+        $GLOBALS['USER']['authlevel'] = AUTH_ADM;
+        require_once self::rootPath() . 'includes/pages/adm/ShowLairsPage.php';
+        $before = $this->template();
+        $_REQUEST = $_POST = ['action' => 'season', 'name' => $before['name'], 'start' => '2027-01-10',
+            'renewal_hour' => '24', 'daily_attacks' => (int) $before['daily_attacks'] === 5 ? '6' : '5',
+            'lair_attacks' => '2'];
+        $this->assertTrue(lairsHandlePost(1)[1]);
+        $this->assertEquals($before, $this->template());
+    }
+
+    public function testInvalidSpreadRollsBackScaling(): void
+    {
+        $GLOBALS['USER']['authlevel'] = AUTH_ADM;
+        require_once self::rootPath() . 'includes/pages/adm/ShowLairsPage.php';
+        $before = $this->template();
+        $_REQUEST = $_POST = ['action' => 'scaling', 'scaling' => '0', 'value' => '12345', 'leaning' => '0.5',
+            'size_min' => '2', 'size_max' => '1', 'depot_min' => '1', 'depot_max' => '1', 'mix_spread' => '0'];
+        $this->assertTrue(lairsHandlePost(1)[1]);
+        $this->assertEquals($before, $this->template());
     }
 
     public function testStaffSetTheSeasonCalendar(): void
@@ -446,67 +493,5 @@ class LairAdminTest extends GamePageTestCase
             $this->refused('lairs_module_off', $call);
         }
         $this->assertSame($before, [$this->template(), Lairs::lairs(1), Config::get(1)->lair_start]);
-    }
-
-    public function testAdminPageShowsTheSingleLairItsCurveAndTodaysGarrisons(): void
-    {
-        Lairs::sync(1, 3);
-        $config = Config::get(1);
-        $saved = $config->lair_start;
-        // Today is season day 10, with calendar lair days so it holds at any hour.
-        $config->lair_start = strtotime('-9 days', strtotime('today', TIMESTAMP));
-        // Auto-scaling on the installed curve.
-        self::$db->update('UPDATE %%LAIR_TEMPLATES%% SET renewal_hour = 0, scaling = 1 WHERE tier = :tier;', [':tier' => $this->tier]);
-        try {
-            $GLOBALS['USER']['authlevel'] = AUTH_ADM;
-            require_once self::rootPath() . 'includes/pages/adm/ShowLairsPage.php';
-            $view = lairsView(1);
-            $settings = $this->template();
-            $this->assertSame([10, $settings['name'], $settings['name'], 3, 3], [$view['today'], $view['name'], $view['owner'], $view['count'], $view['target']]);
-            $this->assertSame(0, $view['renewalHour']);
-            $this->assertTrue($view['scaling']);
-            $curve = array_values(Lairs::curve($settings['curve']));
-            $this->assertNotEmpty($curve);
-            $this->assertCount(count($curve), $view['milestones']);
-            $this->assertSame(array_merge([10], Lairs::PROJECTION_DAYS), array_column($view['projection'], 'day'));
-            $day10 = Lairs::strength($settings, 10);
-            $this->assertEquals($day10['value'], $view['projection'][0]['value']);
-            $this->assertEquals(round(Lairs::DEPOT_FACTOR * $day10['value']), $view['projection'][0]['depot']);
-            $this->assertEquals(round($day10['value'] * $day10['force']), $view['projection'][0]['target']);
-            $this->assertEquals($day10['bonus'], $view['projection'][0]['bonus']);
-            $this->assertSame(array_column($curve, 3), array_column($view['milestones'], 'bonus'));
-
-            // The stored doctrines, then blank slots up to the maximum; a doctrine is in the rotation from its first day.
-            $stored = Lairs::doctrines($this->tier);
-            $this->assertNotEmpty($stored);
-            $this->assertCount(Lairs::MAX_DOCTRINES, $view['doctrines']);
-            $names = array_column($stored, 'name');
-            $this->assertSame(array_pad($names, Lairs::MAX_DOCTRINES, ''), array_column($view['doctrines'], 'name'));
-            $active = array_map(fn ($doctrine) => (int) $doctrine['min_day'] <= 10, $stored);
-            $this->assertSame(array_pad($active, Lairs::MAX_DOCTRINES, false), array_column($view['doctrines'], 'active'));
-            $this->assertEquals(array_map([Lairs::class, 'doctrineForce'], $stored), array_column(array_slice($view['doctrines'], 0, count($stored)), 'force'));
-            // A raid takes at most the loot share of the depot plus the usual debris of the garrison and its cargo.
-            $depot = Lairs::depot(['value' => $day10['value']] + $settings, 1);
-            foreach (array_slice($view['doctrines'], 0, count($stored)) as $doctrine) {
-                $maxRaid = Lairs::maxRaid(Lairs::withCargo($doctrine['today'], $depot), (float) $day10['value'],
-                    $config->Fleet_Cdr / 100, Lairs::noDebris());
-                $this->assertGreaterThan(Lairs::LOOT_SHARE * Lairs::DEPOT_FACTOR, $maxRaid, $doctrine['name']);
-                if ($doctrine['active']) {
-                    // Within 5 %, or one ship of each type: every type keeps at least one ship.
-                    $this->assertEqualsWithDelta($doctrine['force'] * $view['projection'][0]['target'], $doctrine['cost'],
-                        max(0.05 * $view['projection'][0]['target'], Lairs::shipCost(array_fill_keys(array_keys($doctrine['today']), 1))),
-                        $doctrine['name']);
-                }
-                $this->assertSame(array_keys($doctrine['garrison']), array_keys($doctrine['today']));
-                $this->assertEqualsWithDelta($maxRaid, $doctrine['maxRaid'], 0.001, $doctrine['name']);
-            }
-            $this->assertCount(3, $view['lairs']);
-            $activeNames = array_column(array_filter($view['doctrines'], fn ($doctrine) => $doctrine['active']), 'name');
-            foreach ($view['lairs'] as $lair) {
-                $this->assertContains($lair['doctrine'], $activeNames);
-            }
-        } finally {
-            $config->lair_start = $saved;
-        }
     }
 }

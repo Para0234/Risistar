@@ -5,15 +5,15 @@ require_once __DIR__.'/ExpeditionLog.class.php';
 class Lairs
 {
 	public const POSITIONS = 15;
-	// Lair attacks per player over a rolling 24 hours, all lairs together. Each lair takes one of them per player.
-	public const DAILY_ATTACKS = 3;
 	// The depot holds this share of the raid value.
 	public const DEPOT_FACTOR = 1.2;
 	// Highest garrison combat bonus of a milestone, in %.
 	public const MAX_BONUS = 1000;
 	// Hour of the server day at which every lair draws its doctrine for the next day, unless staff set another.
 	public const RENEWAL_HOUR = 23;
-	public const MAX_DOCTRINES = 8;
+	public const MAX_DOCTRINES = 18;
+	// Highest draw weight of a doctrine.
+	public const MAX_WEIGHT = 1000;
 	// Force factor of a doctrine: its combat ships are worth value x curve force x this factor.
 	public const MAX_DOCTRINE_FORCE = 100;
 	// Ship that carries the whole depot, on top of every doctrine.
@@ -39,6 +39,18 @@ class Lairs
 
 	private const DEPOT_FIELDS = [901 => 'metal', 902 => 'crystal', 903 => 'deuterium'];
 
+	// A moving lair leaves from MOVE_FROM to MOVE_TO seconds after the renewal, at a time of its own. It takes no new
+	// fleet from MOVE_BLOCK seconds before; the fleets that would land in the last MOVE_LATE seconds turn back.
+	public const MOVE_FROM = 7200;
+	public const MOVE_TO = 21600;
+	public const MOVE_BLOCK = 7200;
+	public const MOVE_LATE = 3600;
+	// A player offline this long counts as inactive when a lair picks a system.
+	public const INACTIVE_AFTER = 7 * 86400;
+	// Steps of a move, in lair_step.
+	private const STEP_TURNED_BACK = 1;
+	private const STEP_LEFT = 2;
+
 	// The galaxy sphere of a lair planet, from the family of its image; its ground view stays the classic one.
 	public static function sphere(string $image, int $planetId): string
 	{
@@ -50,6 +62,26 @@ class Lairs
 	public static function missions($universe = 0): array
 	{
 		return Corsairs::enabled($universe) ? [1, 2, 6] : [];
+	}
+
+	// Missions $planet takes when it is a lair or an abandoned planet (none: only its debris is open), null for any
+	// other planet or an empty position (no planet row).
+	public static function targetMissions($planet, $universe = 0): ?array
+	{
+		if (!is_array($planet)) {
+			return null;
+		}
+		if (!empty($planet['abandoned_until'])) {
+			return [];
+		}
+		return empty($planet['lair_tier']) ? null : self::missions($universe);
+	}
+
+	// True when $planet takes $mission, as far as lairs and abandoned planets go.
+	public static function takes($planet, int $mission, $universe = 0): bool
+	{
+		$missions = self::targetMissions($planet, $universe);
+		return $missions === null || in_array($mission, $missions);
 	}
 
 	// Positions 1-5 lean to crystal, 6-10 to metal and 11-15 to deuterium.
@@ -110,11 +142,13 @@ class Lairs
 	public static function copyTemplates($from, $to): void
 	{
 		$db = Database::get();
-		$db->insert('INSERT INTO %%LAIR_TEMPLATES%% (universe, name, scaling, value, curve, leaning, renewal_hour)
-			SELECT :to, name, scaling, value, curve, leaning, renewal_hour FROM %%LAIR_TEMPLATES%%
+		$db->insert('INSERT INTO %%LAIR_TEMPLATES%% (universe, name, scaling, value, curve, leaning, renewal_hour, daily_attacks,
+			lair_attacks, size_min, size_max, depot_min, depot_max, mix_spread, move_every, move_radius)
+			SELECT :to, name, scaling, value, curve, leaning, renewal_hour, daily_attacks, lair_attacks, size_min, size_max, depot_min,
+			depot_max, mix_spread, move_every, move_radius FROM %%LAIR_TEMPLATES%%
 			WHERE universe = :from ORDER BY tier LIMIT 1;', [':to' => $to, ':from' => $from]);
-		$db->insert('INSERT INTO %%LAIR_DOCTRINES%% (tier, slot, name, min_day, force_factor, garrison)
-			SELECT copy.tier, d.slot, d.name, d.min_day, d.force_factor, d.garrison FROM %%LAIR_DOCTRINES%% d
+		$db->insert('INSERT INTO %%LAIR_DOCTRINES%% (tier, slot, name, min_day, force_factor, weight, garrison)
+			SELECT copy.tier, d.slot, d.name, d.min_day, d.force_factor, d.weight, d.garrison FROM %%LAIR_DOCTRINES%% d
 			INNER JOIN %%LAIR_TEMPLATES%% source ON source.tier = d.tier AND source.universe = :from
 			INNER JOIN %%LAIR_TEMPLATES%% copy ON copy.universe = :to;',
 			[':to' => $to, ':from' => $from]);
@@ -239,6 +273,13 @@ class Lairs
 		return ['value' => (float) $template['value'], 'force' => null, 'bonus' => 0.0];
 	}
 
+	// Espionage level of a lair: 1 on the first two days, then one more every two days, up to 10 on day 19.
+	// It stays below the players', so a probe still sees everything, with a small risk of losing it.
+	public static function spyLevel(int $day): int
+	{
+		return min(10, 1 + intdiv(max(0, $day - 1), 2));
+	}
+
 	// The garrison fights with its weapons, shields and armour raised by the bonus, in %, the way techs
 	// raise them (+10 % a level).
 	public static function combatFactor(array $factor, float $bonus): array
@@ -355,10 +396,38 @@ class Lairs
 		return $next > $time ? $next : (int) strtotime(date('Y-m-d', (int) strtotime('tomorrow', $time)).sprintf(' %02d:00', $hour));
 	}
 
-	// Index of the doctrine a lair holds in a rotation slot, the same for every call of that slot.
-	public static function draw(string $slot, int $planetId, int $tier, int $count): int
+	// Index of the doctrine a lair holds in a rotation slot, each one as likely as its weight, the same for
+	// every call of that slot.
+	public static function draw(string $slot, int $planetId, int $tier, array $weights): int
 	{
-		return $count > 0 ? (int) (hexdec(substr(md5($slot.':'.$planetId.':'.$tier), 0, 7)) % $count) : 0;
+		$total = array_sum($weights);
+		if ($total <= 0) {
+			return 0;
+		}
+		$pick = hexdec(substr(md5($slot.':'.$planetId.':'.$tier), 0, 7)) % $total;
+		foreach (array_values($weights) as $index => $weight) {
+			if ($pick < $weight) {
+				return $index;
+			}
+			$pick -= $weight;
+		}
+		return 0;
+	}
+
+	// A factor from $min to $max for a lair, a rotation slot and what it is drawn for, the same for every call.
+	public static function spread(string $slot, int $planetId, string $what, float $min, float $max): float
+	{
+		$roll = hexdec(substr(md5($slot.':'.$planetId.':'.$what), 0, 7)) / 0x10000000;
+		return $max > $min ? $min + ($max - $min) * $roll : $min;
+	}
+
+	// The doctrine's ships with the share of each type moved by up to $spread either way.
+	public static function mix(array $ships, string $slot, int $planetId, float $spread): array
+	{
+		foreach ($ships as $element => $count) {
+			$ships[$element] = $count * self::spread($slot, $planetId, 'mix'.$element, 1 - $spread, 1 + $spread);
+		}
+		return $ships;
 	}
 
 	// Doctrines in the rotation on a season day. Should none have started yet, the earliest ones stand in.
@@ -380,20 +449,39 @@ class Lairs
 			return null;
 		}
 		$hour = self::renewalHour($template);
-		$day = self::seasonDay($time, self::start($template['universe']), $hour);
+		$seasonStart = self::start($template['universe']);
+		$day = self::seasonDay($time, $seasonStart, $hour);
 		$strength = self::strength($template, $day);
 		$doctrines = self::activeDoctrines(self::doctrines($planet['lair_tier']), $day);
+		$slot = self::rotationSlot($time, $hour);
+		$id = (int) $planet['id'];
+		// On a move day the lair keeps the doctrine of the day before until it leaves.
+		$move = self::move($template, $seasonStart, $id, $time);
+		if ($move && $time < $move['leave']) {
+			$slot = self::rotationSlot($move['start'] - 1, $hour);
+		}
 		$doctrine = $doctrines
-			? $doctrines[self::draw(self::rotationSlot($time, $hour), (int) $planet['id'], (int) $planet['lair_tier'], count($doctrines))]
+			? $doctrines[self::draw($slot, $id, (int) $planet['lair_tier'], array_map(fn ($doctrine) => (int) $doctrine['weight'], $doctrines))]
 			: null;
-		$depot = self::depot(['value' => $strength['value']] + $template, (int) ($planet['planet'] ?? 0));
+		// With the curve, the day's size, depot and mix of this lair; entered doctrines stay as entered.
+		$auto = $strength['force'] !== null;
+		$size = $auto ? self::spread($slot, $id, 'size', (float) $template['size_min'], (float) $template['size_max']) : 1.0;
+		$stock = $auto ? self::spread($slot, $id, 'depot', (float) $template['depot_min'], (float) $template['depot_max']) : 1.0;
+		$depot = self::depot(['value' => $strength['value'] * $stock] + $template, (int) ($planet['planet'] ?? 0));
+		$ships = [];
+		if ($doctrine) {
+			$ships = $auto ? self::scaleGarrison(self::mix(self::garrison($doctrine), $slot, $id, (float) $template['mix_spread']),
+				$strength['value'] * $strength['force'] * self::doctrineForce($doctrine) * $size) : self::garrison($doctrine);
+		}
 		return [
 			'template'	=> $template,
 			'day'		=> $day,
 			'strength'	=> $strength,
 			'doctrine'	=> $doctrine,
+			'size'		=> $size,
+			'stock'		=> $stock,
 			'depot'		=> $depot,
-			'garrison'	=> $doctrine ? self::withCargo(self::scaledGarrison($doctrine, $strength), $depot) : [],
+			'garrison'	=> $doctrine ? self::withCargo($ships, $depot) : [],
 		];
 	}
 
@@ -431,7 +519,8 @@ class Lairs
 		if (!$state) {
 			return false;
 		}
-		$template = ['value' => $state['strength']['value'], 'bonus' => $state['strength']['bonus']] + $state['template'];
+		$template = ['value' => $state['strength']['value'], 'bonus' => $state['strength']['bonus'],
+			'spy' => self::spyLevel($state['day'])] + $state['template'];
 		$fields = [];
 		$params = [':planetId' => $planet['id']];
 		foreach (array_merge($reslist['fleet'], $reslist['defense'], $reslist['missile']) as $element) {
@@ -553,7 +642,8 @@ class Lairs
 	// lies on its field, or while a moon (the mobile moon of a Corsair) is over it.
 	public static function lairs($universe): array
 	{
-		return Database::get()->select('SELECT p.id, p.id_owner, p.galaxy, p.`system`, p.planet, p.lair_tier,
+		return Database::get()->select('SELECT p.id, p.id_owner, p.galaxy, p.`system`, p.planet, p.lair_tier, p.id_luna,
+			p.der_metal, p.der_crystal, p.lair_home_galaxy, p.lair_home_system, p.lair_night, p.lair_step,
 			(EXISTS (SELECT 1 FROM %%FLEETS%% f WHERE f.fleet_end_id = p.id AND f.fleet_owner != p.id_owner
 				AND f.fleet_mess != :return) OR p.der_metal > 0 OR p.der_crystal > 0 OR p.id_luna != 0) AS busy
 			FROM %%PLANETS%% p INNER JOIN %%LAIR_TEMPLATES%% t ON t.tier = p.lair_tier
@@ -651,6 +741,61 @@ class Lairs
 		});
 	}
 
+	// Daily spreads of every lair: garrison size and depot from min to max of the day's value (0.10 to 9.99), share
+	// of each ship type +/- mix (0 to 0.90). All lairs at once.
+	public static function saveSpreads($universe, $sizeMin, $sizeMax, $depotMin, $depotMax, $mix): void
+	{
+		$values = [];
+		foreach ([$sizeMin, $sizeMax, $depotMin, $depotMax, $mix] as $value) {
+			$value = trim(str_replace(',', '.', (string) $value));
+			if (!is_numeric($value)) {
+				throw new DomainException('lairs_bad_spreads');
+			}
+			$values[] = round((float) $value, 2);
+		}
+		[$sizeMin, $sizeMax, $depotMin, $depotMax, $mix] = $values;
+		if ($sizeMin < 0.1 || $sizeMax > 9.99 || $sizeMin > $sizeMax || $depotMin < 0.1 || $depotMax > 9.99 || $depotMin > $depotMax
+			|| $mix < 0 || $mix > 0.9) {
+			throw new DomainException('lairs_bad_spreads');
+		}
+		self::locked($universe, function () use ($universe, $sizeMin, $sizeMax, $depotMin, $depotMax, $mix) {
+			Database::get()->update('UPDATE %%LAIR_TEMPLATES%% SET size_min = :sizeMin, size_max = :sizeMax, depot_min = :depotMin,
+				depot_max = :depotMax, mix_spread = :mix WHERE tier = :tier;', [':sizeMin' => $sizeMin, ':sizeMax' => $sizeMax,
+				':depotMin' => $depotMin, ':depotMax' => $depotMax, ':mix' => $mix, ':tier' => self::required($universe)['tier']]);
+			self::resetAll($universe);
+		});
+	}
+
+	// Attacks per player in 24 rolling hours on all lairs and on each lair, 0 = no limit. All lairs at once.
+	public static function saveLimits($universe, $daily, $perLair): void
+	{
+		$limits = [];
+		foreach ([$daily, $perLair] as $limit) {
+			$limit = trim((string) $limit);
+			if (!ctype_digit($limit) || (int) $limit > 255) {
+				throw new DomainException('lairs_bad_limits');
+			}
+			$limits[] = (int) $limit;
+		}
+		Database::get()->update('UPDATE %%LAIR_TEMPLATES%% SET daily_attacks = :daily, lair_attacks = :lair WHERE tier = :tier;',
+			[':daily' => $limits[0], ':lair' => $limits[1], ':tier' => self::required($universe)['tier']]);
+	}
+
+	// Moves of all lairs: every $every lair days (0 = never), at most $radius systems from their home position.
+	public static function saveMoves($universe, $every, $radius): void
+	{
+		$values = [];
+		foreach ([[$every, 0], [$radius, 1]] as [$value, $min]) {
+			$value = trim((string) $value);
+			if (!ctype_digit($value) || (int) $value < $min || (int) $value > 255) {
+				throw new DomainException('lairs_bad_moves');
+			}
+			$values[] = (int) $value;
+		}
+		Database::get()->update('UPDATE %%LAIR_TEMPLATES%% SET move_every = :every, move_radius = :radius WHERE tier = :tier;',
+			[':every' => $values[0], ':radius' => $values[1], ':tier' => self::required($universe)['tier']]);
+	}
+
 	private static function checkHour($hour): int
 	{
 		$hour = trim((string) $hour);
@@ -708,8 +853,8 @@ class Lairs
 		});
 	}
 
-	// $doctrines lists ['name' => ..., 'min_day' => ..., 'force' => ..., 'garrison' => [ship => count]] in slot
-	// order; empty ones are dropped. A missing force is 1. NPC_ONLY_SHIPS are refused. At least one doctrine runs
+	// $doctrines lists ['name' => ..., 'min_day' => ..., 'force' => ..., 'weight' => ..., 'garrison' => [ship => count]]
+	// in slot order; empty ones are dropped. A missing force is 1, a missing weight 10. NPC_ONLY_SHIPS are refused. At least one doctrine runs
 	// from day 1. Existing lairs change at once.
 	public static function saveDoctrines($universe, array $doctrines): void
 	{
@@ -734,11 +879,13 @@ class Lairs
 			$minDay = (int) ($doctrine['min_day'] ?? 1);
 			$force = trim(str_replace(',', '.', (string) ($doctrine['force'] ?? '1')));
 			$force = $force === '' ? 1.0 : (is_numeric($force) ? round((float) $force, 2) : 0.0);
+			$weight = trim((string) ($doctrine['weight'] ?? '10'));
+			$weight = $weight === '' ? 10 : (ctype_digit($weight) ? (int) $weight : 0);
 			if (!$ships || $name === '' || mb_strlen($name) > 32 || strlen($garrison) > 255 || $minDay < 1 || $minDay > 65535
-				|| $force <= 0 || $force > self::MAX_DOCTRINE_FORCE) {
+				|| $force <= 0 || $force > self::MAX_DOCTRINE_FORCE || $weight < 1 || $weight > self::MAX_WEIGHT) {
 				throw new DomainException('lairs_bad_doctrines');
 			}
-			$rows[] = [$name, $minDay, $garrison, $force];
+			$rows[] = [$name, $minDay, $garrison, $force, $weight];
 		}
 		if (!$rows || count($rows) > self::MAX_DOCTRINES || min(array_column($rows, 1)) !== 1) {
 			throw new DomainException('lairs_bad_doctrines');
@@ -747,10 +894,10 @@ class Lairs
 			$db = Database::get();
 			$tier = self::required($universe)['tier'];
 			$db->delete('DELETE FROM %%LAIR_DOCTRINES%% WHERE tier = :tier;', [':tier' => $tier]);
-			foreach ($rows as $slot => [$name, $minDay, $garrison, $force]) {
+			foreach ($rows as $slot => [$name, $minDay, $garrison, $force, $weight]) {
 				$db->insert('INSERT INTO %%LAIR_DOCTRINES%% SET tier = :tier, slot = :slot, name = :name, min_day = :minDay,
-					force_factor = :force, garrison = :garrison;', [':tier' => $tier, ':slot' => $slot + 1, ':name' => $name,
-					':minDay' => $minDay, ':force' => $force, ':garrison' => $garrison]);
+					force_factor = :force, weight = :weight, garrison = :garrison;', [':tier' => $tier, ':slot' => $slot + 1,
+					':name' => $name, ':minDay' => $minDay, ':force' => $force, ':weight' => $weight, ':garrison' => $garrison]);
 			}
 			self::resetAll($universe);
 		});
@@ -838,11 +985,257 @@ class Lairs
 		}
 	}
 
-	private static function occupancy($universe): array
+	// Start of the lair day running at $time.
+	private static function dayStart(int $time, int $hour): int
 	{
-		return Database::get()->select('SELECT p.galaxy, p.`system`, p.planet, p.lair_tier, u.class_corsair
+		$start = (int) strtotime(date('Y-m-d', $time).sprintf(' %02d:00', $hour));
+		return $start <= $time ? $start : (int) strtotime(date('Y-m-d', (int) strtotime('-1 day', $start)).sprintf(' %02d:00', $hour));
+	}
+
+	/**
+	 * The move of a lair in the lair day running at $time, drawn at the renewal: 'start' of the day, 'block' (no new
+	 * fleet from then), 'late' (fleets landing after it turn back) and 'leave'.
+	 * Null when the lair does not move that day: moves off, the first season day, or a day between two moves. Moving
+	 * every N days, each lair keeps its own day of the N for the season, so that they do not all move together.
+	 */
+	public static function move(array $template, int $seasonStart, int $planetId, int $time): ?array
+	{
+		$every = (int) ($template['move_every'] ?? 0);
+		if ($every <= 0) {
+			return null;
+		}
+		$hour = self::renewalHour($template);
+		$day = self::seasonDay($time, $seasonStart, $hour);
+		$offset = (int) self::spread((string) $seasonStart, $planetId, 'moveDay', 0, $every);
+		if ($day < 2 || ($day - 1 - $offset) % $every !== 0) {
+			return null;
+		}
+		$start = self::dayStart($time, $hour);
+		$slot = self::rotationSlot($time, $hour);
+		$leave = $start + (int) round(self::spread($slot, $planetId, 'leave', self::MOVE_FROM, self::MOVE_TO));
+		return ['start' => $start, 'block' => $leave - self::MOVE_BLOCK, 'late' => $leave - self::MOVE_LATE, 'leave' => $leave];
+	}
+
+	// True while lair $planetId takes no new fleet: from MOVE_BLOCK seconds before it leaves until it has left. Spies
+	// still go while fleets may land, until MOVE_LATE seconds before.
+	public static function leaving(int $planetId, int $time, int $mission = 0): bool
+	{
+		$lair = Database::get()->selectSingle('SELECT p.lair_tier, p.id_luna, p.lair_night, p.lair_step, t.*
+			FROM %%PLANETS%% p INNER JOIN %%LAIR_TEMPLATES%% t ON t.tier = p.lair_tier WHERE p.id = :id;', [':id' => $planetId]);
+		if (!$lair || !empty($lair['id_luna'])) {
+			return false;
+		}
+		$move = self::move($lair, self::start($lair['universe']), $planetId, $time);
+		return $move !== null && $time >= ($mission === 6 ? $move['late'] : $move['block'])
+			&& !((int) $lair['lair_night'] === $move['start'] && (int) $lair['lair_step'] >= self::STEP_LEFT);
+	}
+
+	/**
+	 * Plays the moves due at $time: from the block on, fleets that would land late turn back; when the lair leaves,
+	 * the fleets still flying to it or holding there turn back and it takes a free position near its home, without
+	 * its debris, which stay behind on an abandoned planet (abandon()). A lair with the mobile moon of a Corsair over
+	 * it stays, and so does one whose leave had passed before a tick saw its move.
+	 * Returns how many lairs moved.
+	 */
+	public static function moveTick($universe, int $time, ?callable $random = null): int
+	{
+		return self::locked($universe, function () use ($universe, $time, $random) {
+			$db = Database::get();
+			$template = self::settings($universe);
+			if (!$template || (int) $template['move_every'] <= 0) {
+				return 0;
+			}
+			$seasonStart = self::start($universe);
+			$config = Config::get($universe);
+			$planets = null;
+			$moved = 0;
+			foreach (self::lairs($universe) as $lair) {
+				$move = self::move($template, $seasonStart, (int) $lair['id'], $time);
+				if (!$move || $time < $move['block'] || !empty($lair['id_luna'])) {
+					continue;
+				}
+				$step = (int) $lair['lair_night'] === $move['start'] ? (int) $lair['lair_step'] : 0;
+				if ($step >= self::STEP_LEFT) {
+					continue;
+				}
+				if ($step === 0 && $time >= $move['leave']) {
+					// Moves came on, or the cron came back, after the lair should have left: nobody was warned, it stays.
+					$step = self::STEP_LEFT;
+				}
+				if ($step < self::STEP_TURNED_BACK) {
+					self::turnBack($universe, $lair, $move['late'], 'sys_lair_leaving', true);
+					$step = self::STEP_TURNED_BACK;
+				}
+				if ($step === self::STEP_TURNED_BACK && $time >= $move['leave']) {
+					// Recyclers go on: the debris stay where they lie (abandon()).
+					self::turnBack($universe, $lair, 0, 'sys_lair_leaving', true);
+					$planets ??= array_merge(self::occupancy($universe, $time - self::INACTIVE_AFTER), $db->select('SELECT fleet_end_galaxy AS galaxy,
+						fleet_end_system AS `system`, fleet_end_planet AS planet FROM %%FLEETS%% WHERE fleet_universe = :universe;',
+						[':universe' => $universe]));
+					$spot = self::relocation($planets, $lair, (int) $template['move_radius'], (int) $config->max_system,
+						(int) $config->max_planets, $random);
+					if ($spot) {
+						self::place($lair, $spot);
+						$abandoned = self::abandon($universe, $lair, $move['leave']);
+						if ($abandoned) {
+							$db->update('UPDATE %%FLEETS%% SET fleet_end_id = :abandoned WHERE fleet_end_id = :id
+								AND fleet_mission = 8 AND fleet_mess != :return;',
+								[':abandoned' => $abandoned, ':id' => $lair['id'], ':return' => FLEET_RETURN]);
+						} else {
+							self::turnBack($universe, $lair, 0);
+						}
+						$planets[] = ['galaxy' => $spot[0], 'system' => $spot[1], 'planet' => $spot[2], 'lair_tier' => $lair['lair_tier']];
+						$moved++;
+					}
+					$step = self::STEP_LEFT;
+				}
+				$db->update('UPDATE %%PLANETS%% SET lair_night = :night, lair_step = :step WHERE id = :id;',
+					[':night' => $move['start'], ':step' => $step, ':id' => $lair['id']]);
+			}
+			return $moved;
+		});
+	}
+
+	/**
+	 * A free position for $lair in another system of its home galaxy, at most $radius systems from its home system; its
+	 * depot leaning follows the new position. Systems with a lair or a Corsair planet are left out.
+	 * An empty system comes first, then one with only inactive or vacationing players, then one with active players
+	 * (rows of $planets with 'active'); rows without 'active' (fleet targets) only take their position. Null when there
+	 * is none.
+	 */
+	public static function relocation(array $planets, array $lair, int $radius, int $systems, int $positions, ?callable $random = null): ?array
+	{
+		$random ??= 'random_int';
+		$positions = min($positions, self::POSITIONS);
+		$galaxy = (int) ($lair['lair_home_galaxy'] ?: $lair['galaxy']);
+		$home = (int) ($lair['lair_home_system'] ?: $lair['system']);
+		$taken = $blocked = $rank = [];
+		foreach ($planets as $planet) {
+			if ((int) $planet['galaxy'] !== $galaxy) {
+				continue;
+			}
+			$system = (int) $planet['system'];
+			$taken[$system][(int) $planet['planet']] = true;
+			if (!empty($planet['lair_tier']) || !empty($planet['class_corsair'])) {
+				$blocked[$system] = true;
+			}
+			if (array_key_exists('active', $planet)) {
+				$rank[$system] = max($rank[$system] ?? 0, $planet['active'] ? 2 : 1);
+			}
+		}
+		$options = [];
+		for ($system = max(1, $home - $radius); $system <= min($systems, $home + $radius); $system++) {
+			if (isset($blocked[$system]) || ($galaxy === (int) $lair['galaxy'] && $system === (int) $lair['system'])) {
+				continue;
+			}
+			$free = array_values(array_filter(range(1, $positions), fn ($slot) => empty($taken[$system][$slot])));
+			if ($free) {
+				$options[$rank[$system] ?? 0][] = [$system, $free];
+			}
+		}
+		if (!$options) {
+			return null;
+		}
+		ksort($options);
+		$options = reset($options);
+		[$system, $free] = $options[$random(0, count($options) - 1)];
+		return [$galaxy, $system, $free[$random(0, count($free) - 1)]];
+	}
+
+	/**
+	 * The debris of a lair that left stay where they lay, on an abandoned planet of the lair account at its old
+	 * position: it takes only recyclers, holds the position, and goes away the next day at the hour the lair left
+	 * (expire()). No debris, no abandoned planet. Returns its id, or 0.
+	 */
+	private static function abandon($universe, array $lair, int $left): int
+	{
+		if ($lair['der_metal'] <= 0 && $lair['der_crystal'] <= 0) {
+			return 0;
+		}
+		$LNG = new Language(Config::get($universe)->lang);
+		$LNG->includeData(['INGAME']);
+		$planetId = PlayerUtil::createPlanet($lair['galaxy'], $lair['system'], $lair['planet'], $universe, $lair['id_owner'],
+			$LNG['gl_abandoned_planet']);
+		Database::get()->update('UPDATE %%PLANETS%% SET der_metal = :metal, der_crystal = :crystal, abandoned_until = :until
+			WHERE id = :id;', [':metal' => $lair['der_metal'], ':crystal' => $lair['der_crystal'],
+			':until' => (int) strtotime('+1 day', $left), ':id' => $planetId]);
+		return (int) $planetId;
+	}
+
+	// Abandoned planets whose day is over go away with what is left of their debris; the fleets still flying to them
+	// turn back. Returns how many went away.
+	public static function expire($universe, int $time): int
+	{
+		return self::locked($universe, function () use ($universe, $time) {
+			$planets = Database::get()->select('SELECT id, id_owner, galaxy, `system`, planet FROM %%PLANETS%%
+				WHERE universe = :universe AND abandoned_until != 0 AND abandoned_until <= :time;',
+				[':universe' => $universe, ':time' => $time]);
+			foreach ($planets as $planet) {
+				self::dropAbandoned($universe, $planet);
+			}
+			return count($planets);
+		});
+	}
+
+	// An abandoned planet that recyclers emptied goes away at once, as at the end of its day.
+	public static function clearAbandoned(int $planetId): void
+	{
+		$planet = Database::get()->selectSingle('SELECT id, id_owner, universe, galaxy, `system`, planet FROM %%PLANETS%%
+			WHERE id = :id AND abandoned_until != 0 AND der_metal <= 0 AND der_crystal <= 0;', [':id' => $planetId]);
+		if ($planet) {
+			self::dropAbandoned((int) $planet['universe'], $planet);
+		}
+	}
+
+	// The fleets still flying to the abandoned $planet turn back, then it goes away.
+	private static function dropAbandoned($universe, array $planet): void
+	{
+		self::turnBack($universe, $planet, 0, 'sys_abandoned_gone');
+		PlayerUtil::deletePlanet($planet['id']);
+	}
+
+	// Fleets of other accounts flying to $lair or holding there turn back, those landing after $after only (0 = all),
+	// recyclers left out with $keepRecyclers, and their owners are told with $text.
+	private static function turnBack($universe, array $lair, int $after, string $text = 'sys_lair_leaving',
+		bool $keepRecyclers = false): void
+	{
+		$db = Database::get();
+		$fleets = $db->select('SELECT f.fleet_id, f.fleet_owner, u.lang FROM %%FLEETS%% f INNER JOIN %%USERS%% u ON u.id = f.fleet_owner
+			WHERE f.fleet_end_id = :id AND f.fleet_owner != :owner AND f.fleet_mess != :return AND f.fleet_start_time > :after'
+			.($keepRecyclers ? ' AND f.fleet_mission != 8' : '').';',
+			[':id' => $lair['id'], ':owner' => $lair['id_owner'], ':return' => FLEET_RETURN, ':after' => $after]);
+		foreach ($fleets as $fleet) {
+			if (!FleetFunctions::SendFleetBack(['id' => $fleet['fleet_owner']], $fleet['fleet_id'])) {
+				continue;
+			}
+			$LNG = new Language($fleet['lang'] ?: null);
+			$LNG->includeData(['L18N', 'FLEET']);
+			PlayerUtil::sendMessage($fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], MessageKind::FLEET_TYPE, $LNG['sys_mess_fleetback'],
+				sprintf($LNG[$text], $lair['galaxy'], $lair['system'], $lair['planet']), TIMESTAMP, null, 1,
+				$universe, MessageKind::BACK);
+		}
+	}
+
+	// $lair takes its new position, without its debris; its home stays where it was created.
+	private static function place(array $lair, array $spot): void
+	{
+		[$galaxy, $system, $position] = $spot;
+		$db = Database::get();
+		$db->update('UPDATE %%PLANETS%% SET lair_home_galaxy = IF(lair_home_galaxy = 0, galaxy, lair_home_galaxy),
+			lair_home_system = IF(lair_home_system = 0, `system`, lair_home_system), galaxy = :galaxy, `system` = :system,
+			planet = :planet, der_metal = 0, der_crystal = 0 WHERE id = :id;',
+			[':galaxy' => $galaxy, ':system' => $system, ':planet' => $position, ':id' => $lair['id']]);
+		$db->update('UPDATE %%USERS%% SET galaxy = :galaxy, `system` = :system, planet = :planet WHERE id = :owner AND id_planet = :id;',
+			[':galaxy' => $galaxy, ':system' => $system, ':planet' => $position, ':owner' => $lair['id_owner'], ':id' => $lair['id']]);
+	}
+
+	// Planets of the universe; 'active' tells whether the owner is in no vacation and was online since $since.
+	private static function occupancy($universe, int $since = 0): array
+	{
+		return Database::get()->select('SELECT p.galaxy, p.`system`, p.planet, p.lair_tier, u.class_corsair,
+			(u.urlaubs_modus = 0 AND u.onlinetime >= :since) AS active
 			FROM %%PLANETS%% p LEFT JOIN %%USERS%% u ON u.id = p.id_owner
-			WHERE p.universe = :universe AND p.planet_type = 1;', [':universe' => $universe]);
+			WHERE p.universe = :universe AND p.planet_type = 1;', [':universe' => $universe, ':since' => $since]);
 	}
 
 	// The lair goes to the lair account, and becomes its home planet while it has none. It has a Dépôt de
@@ -864,8 +1257,9 @@ class Lairs
 		if ($planetId === false) {
 			throw new DomainException('lairs_position_taken');
 		}
-		$db->update('UPDATE %%PLANETS%% SET lair_tier = :tier, `'.$resource[self::HOLD_BUILDING].'` = 1, field_current = field_current + 1
-			WHERE id = :id;', [':tier' => $template['tier'], ':id' => $planetId]);
+		$db->update('UPDATE %%PLANETS%% SET lair_tier = :tier, `'.$resource[self::HOLD_BUILDING].'` = 1, field_current = field_current + 1,
+			lair_home_galaxy = :galaxy, lair_home_system = :system WHERE id = :id;',
+			[':tier' => $template['tier'], ':galaxy' => $galaxy, ':system' => $system, ':id' => $planetId]);
 		if (empty($owner['id_planet'])) {
 			$db->update('UPDATE %%USERS%% SET galaxy = :galaxy, `system` = :system, planet = :planet, id_planet = :id WHERE id = :owner;',
 				[':galaxy' => $galaxy, ':system' => $system, ':planet' => $position, ':id' => $planetId, ':owner' => $owner['id']]);
@@ -881,7 +1275,7 @@ class Lairs
 		$home = $db->selectSingle('SELECT id_planet FROM %%USERS%% WHERE id = :owner;', [':owner' => $lair['id_owner']], 'id_planet');
 		if ($home == $lair['id']) {
 			$next = $db->selectSingle('SELECT id, galaxy, `system`, planet FROM %%PLANETS%%
-				WHERE id_owner = :owner AND id != :id AND planet_type = 1 ORDER BY id LIMIT 1;',
+				WHERE id_owner = :owner AND id != :id AND planet_type = 1 AND abandoned_until = 0 ORDER BY id LIMIT 1;',
 				[':owner' => $lair['id_owner'], ':id' => $lair['id']]) ?: ['id' => 0, 'galaxy' => 0, 'system' => 0, 'planet' => 0];
 			$db->update('UPDATE %%USERS%% SET galaxy = :galaxy, `system` = :system, planet = :planet, id_planet = :id
 				WHERE id = :owner;', [':galaxy' => $next['galaxy'], ':system' => $next['system'], ':planet' => $next['planet'],

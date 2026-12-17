@@ -28,6 +28,8 @@ class LairMissionsTest extends FleetDispatchTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Fixed draws: these tests check exact garrisons and depots.
+        self::$db->update('UPDATE %%LAIR_TEMPLATES%% SET size_min = 1, size_max = 1, depot_min = 1, depot_max = 1, mix_spread = 0;');
         $this->modules = Config::get(1)->moduls;
         $this->setCorsairs(true);
         $template = array_values(Lairs::templates(1))[0];

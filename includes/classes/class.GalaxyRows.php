@@ -54,11 +54,11 @@ class GalaxyRows
 		global $USER;
 
         $sql	= 'SELECT SQL_BIG_RESULT DISTINCT
-		p.galaxy, p.system, p.planet, p.id, p.id_owner, p.name, p.image, p.last_update, p.diameter, p.temp_min, p.destruyed, p.der_metal, p.der_crystal, p.id_luna, p.lair_tier, 
+		p.galaxy, p.system, p.planet, p.id, p.id_owner, p.name, p.image, p.last_update, p.diameter, p.temp_min, p.destruyed, p.der_metal, p.der_crystal, p.id_luna, p.lair_tier, p.abandoned_until, 
 		u.id as userid, u.ally_id, u.username, u.onlinetime, u.urlaubs_modus, u.banaday, u.is_corsair, u.class_corsair, u.id_planet, u.authlevel,
 		m.id as m_id, m.id_owner as m_owner, mu.username as m_owner_name, m.moon_role as m_role, m.moon_arrival as m_arrival, m.image as m_image, m.diameter as m_diameter, m.name as m_name, m.temp_min as m_temp_min, m.last_update as m_last_update,
 		s.total_points, s.total_rank, 
-		a.id as allyid, a.ally_tag, a.ally_web, a.ally_members, a.ally_name, 
+		a.id as allyid, a.ally_tag, a.ally_members, a.ally_name, 
 		allys.total_rank as ally_rank,
 		COUNT(buddy.id) as buddy,
 		COUNT(DISTINCT CASE WHEN buddyRequest.id IS NULL THEN buddy.id END) as buddyAccepted,
@@ -110,6 +110,13 @@ class GalaxyRows
 			$this->getPlayerData();
 			$this->getPlanetData();
 			$this->getAllianceData();
+			// An abandoned planet only shows its debris: no player, alliance or activity.
+			if (!empty($this->galaxyRow['abandoned_until'])) {
+				$this->galaxyData[$this->galaxyRow['planet']]['user']			= false;
+				$this->galaxyData[$this->galaxyRow['planet']]['alliance']		= false;
+				$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= '';
+				$this->galaxyData[$this->galaxyRow['planet']]['planet']['phalanx']	= false;
+			}
 			$this->getDebrisData();
 			$this->getMoonData();
 			$this->getActionButtons();
@@ -145,9 +152,10 @@ class GalaxyRows
 		$this->galaxyData[$this->galaxyRow['planet']]['missions']	= $this->missions($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'],
 			$this->isHoldPartner());
 
-		// Debris (8) stays open on lairs.
-		if (!empty($this->galaxyRow['lair_tier'])) {
-			$kept = array_merge(Lairs::missions(), array(8));
+		// Debris (8) stays open on lairs and abandoned planets.
+		$only = Lairs::targetMissions($this->galaxyRow);
+		if ($only !== null) {
+			$kept = array_merge($only, array(8));
 			foreach ($this->galaxyData[$this->galaxyRow['planet']]['missions'] as $mission => $allowed) {
 				$this->galaxyData[$this->galaxyRow['planet']]['missions'][$mission] = $allowed && in_array($mission, $kept);
 			}
@@ -194,13 +202,14 @@ class GalaxyRows
 	protected function getActionButtons()
 	{
 		global $USER;
-        if($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet']) {
+        if($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] || !empty($this->galaxyRow['abandoned_until'])) {
             $this->galaxyData[$this->galaxyRow['planet']]['action'] = false;
         } else {
+            $canContact = empty($this->galaxyRow['lair_tier']);
             $this->galaxyData[$this->galaxyRow['planet']]['action'] = array(
                 'esp'		=> $USER['settings_esp'] == 1 && $this->galaxyData[$this->galaxyRow['planet']]['missions'][6],
-                'message'	=> $USER['settings_wri'] == 1 && isModuleAvailable(MODULE_MESSAGES),
-                'buddy'		=> $USER['settings_bud'] == 1 && isModuleAvailable(MODULE_BUDDYLIST) && $this->galaxyRow['buddy'] == 0,
+                'message'	=> $canContact && $USER['settings_wri'] == 1 && isModuleAvailable(MODULE_MESSAGES),
+                'buddy'		=> $canContact && $USER['settings_bud'] == 1 && isModuleAvailable(MODULE_BUDDYLIST) && $this->galaxyRow['buddy'] == 0,
                 'missle'	=> $USER['settings_mis'] == 1 && $this->galaxyData[$this->galaxyRow['planet']]['missions'][10],
             );
         }
@@ -283,7 +292,6 @@ class GalaxyRows
 				'id'		=> $this->galaxyRow['allyid'],
 				'name'		=> htmlspecialchars($this->galaxyRow['ally_name'], ENT_QUOTES, "UTF-8"),
 				'member'	=> sprintf(($this->galaxyRow['ally_members'] == 1) ? $LNG['gl_member_add'] : $LNG['gl_member'], $this->galaxyRow['ally_members']),
-				'web'		=> $this->galaxyRow['ally_web'],
 				'tag'		=> $this->galaxyRow['ally_tag'],
 				'rank'		=> $this->galaxyRow['ally_rank'],
 				'class'		=> $Class,
