@@ -23,7 +23,7 @@ CREATE TABLE `%PREFIX%aks` (
   `name` varchar(50) DEFAULT NULL,
   `target` int(11) UNSIGNED NOT NULL,
   `ankunft` int(11) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -50,8 +50,9 @@ CREATE TABLE `%PREFIX%alliance` (
   `ally_diplo` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
   `ally_universe` tinyint(3) UNSIGNED NOT NULL,
   `ally_max_members` int(5) UNSIGNED NOT NULL DEFAULT '20',
-  `ally_events` varchar(55) NOT NULL DEFAULT '1,2,3,4,5,6,7,8,9,10,11,15'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `ally_events` varchar(55) NOT NULL DEFAULT '1,2,3,4,5,6,7,8,9,10,11,15',
+  `ally_member_rank` int(11) UNSIGNED NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -75,7 +76,7 @@ CREATE TABLE `%PREFIX%alliance_ranks` (
   `RANKS` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `MANAGEUSERS` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `EVENTS` tinyint(3) UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -89,7 +90,7 @@ CREATE TABLE `%PREFIX%alliance_request` (
   `userID` int(10) UNSIGNED NOT NULL,
   `allianceID` int(10) UNSIGNED NOT NULL,
   `time` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -106,7 +107,7 @@ CREATE TABLE `%PREFIX%banned` (
   `author` varchar(64) NOT NULL DEFAULT '',
   `email` varchar(64) NOT NULL DEFAULT '',
   `universe` tinyint(3) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -119,7 +120,7 @@ CREATE TABLE `%PREFIX%buddy` (
   `sender` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `owner` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `universe` tinyint(3) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -130,7 +131,7 @@ CREATE TABLE `%PREFIX%buddy` (
 CREATE TABLE `%PREFIX%buddy_request` (
   `id` int(11) UNSIGNED NOT NULL,
   `text` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -143,7 +144,7 @@ CREATE TABLE `%PREFIX%chat_bans` (
   `userName` varchar(64) NOT NULL,
   `dateTime` datetime NOT NULL,
   `ip` varbinary(16) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -155,7 +156,7 @@ CREATE TABLE `%PREFIX%chat_invitations` (
   `userID` int(11) NOT NULL,
   `channel` int(11) NOT NULL,
   `dateTime` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -171,8 +172,8 @@ CREATE TABLE `%PREFIX%chat_messages` (
   `channel` int(11) NOT NULL,
   `dateTime` datetime NOT NULL,
   `ip` varbinary(16) NOT NULL,
-  `text` text CHARACTER SET utf8 COLLATE utf8_bin
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `text` text COLLATE utf8mb4_bin
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -187,7 +188,7 @@ CREATE TABLE `%PREFIX%chat_online` (
   `channel` int(11) NOT NULL,
   `dateTime` datetime NOT NULL,
   `ip` varbinary(16) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -208,8 +209,8 @@ CREATE TABLE `%PREFIX%config` (
   `message_delete_behavior` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
   `message_delete_days` tinyint(3) UNSIGNED NOT NULL DEFAULT '7',
   `halt_speed` smallint(5) UNSIGNED NOT NULL DEFAULT '1',
-  `Fleet_Cdr` tinyint(3) UNSIGNED NOT NULL DEFAULT '30',
-  `Defs_Cdr` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `Fleet_Cdr` tinyint(3) UNSIGNED NOT NULL DEFAULT '50',
+  `Defs_Cdr` tinyint(3) UNSIGNED NOT NULL DEFAULT '50',
   `initial_fields` smallint(5) UNSIGNED NOT NULL DEFAULT '163',
   `uni_name` varchar(30) NOT NULL,
   `game_name` varchar(30) NOT NULL,
@@ -232,6 +233,8 @@ CREATE TABLE `%PREFIX%config` (
   `stat` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `stat_level` tinyint(3) UNSIGNED NOT NULL DEFAULT '2',
   `stat_last_update` int(11) NOT NULL DEFAULT '0',
+  `ranking_draw_points` bigint unsigned NOT NULL DEFAULT 0,
+  `ranking_draw_date` varchar(10) NOT NULL DEFAULT '',
   `stat_settings` int(11) UNSIGNED NOT NULL DEFAULT '1000',
   `stat_update_time` tinyint(3) UNSIGNED NOT NULL DEFAULT '25',
   `stat_last_db_update` int(11) NOT NULL DEFAULT '0',
@@ -270,8 +273,8 @@ CREATE TABLE `%PREFIX%config` (
   `ga_active` varchar(42) NOT NULL DEFAULT '0',
   `ga_key` varchar(42) NOT NULL DEFAULT '',
   `moduls` varchar(100) NOT NULL DEFAULT '',
-  `trade_allowed_ships` varchar(255) NOT NULL DEFAULT '202,401',
-  `trade_charge` varchar(5) NOT NULL DEFAULT '30',
+  `trade_allowed_ships` varchar(255) NOT NULL DEFAULT '202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,227,228,229,230,231,232,233,234,235,236,237,239,249',
+  `trade_charge` varchar(5) NOT NULL DEFAULT '55',
   `chat_closed` tinyint(1) NOT NULL DEFAULT '0',
   `chat_allowchan` tinyint(1) NOT NULL DEFAULT '1',
   `chat_allowmes` tinyint(1) NOT NULL DEFAULT '1',
@@ -291,6 +294,8 @@ CREATE TABLE `%PREFIX%config` (
   `planet_factor` float(2,1) NOT NULL DEFAULT '1.0',
   `max_elements_build` tinyint(3) UNSIGNED NOT NULL DEFAULT '5',
   `max_elements_tech` tinyint(3) UNSIGNED NOT NULL DEFAULT '2',
+  `build_cancel_refund` tinyint(3) UNSIGNED NOT NULL DEFAULT '75',
+  `research_cancel_refund` tinyint(3) UNSIGNED NOT NULL DEFAULT '100',
   `max_elements_ships` tinyint(3) UNSIGNED NOT NULL DEFAULT '10',
   `min_player_planets` tinyint(3) UNSIGNED NOT NULL DEFAULT '9',
   `planets_tech` tinyint(4) NOT NULL DEFAULT '11',
@@ -303,9 +308,10 @@ CREATE TABLE `%PREFIX%config` (
   `moon_factor` float(2,1) NOT NULL DEFAULT '1.0',
   `moon_chance` tinyint(3) UNSIGNED NOT NULL DEFAULT '20',
   `darkmatter_cost_trader` int(11) UNSIGNED NOT NULL DEFAULT '750',
+  `trader_fee` tinyint(3) UNSIGNED NOT NULL DEFAULT '20',
   `factor_university` tinyint(3) UNSIGNED NOT NULL DEFAULT '8',
   `max_fleets_per_acs` tinyint(3) UNSIGNED NOT NULL DEFAULT '16',
-  `debris_moon` tinyint(3) UNSIGNED NOT NULL DEFAULT '1',
+  `debris_moon` tinyint(3) UNSIGNED NOT NULL DEFAULT '50',
   `vmode_min_time` int(11) NOT NULL DEFAULT '259200',
   `gate_wait_time` int(11) NOT NULL DEFAULT '3600',
   `metal_start` int(11) UNSIGNED NOT NULL DEFAULT '500',
@@ -317,10 +323,14 @@ CREATE TABLE `%PREFIX%config` (
   `ref_bonus` int(11) UNSIGNED NOT NULL DEFAULT '1000',
   `ref_minpoints` bigint(20) UNSIGNED NOT NULL DEFAULT '2000',
   `ref_max_referals` tinyint(1) UNSIGNED NOT NULL DEFAULT '5',
-  `del_oldstuff` tinyint(3) UNSIGNED NOT NULL DEFAULT '3',
-  `del_user_manually` tinyint(3) UNSIGNED NOT NULL DEFAULT '7',
-  `del_user_automatic` tinyint(3) UNSIGNED NOT NULL DEFAULT '30',
+  `del_oldstuff` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `expedition_report_days` tinyint(3) UNSIGNED NOT NULL DEFAULT '7',
+  `hall_combat_days` smallint(5) UNSIGNED NOT NULL DEFAULT '0',
+  `hall_expedition_days` smallint(5) UNSIGNED NOT NULL DEFAULT '0',
+  `del_user_manually` tinyint(3) UNSIGNED NOT NULL DEFAULT '14',
+  `del_user_automatic` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `del_user_sendmail` tinyint(3) UNSIGNED NOT NULL DEFAULT '21',
+  `cleaner_last_run` varchar(500) NOT NULL DEFAULT '',
   `sendmail_inactive` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
   `silo_factor` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
   `timezone` varchar(32) NOT NULL DEFAULT 'Europe/London',
@@ -331,28 +341,52 @@ CREATE TABLE `%PREFIX%config` (
   `disclamerMail` text NOT NULL,
   `disclamerNotice` text NOT NULL,
   `alliance_create_min_points` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
+  `alliance_max_members` smallint(5) UNSIGNED NOT NULL DEFAULT '10',
+  `alliance_hostile_fleets` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
   `achievements_mines` int(11) NOT NULL DEFAULT '4',
   `achievements_tech` int(11) NOT NULL DEFAULT '4',
   `achievements_engine` int(11) NOT NULL DEFAULT '4',
-  `achievements_colonization` int(11) NOT NULL DEFAULT '3',
-  `achievements_moon` int(11) NOT NULL DEFAULT '3',
-  `achievements_war` int(11) NOT NULL DEFAULT '3',
+  `achievements_colonization` int(11) NOT NULL DEFAULT '4',
+  `achievements_moon` int(11) NOT NULL DEFAULT '4',
+  `achievements_war` int(11) NOT NULL DEFAULT '4',
   `achievements_destroy` int(11) NOT NULL DEFAULT '4',
-  `achievements_time` int(11) NOT NULL DEFAULT '3',
+  `achievements_time` int(11) NOT NULL DEFAULT '4',
   `achievements_storage` int(11) NOT NULL DEFAULT '4',
-  `achievements_community` int(11) NOT NULL DEFAULT '3',
+  `achievements_community` int(11) NOT NULL DEFAULT '4',
   `achievements_fleet` int(11) NOT NULL DEFAULT '4',
-  `achievements_darkmatter` int(11) NOT NULL DEFAULT '5',
+  `achievements_darkmatter` int(11) NOT NULL DEFAULT '4',
   `achievements_planet` int(11) NOT NULL DEFAULT '4',
-  `achievements_lab` int(11) NOT NULL DEFAULT '4'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `achievements_lab` int(11) NOT NULL DEFAULT '4',
+  `lair_start` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `combat_engine_level` tinyint(3) UNSIGNED NOT NULL DEFAULT '2',
+  `combat_telemetry_until` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `bastion_chance` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `corsair_moon_stops` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `corsair_mobile_moons` tinyint(3) UNSIGNED NOT NULL DEFAULT '1',
+  `mobile_moon_chance` tinyint(3) UNSIGNED NOT NULL DEFAULT '100',
+  `mobile_moon_respawn` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
+  `bastion_respawn` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `corsair_moon_respawn` smallint(5) UNSIGNED NOT NULL DEFAULT '12',
+  `corsair_moon_trip` smallint(5) UNSIGNED NOT NULL DEFAULT '12',
+  `corsair_daily_corvettes` smallint(5) UNSIGNED NOT NULL DEFAULT '100',
+  `corsair_bash` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
+  `post_mail_mode` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `post_mail_carry` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `spawn_center` smallint(5) UNSIGNED NOT NULL DEFAULT '150',
+  `spawn_width` smallint(5) UNSIGNED NOT NULL DEFAULT '50',
+  `spawn_grow` smallint(5) UNSIGNED NOT NULL DEFAULT '10',
+  `spawn_fill` tinyint(3) UNSIGNED NOT NULL DEFAULT '30',
+  `spawn_reserved` smallint(5) UNSIGNED NOT NULL DEFAULT '5',
+  `spawn_neighbours` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
+  `spawn_one_per_system` tinyint(1) UNSIGNED NOT NULL DEFAULT '1'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%config`
 --
 
 INSERT INTO `%PREFIX%config` (`uni`, `VERSION`, `sql_revision`, `users_amount`, `game_speed`, `fleet_speed`, `resource_multiplier`, `storage_multiplier`, `message_delete_behavior`, `message_delete_days`, `halt_speed`, `Fleet_Cdr`, `Defs_Cdr`, `initial_fields`, `uni_name`, `game_name`, `game_disable`, `close_reason`, `metal_basic_income`, `crystal_basic_income`, `deuterium_basic_income`, `energy_basic_income`, `LastSettedGalaxyPos`, `LastSettedSystemPos`, `LastSettedPlanetPos`, `noobprotection`, `noobprotectiontime`, `noobprotectionmulti`, `forum_url`, `adm_attack`, `debug`, `lang`, `stat`, `stat_level`, `stat_last_update`, `stat_settings`, `stat_update_time`, `stat_last_db_update`, `stats_fly_lock`, `cron_lock`, `ts_modon`, `ts_server`, `ts_tcpport`, `ts_udpport`, `ts_timeout`, `ts_version`, `ts_cron_last`, `ts_cron_interval`, `ts_login`, `ts_password`, `reg_closed`, `OverviewNewsFrame`, `OverviewNewsText`, `capaktiv`, `cappublic`, `capprivate`, `min_build_time`, `mail_active`, `mail_use`, `smtp_host`, `smtp_port`, `smtp_user`, `smtp_pass`, `smtp_ssl`, `smtp_sendmail`, `smail_path`, `user_valid`, `fb_on`, `fb_apikey`, `fb_skey`, `ga_active`, `ga_key`, `moduls`, `trade_allowed_ships`, `trade_charge`, `chat_closed`, `chat_allowchan`, `chat_allowmes`, `chat_allowdelmes`, `chat_logmessage`, `chat_nickchange`, `chat_botname`, `chat_channelname`, `chat_socket_active`, `chat_socket_host`, `chat_socket_ip`, `chat_socket_port`, `chat_socket_chatid`, `max_galaxy`, `max_system`, `max_planets`, `planet_factor`, `max_elements_build`, `max_elements_tech`, `max_elements_ships`, `min_player_planets`, `planets_tech`, `planets_officier`, `planets_per_tech`, `max_fleet_per_build`, `deuterium_cost_galaxy`, `max_dm_missions`, `max_overflow`, `moon_factor`, `moon_chance`, `darkmatter_cost_trader`, `factor_university`, `max_fleets_per_acs`, `debris_moon`, `vmode_min_time`, `gate_wait_time`, `metal_start`, `crystal_start`, `deuterium_start`, `darkmatter_start`, `ttf_file`, `ref_active`, `ref_bonus`, `ref_minpoints`, `ref_max_referals`, `del_oldstuff`, `del_user_manually`, `del_user_automatic`, `del_user_sendmail`, `sendmail_inactive`, `silo_factor`, `timezone`, `dst`, `energySpeed`, `disclamerAddress`, `disclamerPhone`, `disclamerMail`, `disclamerNotice`, `alliance_create_min_points`, `achievements_mines`, `achievements_tech`, `achievements_engine`, `achievements_colonization`, `achievements_moon`, `achievements_war`, `achievements_destroy`, `achievements_time`, `achievements_storage`, `achievements_community`, `achievements_fleet`, `achievements_darkmatter`, `achievements_planet`, `achievements_lab`) VALUES
-(1, '1.8.git', 0, 131, 37500, 10000, 12, 4, 0, 7, 1, 50, 0, 400, 'Risistar', 'Risistar', 1, 'La V19 est arrivée!', 20, 10, 0, 0, 1, 132, 7, 1, 10000, 10, 'https://discord.gg/Jh9fftx', 0, 0, 'fr', 1, 1, 0, 1000, 25, 0, 0, 0, 0, '', 0, 0, 1, 2, 0, 5, '', '', 0, 1, 'La V19 se prépare!', 1, '6Ld1w5YbAAAAABRnjwih2dctE67xZwGwEOGmk6Ur', '6Ld1w5YbAAAAAJ_9UT3-o_Fp9GJ1rPoAn0Bwcgtz', 1, 0, 0, '', 0, 'Paratonnerre', 'marchombre2172', '', '', '/usr/sbin/sendmail', 0, 0, '', '', '0', '', '1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;1', '202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,400,401,402,403,404,405,406,407,408,409,410,411,412,413', '100', 0, 1, 1, 0, 1, 1, '2Moons', 'Risistar', 0, '', '', 0, 1, 3, 300, 15, 1.5, 5, 3, 5, 1, 7, 5, 0.5, 1000000, 10, 2, 1.0, 2.0, 20, 100, 50, 5, 1, 259200, 3600, 500, 500, 100, 0, 'styles/resource/fonts/DroidSansMono.ttf', 0, 0, 0, 0, 10, 7, 200, 199, 0, 1, 'Europe/Paris', '0', 1, '', '', '', '', 0, 4, 4, 4, 3, 3, 3, 4, 3, 4, 3, 4, 5, 4, 4);
+(1, '1.8.git', 0, 0, 37500, 12500, 12, 4, 0, 7, 1, 50, 50, 400, 'Risistar', 'Risistar', 1, 'La Saison 20 est arrivée !', 20, 10, 0, 0, 1, 132, 7, 1, 10000, 10, 'https://discord.gg/Jh9fftx', 0, 0, 'fr', 1, 1, 0, 1000, 25, 0, 0, 0, 0, '', 0, 0, 1, 2, 0, 5, '', '', 0, 1, 'La Saison 20 est lancée !', 1, '6Ld1w5YbAAAAABRnjwih2dctE67xZwGwEOGmk6Ur', '6Ld1w5YbAAAAAJ_9UT3-o_Fp9GJ1rPoAn0Bwcgtz', 1, 0, 0, '', 0, 'Paratonnerre', 'marchombre2172', '', '', '/usr/sbin/sendmail', 0, 0, '', '', '0', '', '1;1;1;1;1;1;1;1;0;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;0;1;1;1;1;1;1;0;1;1;1;1;1;1', '202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,227,228,229,230,231,232,233,234,235,236,237,239,249', '55', 0, 1, 1, 0, 1, 1, '2Moons', 'Risistar', 0, '', '', 0, 1, 3, 300, 15, 1.0, 5, 3, 5, 1, 7, 5, 0.5, 1000000, 10, 2, 1.0, 2.0, 20, 100, 50, 5, 50, 259200, 3600, 500, 500, 100, 0, 'styles/resource/fonts/DroidSansMono.ttf', 0, 0, 0, 0, 0, 14, 0, 199, 0, 1, 'Europe/Paris', '0', 1, '', '', '', '', 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
 
 -- --------------------------------------------------------
 
@@ -373,21 +407,18 @@ CREATE TABLE `%PREFIX%cronjobs` (
   `nextTime` int(11) DEFAULT NULL,
   `lock` varchar(32) DEFAULT NULL,
   `lockedAt` int(11) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%cronjobs`
 --
 
 INSERT INTO `%PREFIX%cronjobs` (`cronjobID`, `name`, `isActive`, `min`, `hours`, `dom`, `month`, `dow`, `class`, `nextTime`, `lock`, `lockedAt`) VALUES
-(1, 'referral', 1, '*', '*', '*', '*', '*', 'ReferralCronjob', 1784926860, NULL, NULL),
 (2, 'statistic', 1, '*/5', '*', '*', '*', '*', 'StatisticCronjob', 1785012900, NULL, NULL),
 (3, 'daily', 1, '25', '2', '*', '*', '*', 'DailyCronjob', 1784939100, NULL, NULL),
 (4, 'cleaner', 1, '5', '2', '*', '*', '*', 'CleanerCronjob', 1784937900, NULL, NULL),
-(5, 'inactive', 1, '30', '1', '*', '*', '0,3,6', 'InactiveMailCronjob', 1785022200, NULL, NULL),
-(6, 'teamspeak', 0, '*', '*', '*', '*', '*', 'TeamSpeakCronjob', 1784926860, NULL, NULL),
+(5, 'inactive', 0, '30', '1', '*', '*', '0,3,6', 'InactiveMailCronjob', 1785022200, NULL, NULL),
 (7, 'databasedump', 1, '30', '1', '*', '*', '1', 'DumpCronjob', 1785108600, NULL, NULL),
-(8, 'tracking', 1, '8', '21', '*', '*', '0', 'TrackingCronjob', 1785092880, NULL, NULL),
 (9, 'DMForMail', 1, '0', '23', '*', '*', '*', 'DmMailCronjob', 1785013200, NULL, NULL);
 
 -- --------------------------------------------------------
@@ -400,7 +431,7 @@ CREATE TABLE `%PREFIX%cronjobs_log` (
   `cronjobId` int(11) UNSIGNED NOT NULL,
   `executionTime` datetime NOT NULL,
   `lockToken` varchar(32) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -416,7 +447,140 @@ CREATE TABLE `%PREFIX%diplo` (
   `accept` tinyint(1) UNSIGNED NOT NULL,
   `accept_text` varchar(255) NOT NULL,
   `universe` tinyint(3) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `%PREFIX%combat_failures`
+--
+
+CREATE TABLE `%PREFIX%combat_failures` (
+  `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `time` int(11) UNSIGNED NOT NULL,
+  `level` tinyint(3) UNSIGNED NOT NULL,
+  `source` varchar(16) NOT NULL,
+  `attempt` tinyint(3) UNSIGNED NOT NULL,
+  `seed` bigint DEFAULT NULL,
+  `error` text NOT NULL,
+  `composition` mediumtext NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `time` (`time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Structure de la table `%PREFIX%combat_telemetry`
+-- Season 20: time and memory of battles while the staff measures them (admin, Moteur de combat).
+--
+
+CREATE TABLE `%PREFIX%combat_telemetry` (
+  `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `time` int(11) UNSIGNED NOT NULL,
+  `source` varchar(8) NOT NULL DEFAULT 'game',
+  `level` tinyint(3) UNSIGNED NOT NULL DEFAULT 2,
+  `engine` varchar(12) NOT NULL DEFAULT 'ronch',
+  `fallback` tinyint(1) UNSIGNED NOT NULL DEFAULT 0,
+  `ms` float NOT NULL DEFAULT 0,
+  `peak_mb` float NOT NULL DEFAULT 0,
+  `units` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `stacks` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `players` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `rounds` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `time` (`time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Structure de la table `%PREFIX%expedition_config`
+-- Season 20: expedition settings tuned from the admin page, one JSON row per universe.
+--
+
+CREATE TABLE `%PREFIX%expedition_config` (
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `settings` text NOT NULL,
+  `updated_at` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`universe`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
+
+-- Season 20: one row per finished expedition, for the Expéditions page (kept all season).
+CREATE TABLE `%PREFIX%expedition_log` (
+  `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `owner` int(11) UNSIGNED NOT NULL,
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `fleet_id` bigint(20) UNSIGNED NOT NULL,
+  `ended_at` int(11) UNSIGNED NOT NULL,
+  `galaxy` tinyint(3) UNSIGNED NOT NULL,
+  `solar_system` smallint(5) UNSIGNED NOT NULL,
+  `hours` tinyint(3) UNSIGNED NOT NULL,
+  `hours_played` tinyint(3) UNSIGNED NOT NULL,
+  `outcome` varchar(12) NOT NULL,
+  `sent_metal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `sent_crystal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `sent_deuterium` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `net_metal` bigint(20) NOT NULL DEFAULT 0,
+  `net_crystal` bigint(20) NOT NULL DEFAULT 0,
+  `net_deuterium` bigint(20) NOT NULL DEFAULT 0,
+  `lost_metal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `lost_crystal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `lost_deuterium` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `ships_found` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `ships_lost` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `treasures_spotted` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `treasures_kept` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `report_id` int(11) UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `owner_ended` (`owner`, `ended_at`),
+  KEY `universe_ended` (`universe`, `ended_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Season 20: each player's expeditions summed per day (server time zone), written when a trip ends.
+CREATE TABLE `%PREFIX%expedition_daily` (
+  `owner` int(11) UNSIGNED NOT NULL,
+  `day` int(8) UNSIGNED NOT NULL,
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `trips` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `sent_metal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `sent_crystal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `sent_deuterium` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `net_metal` bigint(20) NOT NULL DEFAULT 0,
+  `net_crystal` bigint(20) NOT NULL DEFAULT 0,
+  `net_deuterium` bigint(20) NOT NULL DEFAULT 0,
+  `lost_metal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `lost_crystal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `lost_deuterium` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `ships_found` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `ships_lost` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `treasures_spotted` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  `treasures_kept` int(11) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`owner`, `day`),
+  KEY `universe_day` (`universe`, `day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Season 20: ships found by expeditions, per player, day and ship, for the Expéditions pages.
+CREATE TABLE `%PREFIX%expedition_found` (
+  `owner` int(11) UNSIGNED NOT NULL,
+  `day` int(8) UNSIGNED NOT NULL,
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `ship_id` smallint(5) UNSIGNED NOT NULL,
+  `amount` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`owner`, `day`, `ship_id`),
+  KEY `universe_day` (`universe`, `day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Season 20: resources each player took from raids (kind 0, loot) and debris fields (kind 1), for the admin
+-- activity page.
+CREATE TABLE `%PREFIX%raid_log` (
+  `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `owner` int(11) UNSIGNED NOT NULL,
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `at` int(11) UNSIGNED NOT NULL,
+  `kind` tinyint(1) UNSIGNED NOT NULL,
+  `metal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `crystal` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `deuterium` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `universe_at` (`universe`, `at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -454,8 +618,9 @@ CREATE TABLE `%PREFIX%fleets` (
   `fleet_mess` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `start_time` int(11) DEFAULT NULL,
   `fleet_busy` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
-  `hasCanceled` tinyint(1) UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `hasCanceled` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `fleet_expedition_state` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -468,7 +633,7 @@ CREATE TABLE `%PREFIX%fleet_event` (
   `time` int(11) NOT NULL,
   `lock` varchar(32) DEFAULT NULL,
   `lockedAt` int(11) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -484,7 +649,7 @@ CREATE TABLE `%PREFIX%log` (
   `time` int(11) UNSIGNED NOT NULL,
   `data` text NOT NULL,
   `universe` tinyint(3) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -524,7 +689,7 @@ CREATE TABLE `%PREFIX%log_fleets` (
   `fleet_busy` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `hasCanceled` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
   `fleet_state` tinyint(3) UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -538,7 +703,7 @@ CREATE TABLE `%PREFIX%lostpassword` (
   `time` int(10) UNSIGNED NOT NULL,
   `hasChanged` tinyint(1) NOT NULL DEFAULT '0',
   `fromIP` varchar(40) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -552,13 +717,15 @@ CREATE TABLE `%PREFIX%messages` (
   `message_sender` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `message_time` int(11) NOT NULL DEFAULT '0',
   `message_type` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `message_kind` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `message_from` varchar(128) DEFAULT NULL,
   `message_subject` varchar(255) DEFAULT NULL,
   `message_text` text,
   `message_unread` tinyint(4) NOT NULL DEFAULT '1',
   `message_universe` tinyint(3) UNSIGNED NOT NULL,
-  `message_deleted` int(11) UNSIGNED DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `message_deleted` int(11) UNSIGNED DEFAULT NULL,
+  `outbox_hidden` tinyint(1) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -588,7 +755,7 @@ CREATE TABLE `%PREFIX%spy_reports` (
   UNIQUE KEY `message_id` (`message_id`),
   KEY `owner_viewed` (`owner_id`, `viewed`),
   KEY `owner_target_time` (`owner_id`, `galaxy`, `system`, `planet`, `planet_type`, `report_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -599,7 +766,7 @@ CREATE TABLE `%PREFIX%spy_reports` (
 CREATE TABLE `%PREFIX%multi` (
   `multiID` int(11) NOT NULL,
   `userID` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -613,7 +780,24 @@ CREATE TABLE `%PREFIX%news` (
   `date` int(11) NOT NULL,
   `title` varchar(64) NOT NULL,
   `text` text NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
+
+--
+-- Contenu de la table `%PREFIX%news`
+--
+
+INSERT INTO `%PREFIX%news` (`id`, `user`, `date`, `title`, `text`) VALUES
+(1, 'Para', 1692111804, 'Fin de la saison et début du FFA', 'Un joueur a atteint le niveau ultime de Technologie, Escalade 25. Par conséquent, la saison est considérée comme terminée, parce que bon, le spam de vaisseau gratuit est un poil trop fort.\n\nComme la saison est finie, je lance le Free For All : TOUS les joueurs auront escalade 25 (en plus de leurs recherches actuelles), ce qui donne des vaisseaux gratuits.\n\nAlors amusez vous dans ce Sandbox et gg à Envisselie.'),
+(2, 'Para', 1702931510, '[ANNONCE] La v14 arrive', 'Risistar v14 arrive enfin!\n\nAu programme : Une nouvelle classe et quelques reworks (exploration et toutes les anciennes classes. On a fix explorateur aussi.)\n\nPour le discord, l\'invitation est <a href="https://discord.com/invite/ZstQJxM">juste ici!</a>'),
+(3, 'Para', 1703267233, 'Fin de la v13', 'C\'est fini. La v13 est définitivement clôturée.\n\nLa v14 va s\'ouvrir d\'ici à quelques heures.'),
+(4, 'Para', 1703296452, 'La V14 est sortie!', ''),
+(5, 'Para', 1720370684, '[ANNONCE] La v15 arrive', 'Au programme : Du rééquilibrage sur des vaisseaux vraiment trop OP.\n\nPour le reste, on va dire que ça a dû être repoussé.\n\nPour le discord, l\'invitation est <a href="https://discord.com/invite/ZstQJxM">juste ici!</a>'),
+(6, 'Para', 1720824277, '[ANNONCE] Décalage de la V15', 'Salut,\n\nsuite à une manipulation honteuse des votes, le jeu ne démarrera pas à 15h mais à 8h.\n\nVoilà.'),
+(7, 'Para', 1735737702, 'Fin de la v15 et préparation de la v16', 'Salut!\n\nLa v16 arrive aujourd\'hui à 15h. Pas d\'annonce sur JVC cette fois ci, j\'ai trop été malade pour faire ne serait-ce qu\'une seule modification significative du jeu.\n\nLa V16 sera donc une mini-version sur laquelle je testerai potentiellement des trucs pour la v17.\n\nDe plus, le cadeau de Noël est décalé à la v17 aussi.\n\nA tout à l\'heure!'),
+(8, 'Para', 1752328187, 'La V17 est sur l\'horizon!', 'La V17 arrive, préparez vous!\n\nAujourd\'hui, à 16h!'),
+(9, 'Para', 1766237138, 'La V18 arrive!', 'La V18 est en cours de déploiement!\n\nAu programme : énorme buff de scientifique avec une mécanique unique, la possibilité de TOUT construire sur les lunes.'),
+(10, 'Para', 1766239338, 'La V18 est lancée!', 'Bon jeu!\n\nPour le discord, l\'invitation est <a href="https://discord.com/invite/ZstQJxM">juste ici!</a>'),
+(11, 'Para', 1783787206, 'Rendez-vous le 14 juillet!', 'Pour cette saison, rework des classes et accélération du jeu.\n\nPlus, on vote pour une accélération de la vitesse du jeu sur le Discord.\n\nPour le discord, l\'invitation est <a href="https://discord.com/invite/ZstQJxM">juste ici!</a>');
 
 -- --------------------------------------------------------
 
@@ -629,7 +813,7 @@ CREATE TABLE `%PREFIX%notes` (
   `title` varchar(32) DEFAULT NULL,
   `text` text,
   `universe` tinyint(3) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -690,6 +874,7 @@ CREATE TABLE `%PREFIX%planets` (
   `mondbasis` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `phalanx` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `sprungtor` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `post_mail` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `small_ship_cargo` bigint(20) NOT NULL DEFAULT '0',
   `big_ship_cargo` bigint(20) NOT NULL DEFAULT '0',
   `light_hunter` bigint(20) NOT NULL DEFAULT '0',
@@ -769,6 +954,7 @@ CREATE TABLE `%PREFIX%planets` (
   `destructor_shipment` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `interceptor_shipment` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `battleship_two_shipment` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
+  `corsair_corvette` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `misil_launcher` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `small_laser` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `big_laser` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
@@ -799,8 +985,18 @@ CREATE TABLE `%PREFIX%planets` (
   `id_luna` int(11) NOT NULL DEFAULT '0',
   `b_hangar_time` int(11) NOT NULL DEFAULT '0',
   `LastMIP` bigint(20) NOT NULL DEFAULT '0',
-  `percentShield` int(11) NOT NULL DEFAULT '100'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `percentShield` int(11) NOT NULL DEFAULT '100',
+  `lair_tier` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `moon_role` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `moon_arrival` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `moon_origin` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `moon_departure` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `lair_home_galaxy` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `lair_home_system` smallint(5) UNSIGNED NOT NULL DEFAULT '0',
+  `lair_night` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `lair_step` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `abandoned_until` int(11) UNSIGNED NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -810,11 +1006,11 @@ CREATE TABLE `%PREFIX%planets` (
 
 CREATE TABLE `%PREFIX%raports` (
   `rid` varchar(32) NOT NULL,
-  `raport` text NOT NULL,
+  `raport` mediumtext NOT NULL,
   `time` int(11) NOT NULL,
   `attacker` varchar(255) NOT NULL DEFAULT '',
   `defender` varchar(255) NOT NULL DEFAULT ''
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -826,7 +1022,7 @@ CREATE TABLE `%PREFIX%records` (
   `userID` int(10) UNSIGNED NOT NULL,
   `elementID` smallint(5) UNSIGNED NOT NULL,
   `level` bigint(20) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -846,7 +1042,7 @@ CREATE TABLE `%PREFIX%session` (
   `lastplusfive` int(11) NOT NULL DEFAULT '0',
   `lastplussix` int(11) NOT NULL DEFAULT '0',
   `created` int(11) NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -862,13 +1058,22 @@ CREATE TABLE `%PREFIX%shortcuts` (
   `system` smallint(5) UNSIGNED NOT NULL,
   `planet` tinyint(3) UNSIGNED NOT NULL,
   `type` tinyint(1) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
 --
 -- Structure de la table `%PREFIX%statpoints`
 --
+
+CREATE TABLE `%PREFIX%ranking_hourly` (
+  `hour_id` int unsigned NOT NULL,
+  `universe` tinyint unsigned NOT NULL,
+  `id_owner` int unsigned NOT NULL,
+  `points` double NOT NULL,
+  `position` int unsigned NOT NULL,
+  PRIMARY KEY (`hour_id`, `universe`, `id_owner`)
+) ENGINE=InnoDB;
 
 CREATE TABLE `%PREFIX%statpoints` (
   `id_owner` int(11) UNSIGNED NOT NULL DEFAULT '0',
@@ -895,7 +1100,7 @@ CREATE TABLE `%PREFIX%statpoints` (
   `total_old_rank` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `total_points` double(50,0) UNSIGNED NOT NULL DEFAULT '0',
   `total_count` bigint(20) UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -905,14 +1110,104 @@ CREATE TABLE `%PREFIX%statpoints` (
 
 CREATE TABLE `%PREFIX%system` (
   `dbVersion` int(10) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%system`
 --
 
 INSERT INTO `%PREFIX%system` (`dbVersion`) VALUES
-(9);
+(10);
+
+CREATE TABLE `%PREFIX%placement_zones` (
+  `universe` tinyint unsigned NOT NULL,
+  `galaxy` int unsigned NOT NULL,
+  `expansions` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`universe`, `galaxy`)
+) ENGINE=InnoDB;
+
+-- --------------------------------------------------------
+
+--
+-- Structure des tables `%PREFIX%lair_templates` et `%PREFIX%lair_doctrines`
+--
+
+-- One lair template and one lair account per universe. With scaling on, the raid value, the garrison
+-- force and the garrison combat bonus follow the curve "day:value:force:bonus;..." over the season days,
+-- value being the net reward of one raid in metal + 2 crystal + 4 deuterium and bonus the % added to the
+-- weapons, shields and armour of the garrison (as techs, +10 % a level); with it off, the fixed value
+-- applies, the doctrines put their ships as entered and the bonus is 0. Each lair draws one doctrine a day
+-- at the renewal hour (server time). A player attacks at most daily_attacks lairs and each lair lair_attacks
+-- times in 24 rolling hours (0 = no limit). With scaling on, each lair also draws each day a garrison size
+-- (size_min..size_max of the value), a depot (depot_min..depot_max, drawn apart) and the share of each ship
+-- type (+/- mix_spread); a doctrine is drawn as often as its weight. A doctrine is a few combat ship types in fixed proportions, worth
+-- value x curve force x its force factor, plus the Grands Transporteurs that carry the whole depot.
+-- Every move_every lair days (0 = never) each lair moves to a free position of another system at most move_radius
+-- systems from its home position, at a time it draws from 2 to 6 hours after the renewal; it keeps the doctrine of
+-- the day before until then.
+-- 18 lairs (1 per 50 systems), created at install.
+CREATE TABLE `%PREFIX%lair_templates` (
+  `tier` tinyint(3) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `name` varchar(32) NOT NULL DEFAULT 'Repaire Pirate',
+  `owner_id` int(11) UNSIGNED NOT NULL DEFAULT '0',
+  `target` smallint(5) UNSIGNED NOT NULL DEFAULT '0',
+  `scaling` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
+  `value` double(50,0) UNSIGNED NOT NULL DEFAULT '0',
+  `curve` varchar(255) NOT NULL DEFAULT '',
+  `leaning` decimal(3,2) UNSIGNED NOT NULL DEFAULT '0.50',
+  `renewal_hour` tinyint(2) UNSIGNED NOT NULL DEFAULT '23',
+  `daily_attacks` tinyint(3) UNSIGNED NOT NULL DEFAULT '3',
+  `lair_attacks` tinyint(3) UNSIGNED NOT NULL DEFAULT '1',
+  `size_min` decimal(3,2) UNSIGNED NOT NULL DEFAULT '0.60',
+  `size_max` decimal(3,2) UNSIGNED NOT NULL DEFAULT '1.40',
+  `depot_min` decimal(3,2) UNSIGNED NOT NULL DEFAULT '0.70',
+  `depot_max` decimal(3,2) UNSIGNED NOT NULL DEFAULT '1.30',
+  `mix_spread` decimal(3,2) UNSIGNED NOT NULL DEFAULT '0.30',
+  `move_every` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `move_radius` tinyint(3) UNSIGNED NOT NULL DEFAULT '10',
+  PRIMARY KEY (`tier`),
+  UNIQUE KEY `universe` (`universe`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `%PREFIX%lair_doctrines` (
+  `tier` tinyint(3) UNSIGNED NOT NULL,
+  `slot` tinyint(3) UNSIGNED NOT NULL,
+  `name` varchar(32) NOT NULL,
+  `min_day` smallint(5) UNSIGNED NOT NULL DEFAULT '1',
+  `force_factor` decimal(5,2) UNSIGNED NOT NULL DEFAULT '1.00',
+  `weight` smallint(5) UNSIGNED NOT NULL DEFAULT '10',
+  `garrison` varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`tier`, `slot`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `%PREFIX%lair_templates` (`universe`, `name`, `target`, `scaling`, `value`, `curve`, `leaning`)
+SELECT c.`uni`, 'Repaire Pirate', 18, 1, 280000, '1:30000:4.485:15;3:60000:5.692:55;7:240000:5.462:85;14:550000:3.65:125;21:876350:4.175:140;30:1390046:5.0:170;40:2150000:6.0:190;63:4540000:9.4:220;100:6810000:19.3:260', 0.50
+FROM `%PREFIX%config` c
+WHERE NOT EXISTS (SELECT 1 FROM `%PREFIX%lair_templates` t WHERE t.`universe` = c.`uni`)
+ORDER BY c.`uni`;
+
+INSERT INTO `%PREFIX%lair_doctrines` (`tier`, `slot`, `name`, `min_day`, `force_factor`, `weight`, `garrison`)
+SELECT t.`tier`, d.`slot`, d.`name`, d.`min_day`, d.`force_factor`, d.`weight`, d.`garrison` FROM `%PREFIX%lair_templates` t
+CROSS JOIN (SELECT 1 AS slot, 'Essaim' AS name, 3 AS min_day, 1.36 AS force_factor, 100 AS weight, '240,369;242,8;245,4;252,3' AS garrison
+  UNION ALL SELECT 2, 'Rempart', 3, 1.50, 50, '240,308;242,44;245,16;252,7'
+  UNION ALL SELECT 3, 'Rempart lourd', 3, 1.85, 50, '240,77;242,11;245,4;252,4'
+  UNION ALL SELECT 4, 'Avant-garde', 3, 1.51, 100, '240,182;245,6;252,5'
+  UNION ALL SELECT 5, 'Armada', 3, 1.55, 50, '240,232;242,24;245,6;252,5'
+  UNION ALL SELECT 6, 'Armada lourde', 3, 1.92, 50, '240,232;242,24;245,6;252,9'
+  UNION ALL SELECT 7, 'Frappe', 1, 1.62, 100, '245,12;252,11'
+  UNION ALL SELECT 8, 'Lames', 3, 1.37, 100, '245,4;251,9;252,3'
+  UNION ALL SELECT 9, 'Garde', 1, 1.42, 100, '242,22;245,3;252,2'
+  UNION ALL SELECT 10, 'Bastion', 3, 1.18, 100, '240,137;245,3;252,1'
+  UNION ALL SELECT 11, 'Maraudeurs', 3, 1.36, 100, '240,386;245,4;251,7;252,5'
+  UNION ALL SELECT 12, 'Meute', 3, 1.40, 100, '242,13;245,2;251,8;252,3'
+  UNION ALL SELECT 13, 'Voile', 1, 1.78, 100, '242,8;245,1;252,2'
+  UNION ALL SELECT 14, 'Nuée', 3, 1.30, 100, '240,290;245,5;251,10;252,3'
+  UNION ALL SELECT 15, 'Épée', 1, 1.42, 100, '245,3;251,19;252,6'
+  UNION ALL SELECT 16, 'Mirage', 5, 2.10, 20, '252,1'
+  UNION ALL SELECT 17, 'Colosse', 55, 1.25, 100, '245,49;246,1;251,88') d
+WHERE NOT EXISTS (SELECT 1 FROM `%PREFIX%lair_doctrines` x WHERE x.`tier` = t.`tier`)
+ORDER BY t.`tier`, d.`slot`;
 
 -- --------------------------------------------------------
 
@@ -928,7 +1223,7 @@ CREATE TABLE `%PREFIX%ticket` (
   `subject` varchar(255) NOT NULL,
   `status` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
   `time` int(10) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -944,7 +1239,7 @@ CREATE TABLE `%PREFIX%ticket_answer` (
   `time` int(10) UNSIGNED NOT NULL,
   `subject` varchar(255) NOT NULL,
   `message` mediumtext NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -955,7 +1250,7 @@ CREATE TABLE `%PREFIX%ticket_answer` (
 CREATE TABLE `%PREFIX%ticket_category` (
   `categoryID` int(11) NOT NULL,
   `name` varchar(32) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%ticket_category`
@@ -975,8 +1270,11 @@ CREATE TABLE `%PREFIX%topkb` (
   `units` double(50,0) UNSIGNED NOT NULL,
   `result` varchar(1) NOT NULL,
   `time` int(11) NOT NULL,
-  `universe` tinyint(3) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `universe` tinyint(3) UNSIGNED NOT NULL,
+  `moon` tinyint(1) UNSIGNED NOT NULL DEFAULT 0,
+  `kind` tinyint(1) UNSIGNED NOT NULL DEFAULT 0,
+  `category` tinyint(1) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -992,6 +1290,7 @@ CREATE TABLE `%PREFIX%users` (
   `email_2` varchar(64) NOT NULL DEFAULT '',
   `lang` varchar(2) NOT NULL DEFAULT 'fr',
   `authattack` tinyint(1) NOT NULL DEFAULT '0',
+  `is_corsair` tinyint(1) NOT NULL DEFAULT '0',
   `authlevel` tinyint(1) NOT NULL DEFAULT '0',
   `rights` text,
   `id_planet` int(11) UNSIGNED NOT NULL DEFAULT '0',
@@ -1000,6 +1299,7 @@ CREATE TABLE `%PREFIX%users` (
   `system` smallint(5) UNSIGNED NOT NULL DEFAULT '0',
   `planet` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `darkmatter` double(50,0) NOT NULL DEFAULT '0',
+  `post_mail_progress` int(10) UNSIGNED NOT NULL DEFAULT '0',
   `user_lastip` varchar(40) NOT NULL DEFAULT '',
   `ip_at_reg` varchar(40) NOT NULL DEFAULT '',
   `register_time` int(11) NOT NULL DEFAULT '0',
@@ -1008,11 +1308,12 @@ CREATE TABLE `%PREFIX%users` (
   `timezone` varchar(32) NOT NULL DEFAULT 'Europe/London',
   `planet_sort` tinyint(1) NOT NULL DEFAULT '0',
   `planet_sort_order` tinyint(1) NOT NULL DEFAULT '0',
+  `planet_list_style` tinyint(1) NOT NULL DEFAULT '1',
   `spio_anz` int(10) UNSIGNED NOT NULL DEFAULT '1',
   `settings_fleetactions` tinyint(2) UNSIGNED NOT NULL DEFAULT '3',
   `settings_esp` tinyint(1) NOT NULL DEFAULT '1',
   `settings_wri` tinyint(1) NOT NULL DEFAULT '1',
-  `settings_bud` tinyint(1) NOT NULL DEFAULT '1',
+  `settings_bud` tinyint(1) NOT NULL DEFAULT '0',
   `settings_mis` tinyint(1) NOT NULL DEFAULT '1',
   `settings_blockPM` tinyint(1) NOT NULL DEFAULT '0',
   `urlaubs_modus` tinyint(1) NOT NULL DEFAULT '0',
@@ -1050,7 +1351,6 @@ CREATE TABLE `%PREFIX%users` (
   `exploration_radar` tinyint(3) NOT NULL DEFAULT '0',
   `carried_operations` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `quantum_radar` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
-  `post_mail` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `dm_application` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `ally_id` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `ally_register_time` int(11) NOT NULL DEFAULT '0',
@@ -1071,11 +1371,15 @@ CREATE TABLE `%PREFIX%users` (
   `rpg_raideur` tinyint(2) NOT NULL DEFAULT '0',
   `rpg_empereur` tinyint(22) NOT NULL DEFAULT '0',
   `rpg_horus` int(11) NOT NULL DEFAULT '0',
+  `rpg_infini_prod` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
+  `rpg_infini_combat` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `class_explorer` tinyint(4) NOT NULL DEFAULT '0',
   `class_raider` tinyint(4) NOT NULL DEFAULT '0',
   `class_miner` tinyint(4) NOT NULL DEFAULT '0',
   `class_lone` tinyint(4) NOT NULL DEFAULT '0',
   `class_merchant` int(11) NOT NULL DEFAULT '0',
+  `class_corsair` tinyint(4) NOT NULL DEFAULT '0',
+  `corsair_moons_given` tinyint(1) NOT NULL DEFAULT '0',
   `class_ability_bruiser` int(11) NOT NULL DEFAULT '0',
   `class_ability_engineer` int(11) NOT NULL DEFAULT '0',
   `class_ability_lucky` int(11) NOT NULL DEFAULT '0',
@@ -1091,6 +1395,14 @@ CREATE TABLE `%PREFIX%users` (
   `banaday` int(11) NOT NULL DEFAULT '0',
   `hof` tinyint(1) NOT NULL DEFAULT '1',
   `spyMessagesMode` tinyint(1) NOT NULL DEFAULT '0',
+  `combatReportClassic` tinyint(1) NOT NULL DEFAULT '0',
+  `spy_reports_view` tinyint(1) NOT NULL DEFAULT '1',
+  `spy_reports_keep` tinyint(3) unsigned NOT NULL DEFAULT '10',
+  `spy_delete_confirm` tinyint(1) NOT NULL DEFAULT '1',
+  `oldSimulator` tinyint(1) NOT NULL DEFAULT '0',
+  `combatReportTab` tinyint(1) NOT NULL DEFAULT '0',
+  `build_sub_style` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `sim_runs` smallint(5) UNSIGNED NOT NULL DEFAULT '200',
   `wons` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `loos` int(11) UNSIGNED NOT NULL DEFAULT '0',
   `draws` int(11) UNSIGNED NOT NULL DEFAULT '0',
@@ -1131,14 +1443,17 @@ CREATE TABLE `%PREFIX%users` (
   `achievements_colonization1` int(11) NOT NULL DEFAULT '0',
   `achievements_colonization2` int(11) NOT NULL DEFAULT '0',
   `achievements_colonization3` int(11) NOT NULL DEFAULT '0',
+  `achievements_colonization4` int(11) NOT NULL DEFAULT '0',
   `achievements_moon` int(11) NOT NULL DEFAULT '0',
   `achievements_moon1` int(11) NOT NULL DEFAULT '0',
   `achievements_moon2` int(11) NOT NULL DEFAULT '0',
   `achievements_moon3` int(11) NOT NULL DEFAULT '0',
+  `achievements_moon4` int(11) NOT NULL DEFAULT '0',
   `achievements_war` int(11) NOT NULL DEFAULT '0',
   `achievements_war1` int(11) NOT NULL DEFAULT '0',
   `achievements_war2` int(11) NOT NULL DEFAULT '0',
   `achievements_war3` int(11) NOT NULL DEFAULT '0',
+  `achievements_war4` int(11) NOT NULL DEFAULT '0',
   `achievements_destroy` int(11) NOT NULL DEFAULT '0',
   `achievements_destroy1` int(11) NOT NULL DEFAULT '0',
   `achievements_destroy2` int(11) NOT NULL DEFAULT '0',
@@ -1148,6 +1463,7 @@ CREATE TABLE `%PREFIX%users` (
   `achievements_time1` int(11) NOT NULL DEFAULT '0',
   `achievements_time2` int(11) NOT NULL DEFAULT '0',
   `achievements_time3` int(11) NOT NULL DEFAULT '0',
+  `achievements_time4` int(11) NOT NULL DEFAULT '0',
   `achievements_storage` int(11) NOT NULL DEFAULT '0',
   `achievements_storage1` int(11) NOT NULL DEFAULT '0',
   `achievements_storage2` int(11) NOT NULL DEFAULT '0',
@@ -1157,6 +1473,13 @@ CREATE TABLE `%PREFIX%users` (
   `achievements_community1` int(11) NOT NULL DEFAULT '0',
   `achievements_community2` int(11) NOT NULL DEFAULT '0',
   `achievements_community3` int(11) NOT NULL DEFAULT '0',
+  `achievements_community4` int(11) NOT NULL DEFAULT '0',
+  `ach_stay_ally_done` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `ach_moon_destroyed` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `ach_attacks` int(10) UNSIGNED NOT NULL DEFAULT '0',
+  `ach_recycling_done` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+  `ach_expedition_done` int(10) UNSIGNED NOT NULL DEFAULT '0',
+  `ach_acs_done` tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
   `achievements_fleet` int(11) NOT NULL DEFAULT '0',
   `achievements_fleet1` int(11) NOT NULL DEFAULT '0',
   `achievements_fleet2` int(11) NOT NULL DEFAULT '0',
@@ -1167,7 +1490,6 @@ CREATE TABLE `%PREFIX%users` (
   `achievements_darkmatter2` int(11) NOT NULL DEFAULT '0',
   `achievements_darkmatter3` int(11) NOT NULL DEFAULT '0',
   `achievements_darkmatter4` int(11) NOT NULL DEFAULT '0',
-  `achievements_darkmatter5` int(11) NOT NULL DEFAULT '0',
   `achievements_planet` int(11) NOT NULL DEFAULT '0',
   `achievements_planet1` int(11) NOT NULL DEFAULT '0',
   `achievements_planet2` int(11) NOT NULL DEFAULT '0',
@@ -1179,7 +1501,7 @@ CREATE TABLE `%PREFIX%users` (
   `achievements_lab3` int(11) NOT NULL DEFAULT '0',
   `achievements_lab4` int(11) NOT NULL DEFAULT '0',
   `user_lastclient` varchar(255) NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1190,7 +1512,7 @@ CREATE TABLE `%PREFIX%users` (
 CREATE TABLE `%PREFIX%users_to_acs` (
   `userID` int(10) UNSIGNED NOT NULL,
   `acsID` int(10) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1202,7 +1524,7 @@ CREATE TABLE `%PREFIX%users_to_extauth` (
   `id` int(11) NOT NULL,
   `account` varchar(64) NOT NULL,
   `mode` varchar(32) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1215,7 +1537,7 @@ CREATE TABLE `%PREFIX%users_to_topkb` (
   `uid` int(11) NOT NULL,
   `username` varchar(128) NOT NULL,
   `role` tinyint(1) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1236,7 +1558,7 @@ CREATE TABLE `%PREFIX%users_valid` (
   `referralID` int(11) DEFAULT NULL,
   `externalAuthUID` varchar(128) DEFAULT NULL,
   `externalAuthMethod` varchar(32) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 -- --------------------------------------------------------
 
@@ -1317,8 +1639,9 @@ CREATE TABLE `%PREFIX%vars` (
   `storage903` varchar(255) DEFAULT NULL,
   `shipclass` int(11) DEFAULT NULL,
   `nodebris` int(11) NOT NULL DEFAULT '0',
-  `carriercapacity` text
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `carriercapacity` text,
+  `techtreeVisible` tinyint(1) UNSIGNED NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%vars`
@@ -1330,7 +1653,7 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (3, 'deuterium_sintetizer', 0, '1', 0, 1.50, 255, 225, 75, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '(10 * $BuildLevel * pow((1.1), $BuildLevel) * (0.1 * $BuildLevelFactor))', '- (20 * ($BuildLevel) * pow((1.1), ($BuildLevel))) * (0.1 * $BuildLevelFactor)', NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (4, 'solar_plant', 0, '1', 0, 1.50, 255, 75, 30, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, '(20 * $BuildLevel * pow((1.1), $BuildLevel)) * (0.1 * $BuildLevelFactor)', NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (6, 'university', 0, '1', 0, 2.25, 255, 1000000, 750000, 2000000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(12, 'fusion_plant', 0, '1', 0, 2.00, 255, 900, 360, 180, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '- (10 * $BuildLevel * pow(1.1,$BuildLevel) * (0.05 * $BuildLevelFactor)) *(1.05 + $BuildEnergy * 0.04) * $BuildLevel ', '(30 * $BuildLevel * pow((1.05 + $BuildEnergy * 0.01), $BuildLevel)) * (0.1 * $BuildLevelFactor) + (0.1 * $BuildLevelFactor)', NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(12, 'fusion_plant', 0, '1', 0, 1.90, 255, 900, 360, 180, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, '- (65 * $BuildLevel * pow(1.1, $BuildLevel) * (0.1 * $BuildLevelFactor))', '(30 * $BuildLevel * pow((1.05 + $BuildEnergy * 0.01), $BuildLevel)) * (0.1 * $BuildLevelFactor) + (0.1 * $BuildLevelFactor)', NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (14, 'robot_factory', 0, '1,3', 0, 2.00, 255, 400, 120, 200, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (15, 'nano_factory', 0, '1', 0, 2.10, 255, 1000000, 500000, 100000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (21, 'hangar', 0, '1,3', 0, 2.00, 255, 400, 200, 100, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1342,7 +1665,7 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (34, 'ally_deposit', 0, '1', 1, 2.00, 1, 2000, 4000, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (41, 'mondbasis', 0, '3', 0, 2.00, 255, 20000, 40000, 20000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (42, 'phalanx', 0, '3', 0, 2.00, 255, 20000, 40000, 20000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(43, 'sprungtor', 0, '3', 0, 2.00, 255, 2000000, 4000000, 2000000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(43, 'sprungtor', 0, '3', 0, 3.00, 3, 2000000, 4000000, 2000000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (44, 'silo', 0, '1', 0, 2.00, 255, 20000, 20000, 1000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (106, 'spy_tech', 100, '1,3', 0, 2.00, 255, 200, 1000, 200, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (108, 'computer_tech', 100, '1,3', 0, 2.00, 255, 0, 400, 600, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1363,12 +1686,12 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (132, 'crystal_proc_tech', 100, '1,3', 0, 2.00, 255, 1000, 750, 500, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (133, 'deuterium_proc_tech', 100, '1,3', 0, 2.00, 255, 1250, 1000, 750, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (134, 'zoulman_tech', 100, '1,3', 0, 2.00, 255, 600000, 800000, 1500000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(135, 'post_mail', 100, '1,3', 0, 2.00, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(135, 'post_mail', 0, '1', 0, 2.00, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (136, 'dm_application', 100, '1,3', 0, 2.00, 255, 25000, 25000, 20000, 15000, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (137, 'potato_crown', 100, '1,3', 0, 2.00, 255, 4500, 3500, 2000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (138, 'centralisation', 100, '1,3', 0, 2.00, 255, 4500, 3500, 2000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.10, 0.10, 0.10, -0.02, -0.02, -0.02, -0.02, 0.10, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (139, 'escalation', 100, '1,3', 0, 2.00, 255, 4500, 3500, 2000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.10, 0.10, 0.10, 0.00, 0.00, -0.04, 0.00, 0.00, 0.00, 0.00, 0.10, -0.01, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(140, 'exploration_radar', 100, '1,3', 0, 6.00, 7, 5000, 4000, 1500, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(140, 'exploration_radar', 100, '1,3', 0, 5.00, 5, 10000, 8000, 3000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (141, 'carried_operations', 100, '1,3', 0, 2.00, 255, 5000, 4000, 1500, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (142, 'quantum_radar', 100, '1,3', 0, 2.00, 1, 50000000, 40000000, 15000000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (143, 'larrysluckycoin', 100, '1,3', 0, 2.00, 255, 4500, 3500, 2000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1377,27 +1700,26 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (202, 'small_ship_cargo', 200, '1,3', 0, 1.00, NULL, 2000, 2000, 0, 0, 0, 10, 20, 4, 5000, 10000, NULL, NULL, NULL, NULL, 5000, 5, 10, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
 (203, 'big_ship_cargo', 200, '1,3', 0, 1.00, NULL, 6000, 6000, 0, 0, 0, 50, 50, 1, 7500, 7500, NULL, NULL, NULL, NULL, 25000, 5, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
 (204, 'light_hunter', 200, '1,3', 0, 1.00, NULL, 3000, 1000, 0, 0, 0, 20, 20, 1, 12500, 12500, NULL, NULL, NULL, NULL, 50, 50, 10, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
-(205, 'heavy_hunter', 200, '1,3', 0, 1.00, NULL, 6000, 4000, 0, 0, 0, 75, 75, 2, 10000, 15000, NULL, NULL, NULL, NULL, 100, 150, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
+(205, 'heavy_hunter', 200, '1,3', 0, 1.00, NULL, 6000, 4000, 0, 0, 0, 75, 75, 2, 10000, 10000, NULL, NULL, NULL, NULL, 100, 150, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
 (206, 'crusher', 200, '1,3', 0, 1.00, NULL, 20000, 7000, 2000, 0, 0, 300, 300, 2, 15000, 15000, NULL, NULL, NULL, NULL, 800, 400, 50, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
 (207, 'battle_ship', 200, '1,3', 0, 1.00, NULL, 45000, 15000, 0, 0, 0, 250, 250, 3, 10000, 10000, NULL, NULL, NULL, NULL, 1500, 1000, 200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
 (208, 'colonizer', 200, '1,3', 0, 1.00, NULL, 10000, 20000, 10000, 0, 0, 1000, 1000, 2, 2500, 2500, NULL, NULL, NULL, NULL, 7500, 50, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
 (209, 'recycler', 200, '1,3', 0, 1.00, NULL, 10000, 6000, 2000, 0, 0, 300, 300, 1, 3000, 3000, NULL, NULL, NULL, NULL, 20000, 1, 10, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
 (210, 'spy_sonde', 200, '1,3', 0, 1.00, NULL, 0, 1000, 0, 0, 0, 1, 1, 1, 100000000, 100000000, NULL, NULL, NULL, NULL, 10, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
-(211, 'bomber_ship', 200, '1,3', 0, 1.00, NULL, 50000, 25000, 15000, 0, 0, 1000, 1000, 2, 6000, NULL, NULL, NULL, NULL, NULL, 500, 1200, 500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
+(211, 'bomber_ship', 200, '1,3', 0, 1.00, NULL, 50000, 25000, 15000, 0, 0, 1000, 1000, 5, 6000, 6000, NULL, NULL, NULL, NULL, 500, 1200, 500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
 (212, 'solar_satelit', 200, '1,3', 0, 1.00, NULL, 0, 2000, 500, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, '((($BuildTemp + 160) / 6) * (0.1 * $BuildLevelFactor) * $BuildLevel)', NULL, NULL, NULL, NULL, 3, 0, NULL),
-(213, 'destructor', 200, '1,3', 0, 1.00, NULL, 60000, 50000, 15000, 0, 0, 1000, 1000, 3, 6000, 6000, NULL, NULL, NULL, NULL, 2000, 2000, 650, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(213, 'destructor', 200, '1,3', 0, 1.00, NULL, 60000, 50000, 15000, 0, 0, 750, 750, 3, 6000, 6000, NULL, NULL, NULL, NULL, 2000, 2000, 650, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
 (214, 'prototype_moon_crusher', 200, '1,3', 0, 1.00, NULL, 50000, 40000, 1000000, 0, 0, 10000, 10000, 3, 200, 200, NULL, NULL, NULL, NULL, 1000000, 200, 500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(215, 'battleship', 200, '1,3', 0, 1.00, NULL, 30000, 40000, 15000, 0, 0, 250, 250, 3, 10000, 10000, NULL, NULL, NULL, NULL, 750, 1500, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(215, 'battleship', 200, '1,3', 0, 1.00, NULL, 30000, 40000, 15000, 0, 0, 250, 250, 3, 10000, 10000, NULL, NULL, NULL, NULL, 750, 1500, 500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
 (216, 'lune_noir', 200, '1,3', 0, 1.00, NULL, 8000000, 2000000, 1500000, 0, 0, 15000, 15000, 3, 900, 900, NULL, NULL, NULL, NULL, 15000000, 150000, 70000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(217, 'ev_transporter', 200, '1,3', 0, 1.00, NULL, 35000, 20000, 1500, 0, 0, 90, 90, 3, 6000, 6000, NULL, NULL, NULL, NULL, 400000000, 50, 120, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
+(217, 'ev_transporter', 200, '1,3', 0, 1.00, NULL, 20000, 20000, 1000, 0, 0, 60, 60, 3, 5000, 5000, NULL, NULL, NULL, NULL, 100000, 5, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
 (218, 'star_crasher', 200, '1,3', 0, 1.00, NULL, 275000000, 130000000, 60000000, 0, 0, 10000, 10000, 3, 10, 10, NULL, NULL, NULL, NULL, 50000000, 35000000, 2000000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(219, 'giga_recykler', 200, '1,3', 0, 1.00, NULL, 1000000, 600000, 500000, 0, 0, 300, 600, 3, 7500, 7500, NULL, NULL, NULL, NULL, 200000000, 1, 1000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
-(220, 'dm_ship', 200, '1,3', 0, 1.00, NULL, 150000, 223000, 500000, 0, 0, 10000, 100000, 3, 100, 100, NULL, NULL, NULL, NULL, 6000000, 5, 50000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
-(221, 'battleship_two', 200, '1,3', 0, 1.00, NULL, 60000, 30000, 0, 0, 0, 400, 400, 3, 11000, 11000, NULL, NULL, NULL, NULL, 1000, 1300, 600, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(219, 'giga_recykler', 200, '1,3', 0, 1.00, NULL, 30000, 20000, 5000, 0, 0, 300, 300, 3, 3000, 3000, NULL, NULL, NULL, NULL, 80000, 1, 200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
+(220, 'dm_ship', 200, '1,3', 0, 1.00, NULL, 150000, 223000, 500000, 0, 0, 10000, 10000, 3, 100, 100, NULL, NULL, NULL, NULL, 6000000, 5, 50000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
+(221, 'battleship_two', 200, '1,3', 0, 1.00, NULL, 60000, 30000, 0, 0, 0, 400, 400, 3, 11000, 11000, NULL, NULL, NULL, NULL, 1000, 1300, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
 (222, 'interceptor', 200, '1,3', 0, 1.00, NULL, 30000, 40000, 40000, 0, 0, 250, 250, 3, 13000, 13000, NULL, NULL, NULL, NULL, 1200, 1800, 800, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(223, 'viauldout', 200, '1,3', 0, 1.00, NULL, 4000, 1500, 1000, 0, 0, 20, 20, 3, 12500, 12500, NULL, NULL, NULL, NULL, 50, 200, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
-(224, 'heavy_cruiser', 200, '1,3', 0, 1.00, NULL, 40000, 14000, 5000, 0, 0, 350, 350, 3, 15000, 15000, NULL, NULL, NULL, NULL, 1000, 700, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
-(225, 'thanatos_class', 200, '1,3', 0, 1.00, NULL, 5000000, 4000000, 1000000, 0, 0, 10000, 10000, 3, 600, 600, NULL, NULL, NULL, NULL, 1000000, 110000, 50000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, ''),
+(223, 'viauldout', 200, '1,3', 0, 1.00, NULL, 4000, 1500, 1000, 0, 0, 20, 20, 2, 12000, 12000, NULL, NULL, NULL, NULL, 50, 120, 40, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
+(224, 'heavy_cruiser', 200, '1,3', 0, 1.00, NULL, 40000, 14000, 5000, 0, 0, 350, 350, 3, 13000, 13000, NULL, NULL, NULL, NULL, 1000, 700, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
 (226, 'kamikaze_sonde', 200, '1,3', 0, 1.00, NULL, 1, 1, 5000000, 0, 7500000, 5, 5, 3, 10000000, 10000000, NULL, NULL, NULL, NULL, 25, 10000000, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
 (227, 'impulsion_mine', 200, '1,3', 0, 1.00, NULL, 2000, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 120, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3, 0, NULL),
 (228, 'emp_mine', 200, '1,3', 0, 1.00, NULL, 8000, 2000, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 400, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3, 0, NULL),
@@ -1406,28 +1728,20 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (231, 'space_shipyard', 200, '1,3', 1, 1.00, NULL, 5000000, 4500000, 1000000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 20000, 75000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3, 0, NULL),
 (232, 'Daedalus', 200, '1,3', 0, 1.00, NULL, 20000, 30000, 100000, 0, 0, 600, 600, 3, 13000, 13000, NULL, NULL, NULL, NULL, 10000, 800, 2500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
 (233, 'edlm', 200, '1,3', 0, 1.00, NULL, 10000000, 4000000, 2000000, 0, 500, 20000, 20000, 3, 1200, 1200, NULL, NULL, NULL, NULL, 25000000, 250000, 150000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(234, 'Epinglaj', 200, '1,3', 0, 1.00, NULL, 4000, 1600, 1750, 0, 1, 20, 20, 3, 23000, 23000, NULL, NULL, NULL, NULL, 200, 250, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
-(235, 'hunter', 200, '1,3', 0, 1.00, NULL, 30000, 42500, 50000, 0, 5, 250, 250, 3, 25000, 25000, NULL, NULL, NULL, NULL, 2000, 2500, 1500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(236, 'enforcer', 200, '1,3', 0, 1.00, NULL, 65000, 35000, 0, 0, 5, 400, 400, 3, 21000, 21000, NULL, NULL, NULL, NULL, 2200, 1800, 1350, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(237, 'demolisher', 200, '1,3', 0, 1.00, NULL, 70000, 60000, 17000, 0, 10, 1000, 1000, 3, 16000, 16000, NULL, NULL, NULL, NULL, 4000, 2700, 1700, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(234, 'Epinglaj', 200, '1,3', 0, 1.00, NULL, 4000, 1500, 1000, 0, 2, 20, 20, 3, 12000, 12000, NULL, NULL, NULL, NULL, 200, 165, 80, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
+(235, 'hunter', 200, '1,3', 0, 1.00, NULL, 30000, 40000, 40000, 0, 10, 250, 250, 3, 15000, 15000, NULL, NULL, NULL, NULL, 2000, 2500, 1500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(236, 'enforcer', 200, '1,3', 0, 1.00, NULL, 60000, 30000, 0, 0, 10, 400, 400, 3, 12000, 12000, NULL, NULL, NULL, NULL, 2200, 1800, 1200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(237, 'demolisher', 200, '1,3', 0, 1.00, NULL, 60000, 50000, 15000, 0, 20, 1000, 1000, 3, 8000, 8000, NULL, NULL, NULL, NULL, 4000, 2700, 1500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
 (238, 'QuatSansDisse', 200, '1,3', 0, 1.00, NULL, 10000000000000, 10000000000000, 0, 0, 0, 1, 1, 3, 4294967295, 4294967295, NULL, NULL, NULL, NULL, 4294967295, 4294967295, 4294967295, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 7, 0, '226,2000'),
 (239, 'gilbert', 200, '1,3', 0, 1.00, 25000, 20000, 25000, 5000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 7, 0, NULL),
-(240, 'essaim', 200, '1,3', 0, 1.00, NULL, 2000, 1000, 0, 0, 0, 20, 20, 1, 14000, 14000, NULL, NULL, NULL, NULL, 50, 40, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
-(241, 'antictransport', 200, '1,3', 0, 1.00, NULL, 2000, 1500, 0, 0, 0, 10, 20, 4, 6000, 12000, NULL, NULL, NULL, NULL, 4000, 0, 28, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
-(242, 'defender', 200, '1,3', 0, 1.00, NULL, 16000, 7000, 2000, 0, 0, 300, 300, 2, 17000, 17000, NULL, NULL, NULL, NULL, 800, 400, 75, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
-(243, 'warrior', 200, '1,3', 0, 1.00, NULL, 50000, 30000, 0, 0, 0, 400, 400, 3, 13000, 13000, NULL, NULL, NULL, NULL, 1000, 1000, 800, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(244, 'reckless', 200, '1,3', 0, 1.00, NULL, 10000, 42500, 50000, 0, 5, 250, 250, 3, 27500, 27500, NULL, NULL, NULL, NULL, 2000, 2000, 1200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(245, 'striker', 200, '1,3', 0, 1.00, NULL, 60000, 60000, 17000, 0, 5, 1000, 1000, 3, 17000, 17000, NULL, NULL, NULL, NULL, 4000, 2300, 2700, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(246, 'overgrowth', 200, '1,3', 0, 1.00, NULL, 7000000, 2000000, 1500000, 0, 0, 15000, 15000, 3, 1500, 1500, NULL, NULL, NULL, NULL, 15000000, 120000, 100000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(247, 'dawn', 200, '1,3', 0, 1.00, NULL, 225000000, 130000000, 60000000, 0, 0, 10000, 10000, 3, 50, 50, NULL, NULL, NULL, NULL, 50000000, 25000000, 3000000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(248, 'arrow', 200, '1,3', 0, 1.00, NULL, 6000, 2000, 0, 0, 0, 20, 20, 1, 16000, 16000, NULL, NULL, NULL, NULL, 75, 100, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
-(249, 'exaltedtransport', 200, '1,3', 0, 1.00, NULL, 5000, 5000, 0, 0, 0, 10, 20, 4, 8000, 16000, NULL, NULL, NULL, NULL, 10000, 10, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, NULL),
-(250, 'guardian', 200, '1,3', 0, 1.00, NULL, 35000, 10000, 5000, 0, 0, 350, 350, 3, 19000, 19000, NULL, NULL, NULL, NULL, 1000, 600, 200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
-(251, 'blade', 200, '1,3', 0, 1.00, NULL, 80000, 30000, 0, 0, 0, 400, 400, 3, 15000, 15000, NULL, NULL, NULL, NULL, 1000, 1800, 1000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(252, 'mirage', 200, '1,3', 0, 1.00, NULL, 40000, 42500, 50000, 0, 100, 150, 150, 3, 30000, 30000, NULL, NULL, NULL, NULL, 2000, 2750, 2000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(253, 'divinehand', 200, '1,3', 0, 1.00, NULL, 90000, 60000, 17000, 0, 100, 1000, 1000, 3, 19000, 19000, NULL, NULL, NULL, NULL, 4000, 3000, 2500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
-(254, 'avatar', 200, '1,3', 0, 1.00, NULL, 10000000, 2000000, 1500000, 0, 0, 15000, 15000, 3, 2000, 2000, NULL, NULL, NULL, NULL, 15000000, 175000, 110000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
-(255, 'ragnarok', 200, '1,3', 0, 1.00, NULL, 375000000, 130000000, 60000000, 0, 0, 100, 100, 3, 200, 200, NULL, NULL, NULL, NULL, 50000000, 55000000, 4000000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
+(240, 'essaim', 200, '1,3', 0, 1.00, NULL, 1500, 750, 250, 0, 0, 20, 20, 1, 13500, 13500, NULL, NULL, NULL, NULL, 50, 40, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 2, 0, NULL),
+(242, 'defender', 200, '1,3', 0, 1.00, NULL, 17000, 8000, 4000, 0, 0, 300, 300, 2, 15000, 15000, NULL, NULL, NULL, NULL, 800, 350, 150, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, NULL),
+(245, 'striker', 200, '1,3', 0, 1.00, NULL, 55000, 50000, 21500, 0, 0, 1000, 1000, 3, 7000, 7000, NULL, NULL, NULL, NULL, 4000, 2300, 900, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(251, 'blade', 200, '1,3', 0, 1.00, NULL, 50000, 25000, 10000, 0, 0, 400, 400, 3, 11500, 11500, NULL, NULL, NULL, NULL, 1000, 1600, 850, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(252, 'mirage', 200, '1,3', 0, 1.00, NULL, 25000, 42500, 45000, 0, 0, 250, 250, 3, 14000, 14000, NULL, NULL, NULL, NULL, 2000, 2200, 1200, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5, 0, NULL),
+(246, 'overgrowth', 200, '1,3', 0, 1.00, NULL, 10000000, 2000000, 2850000, 0, 0, 15000, 15000, 3, 2000, 2000, NULL, NULL, NULL, NULL, 15000000, 175000, 110000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
+(249, 'exaltedtransport', 200, '1,3', 0, 1.00, NULL, 20000, 20000, 1000, 0, 1, 90, 90, 3, 5500, 5500, NULL, NULL, NULL, NULL, 150000, 150, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, ''),
+(255, 'ragnarok', 200, '1,3', 0, 1.00, NULL, 375000000, 130000000, 116500000, 0, 0, 100, 100, 3, 200, 200, NULL, NULL, NULL, NULL, 50000000, 55000000, 4000000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, NULL),
 (256, 'logistics_drone', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 0, 1, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
 (257, 'recycle_drone', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, NULL, NULL, NULL, NULL, 0, 1, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
 (258, 'advanced_recycle_drone', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, 0, 2, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
@@ -1438,14 +1752,14 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (263, 'advanced_torpedo_fighter', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 0, 250, 15, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
 (264, 'rafale', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 0, 300, 50, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
 (265, 'carried_bomber', 200, '1,3', 0, 1.00, NULL, 1, 0, 0, 0, 0, 0, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 0, 55, 5, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000, 0, NULL),
-(266, 'experiment_carrier', 200, '1,3', 0, 1.00, NULL, 10000, 5000, 5000, 0, 0, 300, 300, 2, 10000, 15000, NULL, NULL, NULL, NULL, 1000, 10, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '259,2'),
-(267, 'air_superiority_carrier', 200, '1,3', 0, 1.00, NULL, 15000, 7000, 2500, 0, 0, 300, 300, 2, 12000, 15000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '260,5'),
-(268, 'antiship_carrier', 200, '1,3', 0, 1.00, NULL, 15000, 7000, 2500, 0, 0, 300, 300, 2, 12000, 15000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '261,2'),
-(269, 'multi_carrier', 200, '1,3', 0, 1.00, NULL, 14000, 8000, 3000, 0, 0, 300, 300, 2, 12000, 15000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '260,3;261,3'),
-(270, 'advanced_air_superiority_carrier', 200, '1,3', 0, 1.00, NULL, 30000, 20000, 7500, 0, 0, 400, 400, 3, 14000, 15000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '262,15'),
-(271, 'advanced_antiship_carrier', 200, '1,3', 0, 1.00, NULL, 30000, 20000, 7500, 0, 0, 400, 400, 3, 14000, 15000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '263,10'),
-(272, 'advanced_mixed_carrier', 200, '1,3', 0, 1.00, NULL, 27500, 22500, 8000, 0, 0, 400, 400, 3, 14000, 15000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '262,10;263,5'),
-(273, 'omni_carrier', 200, '1,3', 0, 1.00, NULL, 60000, 40000, 10000, 0, 0, 400, 400, 3, 14000, 15000, NULL, NULL, NULL, NULL, 3500, 35, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '264,5'),
+(266, 'experiment_carrier', 200, '1,3', 0, 1.00, NULL, 10000, 5000, 5000, 0, 0, 300, 300, 2, 10000, 10000, NULL, NULL, NULL, NULL, 1000, 10, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '259,2'),
+(267, 'air_superiority_carrier', 200, '1,3', 0, 1.00, NULL, 15000, 7000, 2500, 0, 0, 300, 300, 2, 12000, 12000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '260,5'),
+(268, 'antiship_carrier', 200, '1,3', 0, 1.00, NULL, 15000, 7000, 2500, 0, 0, 300, 300, 2, 12000, 12000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '261,2'),
+(269, 'multi_carrier', 200, '1,3', 0, 1.00, NULL, 14000, 8000, 3000, 0, 0, 300, 300, 2, 12000, 12000, NULL, NULL, NULL, NULL, 1000, 15, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '260,3;261,3'),
+(270, 'advanced_air_superiority_carrier', 200, '1,3', 0, 1.00, NULL, 30000, 20000, 7500, 0, 0, 400, 400, 3, 14000, 14000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '262,15'),
+(271, 'advanced_antiship_carrier', 200, '1,3', 0, 1.00, NULL, 30000, 20000, 7500, 0, 0, 400, 400, 3, 14000, 14000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '263,10'),
+(272, 'advanced_mixed_carrier', 200, '1,3', 0, 1.00, NULL, 27500, 22500, 8000, 0, 0, 400, 400, 3, 14000, 14000, NULL, NULL, NULL, NULL, 2500, 20, 250, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '262,10;263,5'),
+(273, 'omni_carrier', 200, '1,3', 0, 1.00, NULL, 60000, 40000, 10000, 0, 0, 400, 400, 3, 14000, 14000, NULL, NULL, NULL, NULL, 3500, 35, 400, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4, 0, '264,5'),
 (274, 'fs_r91', 200, '1,3', 0, 1.00, NULL, 5000000, 4000000, 2000000, 0, 0, 10000, 10000, 3, 600, 600, NULL, NULL, NULL, NULL, 1000000, 4000, 25000, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 6, 0, '262,2500;263,7500;264,200;265,250'),
 (275, 'viauldout_shipment', 200, '1,3', 0, 1.00, NULL, 4000000, 1500000, 1000000, 0, 0, 20000, 20000, 3, 12500, 12500, NULL, NULL, NULL, NULL, 50000, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1001, 1, '223,1000'),
 (276, 'heavy_cruiser_shipment', 200, '1,3', 0, 1.00, NULL, 4000000, 1400000, 500000, 0, 0, 35000, 35000, 3, 15000, 15000, NULL, NULL, NULL, NULL, 100000, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1001, 1, '224,100'),
@@ -1453,6 +1767,7 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (278, 'interceptor_shipment', 200, '1,3', 0, 1.00, NULL, 750000, 1000000, 1000000, 0, 0, 6250, 6250, 3, 13000, 13000, NULL, NULL, NULL, NULL, 30000, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1001, 1, '222,25');
 INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePerPlanet`, `factor`, `maxLevel`, `cost901`, `cost902`, `cost903`, `cost911`, `cost921`, `consumption1`, `consumption2`, `speedTech`, `speed1`, `speed2`, `speed2Tech`, `speed2onLevel`, `speed3Tech`, `speed3onLevel`, `capacity`, `attack`, `defend`, `timeBonus`, `bonusAttack`, `bonusDefensive`, `bonusShield`, `bonusBuildTime`, `bonusResearchTime`, `bonusShipTime`, `bonusDefensiveTime`, `bonusResource`, `bonusEnergy`, `bonusResourceStorage`, `bonusShipStorage`, `bonusFlyTime`, `bonusFleetSlots`, `bonusPlanets`, `bonusSpyPower`, `bonusExpedition`, `bonusGateCoolTime`, `bonusMoreFound`, `bonusAttackUnit`, `bonusDefensiveUnit`, `bonusShieldUnit`, `bonusBuildTimeUnit`, `bonusResearchTimeUnit`, `bonusShipTimeUnit`, `bonusDefensiveTimeUnit`, `bonusResourceUnit`, `bonusEnergyUnit`, `bonusResourceStorageUnit`, `bonusShipStorageUnit`, `bonusFlyTimeUnit`, `bonusFleetSlotsUnit`, `bonusPlanetsUnit`, `bonusSpyPowerUnit`, `bonusExpeditionUnit`, `bonusGateCoolTimeUnit`, `bonusMoreFoundUnit`, `speedFleetFactor`, `production901`, `production902`, `production903`, `production911`, `production921`, `storage901`, `storage902`, `storage903`, `shipclass`, `nodebris`, `carriercapacity`) VALUES
 (279, 'battleship_two_shipment', 200, '1,3', 0, 1.00, NULL, 3000000, 1500000, 0, 0, 0, 20000, 20000, 3, 11000, 11000, NULL, NULL, NULL, NULL, 50000, 0, 0, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1001, 1, '221,50'),
+(280, 'corsair_corvette', 200, '1,3', 0, 1.00, NULL, 12000, 2000, 12000, 0, 0, 100, 100, 6, 15000, 15000, NULL, NULL, NULL, NULL, 5000, 3000, 600, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 7, 0, NULL),
 (401, 'misil_launcher', 400, '1,3', 0, 1.00, NULL, 2000, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 80, 20, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (402, 'small_laser', 400, '1,3', 0, 1.00, NULL, 1500, 500, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 100, 25, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (403, 'big_laser', 400, '1,3', 0, 1.00, NULL, 6000, 2000, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 250, 100, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1472,22 +1787,24 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (417, 'planetary_hangar', 400, '1,3', 0, 1.00, NULL, 35000, 30000, 10000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 500, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '262,5;263,5;264,1;'),
 (502, 'interceptor_misil', 500, '1,3', 0, 1.00, NULL, 10000, 1000, 2000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 1, 1, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (503, 'interplanetary_misil', 500, '1,3', 0, 1.00, NULL, 8500, 2500, 5000, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 12000, 1, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(601, 'rpg_geologue', 600, '1,3', 0, 1.00, 20, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(602, 'rpg_amiral', 600, '1,3', 0, 1.00, 20, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.05, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(603, 'rpg_ingenieur', 600, '1,3', 0, 1.00, 10, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(604, 'rpg_technocrate', 600, '1,3', 0, 1.00, 10, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(605, 'rpg_constructeur', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(606, 'rpg_scientifique', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(607, 'rpg_stockeur', 600, '1,3', 0, 1.00, 2, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(608, 'rpg_defenseur', 600, '1,3', 0, 1.00, 20, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(609, 'rpg_bunker', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(610, 'rpg_espion', 600, '1,3', 0, 1.00, 10, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.07, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(611, 'rpg_commandant', 600, '1,3', 0, 1.00, 10, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(612, 'rpg_destructeur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(601, 'rpg_geologue', 600, '1,3', 0, 1.00, 15, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(602, 'rpg_amiral', 600, '1,3', 0, 1.00, 15, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.03, 0.03, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(603, 'rpg_ingenieur', 600, '1,3', 0, 1.00, 10, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(604, 'rpg_technocrate', 600, '1,3', 0, 1.00, 8, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(605, 'rpg_constructeur', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(606, 'rpg_scientifique', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.06, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(607, 'rpg_stockeur', 600, '1,3', 0, 1.00, 4, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(608, 'rpg_defenseur', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.06, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(609, 'rpg_bunker', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 300, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.15, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.20, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(610, 'rpg_espion', 600, '1,3', 0, 1.00, 2, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(611, 'rpg_commandant', 600, '1,3', 0, 1.00, 8, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(612, 'rpg_destructeur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (613, 'rpg_general', 600, '1,3', 0, 1.00, 3, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(614, 'rpg_raideur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(615, 'rpg_empereur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 2.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(616, 'rpg_horus', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.25, 0.25, 0.25, 0.00, 0.00, 0.00, 0.00, 0.25, 0.00, 0.00, 0.00, -0.25, 15.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(614, 'rpg_raideur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 300, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 2.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(615, 'rpg_empereur', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 800, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.10, -0.10, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 2.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(616, 'rpg_horus', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 800, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.20, 0.20, 0.20, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.10, 10.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(617, 'rpg_infini_prod', 600, '1,3', 0, 1.00, 255, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(618, 'rpg_infini_combat', 600, '1,3', 0, 1.00, 255, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.02, 0.02, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (651, 'admin', 600, '1,3', 0, 1.00, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (652, 'class_explorer', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (653, 'class_raider', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1495,15 +1812,16 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (655, 'class_lone', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (656, 'class_merchant', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (657, 'npc_class_pirate', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(658, 'class_ability_bruiser', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(659, 'class_ability_engineer', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(660, 'class_ability_lucky', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(661, 'class_ability_electrician', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.50, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(662, 'class_ability_researcher', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(663, 'class_ability_experimentor', 600, '1,3', 0, 2.00, 4, 0, 0, 0, 0, 200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(664, 'class_ability_potato_crown', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(665, 'class_ability_negociator', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(666, 'class_ability_lunar', 600, '1,3', 0, 2.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(658, 'class_ability_bruiser', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(659, 'class_ability_engineer', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(660, 'class_ability_lucky', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, -0.10, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(661, 'class_ability_electrician', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.40, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(662, 'class_ability_researcher', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(663, 'class_ability_experimentor', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(664, 'class_ability_potato_crown', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(665, 'class_ability_negociator', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(666, 'class_ability_lunar', 600, '1,3', 0, 1.00, 5, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(667, 'class_corsair', 600, '1,3', 0, 1.00, 1, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (701, 'dm_attack', 700, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 86400, 0.25, 0.25, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (702, 'dm_defensive', 700, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 86400, 0.00, 0.00, 0.25, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (703, 'dm_buildtime', 700, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 86400, 0.00, 0.00, 0.00, -0.25, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
@@ -1513,54 +1831,63 @@ INSERT INTO `%PREFIX%vars` (`elementID`, `name`, `class`, `onPlanetType`, `onePe
 (707, 'dm_fleettime', 700, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 100, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 86400, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.25, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1111, 'achievements_mines1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1112, 'achievements_mines2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1113, 'achievements_mines3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1114, 'achievements_mines4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1115, 'achievements_tech1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1116, 'achievements_tech2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1117, 'achievements_tech3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1118, 'achievements_tech4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1119, 'achievements_engine1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1120, 'achievements_engine2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1121, 'achievements_engine3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1122, 'achievements_engine4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1123, 'achievements_colonization1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1124, 'achievements_colonization2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1125, 'achievements_colonization3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1126, 'achievements_moon1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1127, 'achievements_moon2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1128, 'achievements_moon3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1113, 'achievements_mines3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1114, 'achievements_mines4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1115, 'achievements_tech1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1116, 'achievements_tech2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1117, 'achievements_tech3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1118, 'achievements_tech4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1119, 'achievements_engine1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1120, 'achievements_engine2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1121, 'achievements_engine3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1122, 'achievements_engine4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1123, 'achievements_colonization1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1124, 'achievements_colonization2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1125, 'achievements_colonization3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1126, 'achievements_moon1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1127, 'achievements_moon2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1128, 'achievements_moon3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1129, 'achievements_war1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.02, 0.02, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1130, 'achievements_war2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.05, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1131, 'achievements_war3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1132, 'achievements_destroy1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1133, 'achievements_destroy2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1134, 'achievements_destroy3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1135, 'achievements_destroy4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1136, 'achievements_time1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1137, 'achievements_time2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1138, 'achievements_time3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1139, 'achievements_storage1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1140, 'achievements_storage2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1141, 'achievements_storage3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1142, 'achievements_storage4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1143, 'achievements_community2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1130, 'achievements_war2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.02, 0.02, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1131, 'achievements_war3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.03, 0.03, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1132, 'achievements_destroy1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1133, 'achievements_destroy2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1134, 'achievements_destroy3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1135, 'achievements_destroy4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1136, 'achievements_time1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.03, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1137, 'achievements_time2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1138, 'achievements_time3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1139, 'achievements_storage1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1140, 'achievements_storage2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1141, 'achievements_storage3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.08, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1142, 'achievements_storage4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.12, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1161, 'achievements_community1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1162, 'achievements_community4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1163, 'achievements_colonization4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.06, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1164, 'achievements_moon4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.06, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1165, 'achievements_war4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.03, 0.03, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1166, 'achievements_time4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1143, 'achievements_community2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1144, 'achievements_community3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1145, 'achievements_fleet1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, -0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1146, 'achievements_fleet2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1147, 'achievements_fleet3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1148, 'achievements_fleet4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1149, 'achievements_darkmatter1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1150, 'achievements_darkmatter2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1151, 'achievements_darkmatter3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1152, 'achievements_darkmatter4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1146, 'achievements_fleet2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1147, 'achievements_fleet3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1148, 'achievements_fleet4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1149, 'achievements_darkmatter1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1150, 'achievements_darkmatter2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1151, 'achievements_darkmatter3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.04, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1152, 'achievements_darkmatter4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1153, 'achievements_planet1', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1154, 'achievements_planet2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1155, 'achievements_planet3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1156, 'achievements_planet4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1154, 'achievements_planet2', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1155, 'achievements_planet3', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
+(1156, 'achievements_planet4', 800, '1,3', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1157, 'achievements_lab1', 800, '', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1158, 'achievements_lab2', 800, '', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
 (1159, 'achievements_lab3', 800, '', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, 0.00, -0.03, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL),
-(1160, 'achievements_lab4', 800, '', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.05, -0.05, -0.05, -0.05, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL);
+(1160, 'achievements_lab4', 800, '', 0, 1.00, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, -0.05, -0.05, -0.05, -0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL);
+
+-- Shown in the techtree and battle simulator even while disabled (admin Activation page, "Visible Techtree").
+UPDATE `%PREFIX%vars` SET `techtreeVisible` = 1 WHERE `elementID` IN (226, 238, 667);
 
 -- --------------------------------------------------------
 
@@ -1572,7 +1899,7 @@ CREATE TABLE `%PREFIX%vars_lock` (
   `elementID` int(11) NOT NULL,
   `lockID` int(11) NOT NULL,
   `locked` int(11) NOT NULL DEFAULT '1'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Déchargement des données de la table `%PREFIX%vars_lock`
@@ -1601,26 +1928,12 @@ INSERT INTO `%PREFIX%vars_lock` (`elementID`, `lockID`, `locked`) VALUES
 (615, 616, 1),
 (616, 615, 1),
 (240, 21, 1),
-(241, 21, 1),
 (242, 21, 1),
-(242, 21, 1),
-(243, 21, 1),
-(244, 21, 1),
 (245, 21, 1),
-(246, 21, 1),
-(247, 21, 1),
-(248, 21, 1),
-(249, 21, 1),
-(250, 21, 1),
 (251, 21, 1),
 (252, 21, 1),
-(253, 21, 1),
-(254, 21, 1),
+(246, 21, 1),
 (255, 21, 1),
-(250, 21, 1),
-(251, 21, 1),
-(250, 21, 1),
-(251, 21, 1),
 (256, 21, 1),
 (257, 21, 1),
 (258, 21, 1),
@@ -1656,7 +1969,17 @@ INSERT INTO `%PREFIX%vars_lock` (`elementID`, `lockID`, `locked`) VALUES
 (665, 664, 1),
 (665, 666, 1),
 (666, 664, 1),
-(666, 665, 1);
+(666, 665, 1),
+(652, 667, 1),
+(653, 667, 1),
+(654, 667, 1),
+(655, 667, 1),
+(656, 667, 1),
+(667, 652, 1),
+(667, 653, 1),
+(667, 654, 1),
+(667, 655, 1),
+(667, 656, 1);
 
 -- --------------------------------------------------------
 
@@ -1668,7 +1991,7 @@ CREATE TABLE `%PREFIX%vars_rapidfire` (
   `elementID` int(11) NOT NULL,
   `rapidfireID` int(11) NOT NULL,
   `shoots` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%vars_rapidfire`
@@ -1684,7 +2007,8 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (205, 202, 3),
 (205, 210, 5),
 (205, 212, 5),
-(206, 204, 6),
+(206, 204, 8),
+(206, 234, 2),
 (206, 401, 10),
 (206, 210, 5),
 (206, 212, 5),
@@ -1703,25 +2027,7 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (213, 210, 5),
 (213, 212, 5),
 (213, 215, 2),
-(213, 402, 10),
-(225, 210, 1250),
-(225, 212, 1250),
-(225, 202, 250),
-(225, 203, 250),
-(225, 208, 250),
-(225, 209, 250),
-(225, 204, 200),
-(225, 205, 100),
-(225, 206, 33),
-(225, 207, 30),
-(225, 211, 25),
-(225, 215, 15),
-(225, 213, 5),
-(225, 401, 200),
-(225, 402, 200),
-(225, 403, 100),
-(225, 404, 50),
-(225, 405, 100),
+(213, 402, 20),
 (215, 202, 3),
 (215, 203, 3),
 (215, 205, 4),
@@ -1729,6 +2035,20 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (215, 207, 10),
 (215, 210, 5),
 (215, 212, 5),
+(215, 224, 2),
+(215, 240, 10),
+(215, 204, 3),
+(207, 242, 2),
+(213, 242, 3),
+(215, 242, 3),
+(224, 242, 2),
+(234, 242, 3),
+(236, 242, 4),
+(237, 217, 2),
+(237, 219, 2),
+(237, 224, 2),
+(237, 240, 3),
+(237, 251, 3),
 (216, 210, 1250),
 (216, 212, 1250),
 (216, 202, 250),
@@ -1741,7 +2061,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (216, 209, 250),
 (216, 211, 25),
 (216, 213, 5),
-(216, 225, 2),
 (216, 215, 15),
 (216, 401, 400),
 (216, 402, 200),
@@ -1776,26 +2095,24 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (220, 212, 5),
 (221, 210, 5),
 (221, 212, 5),
-(225, 221, 30),
 (216, 221, 30),
 (218, 221, 30),
 (222, 210, 20),
+(222, 215, 3),
 (222, 212, 20),
-(222, 215, 10),
 (222, 221, 5),
 (222, 204, 5),
 (222, 205, 5),
 (222, 206, 5),
 (213, 222, 5),
-(225, 222, 20),
+(213, 224, 2),
 (216, 222, 20),
 (218, 222, 20),
 (223, 210, 10),
 (223, 212, 10),
-(223, 204, 4),
-(223, 206, 5),
+(223, 204, 2),
+(215, 223, 3),
 (222, 223, 10),
-(225, 223, 100),
 (216, 223, 100),
 (218, 223, 100),
 (224, 204, 12),
@@ -1805,7 +2122,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (224, 206, 5),
 (224, 223, 6),
 (222, 224, 5),
-(225, 224, 30),
 (216, 224, 30),
 (218, 224, 30),
 (226, 202, 1000),
@@ -1831,9 +2147,7 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (226, 222, 1000),
 (226, 223, 1000),
 (226, 224, 1000),
-(226, 225, 10),
 (226, 226, 1),
-(225, 226, 1),
 (224, 226, 1),
 (223, 226, 1),
 (222, 226, 1),
@@ -1864,7 +2178,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (231, 211, 10),
 (216, 231, 10),
 (218, 231, 10),
-(225, 231, 10),
 (238, 202, 1000000),
 (238, 203, 1000000),
 (238, 204, 1000000),
@@ -1888,7 +2201,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (238, 222, 1000000),
 (238, 223, 1000000),
 (238, 224, 1000000),
-(238, 225, 1000000),
 (238, 226, 1000000),
 (238, 231, 1000000),
 (238, 232, 1000000),
@@ -1909,7 +2221,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (227, 210, 5),
 (227, 226, 1),
 (206, 227, 6),
-(225, 227, 200),
 (216, 227, 200),
 (218, 227, 200),
 (222, 227, 5),
@@ -1919,7 +2230,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (238, 227, 1000000),
 (228, 226, 1),
 (213, 228, 2),
-(225, 228, 80),
 (216, 228, 80),
 (218, 228, 80),
 (222, 228, 10),
@@ -1956,8 +2266,8 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (226, 230, 10),
 (238, 230, 1000000),
 (221, 204, 4),
-(221, 205, 4),
-(221, 206, 4),
+(221, 205, 3),
+(221, 206, 2),
 (265, 404, 10),
 (265, 407, 10),
 (265, 408, 10),
@@ -1967,12 +2277,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (234, 204, 10),
 (234, 205, 10),
 (234, 223, 2),
-(234, 206, 5),
 (234, 226, 1),
 (234, 227, 4),
 (222, 234, 5),
 (215, 234, 2),
-(225, 234, 75),
 (216, 234, 100),
 (218, 234, 100),
 (224, 234, 6),
@@ -1992,8 +2300,7 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 227, 10),
 (235, 228, 15),
 (235, 234, 10),
-(213, 235, 2),
-(225, 235, 20),
+(213, 235, 5),
 (216, 235, 20),
 (218, 235, 20),
 (226, 235, 1000),
@@ -2002,26 +2309,24 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (236, 210, 5),
 (236, 212, 5),
 (236, 226, 1),
-(236, 204, 4),
-(236, 205, 4),
+(236, 204, 6),
+(236, 205, 6),
 (236, 206, 4),
 (226, 236, 1000),
 (238, 236, 1000000),
 (230, 236, 30),
 (235, 236, 5),
-(225, 236, 20),
 (216, 236, 30),
 (218, 236, 30),
 (222, 236, 2),
 (237, 210, 5),
 (237, 212, 5),
 (237, 215, 10),
-(237, 402, 10),
+(237, 402, 20),
 (237, 222, 10),
 (237, 226, 1),
 (237, 228, 2),
-(237, 235, 5),
-(225, 237, 2),
+(237, 235, 10),
 (216, 237, 5),
 (218, 237, 5),
 (226, 237, 1000),
@@ -2055,7 +2360,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (233, 209, 250),
 (233, 211, 25),
 (233, 213, 5),
-(233, 225, 2),
 (233, 215, 15),
 (233, 401, 400),
 (233, 402, 200),
@@ -2081,6 +2385,7 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (207, 239, 10),
 (265, 239, 15),
 (213, 239, 15),
+(213, 240, 3),
 (215, 239, 15),
 (216, 239, 20),
 (218, 239, 100),
@@ -2088,7 +2393,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (22, 239, 30),
 (223, 239, 10),
 (224, 239, 20),
-(225, 239, 100),
 (226, 239, 1000),
 (239, 226, 1000),
 (233, 239, 100),
@@ -2100,40 +2404,14 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (215, 211, 5),
 (222, 211, 10),
 (235, 211, 25),
-(241, 210, 5),
-(241, 210, 5),
-(241, 212, 5),
-(205, 241, 3),
-(225, 241, 250),
-(215, 241, 3),
-(216, 241, 250),
-(218, 241, 250),
-(226, 241, 1000),
-(241, 226, 1),
-(238, 241, 1000000),
-(230, 241, 250),
-(233, 241, 250),
-(249, 210, 5),
-(249, 212, 5),
-(205, 249, 3),
-(225, 249, 250),
-(215, 249, 3),
-(216, 249, 250),
-(218, 249, 250),
-(226, 249, 1000),
-(249, 226, 1),
-(238, 249, 1000000),
-(230, 249, 250),
-(233, 249, 250),
 (240, 210, 5),
 (240, 212, 5),
-(206, 240, 6),
+(206, 240, 10),
 (405, 240, 5),
-(225, 240, 200),
 (216, 240, 200),
 (218, 240, 200),
 (222, 240, 5),
-(223, 240, 4),
+(223, 240, 2),
 (224, 240, 12),
 (226, 240, 1000),
 (240, 226, 1),
@@ -2148,38 +2426,12 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (415, 240, 20),
 (233, 240, 200),
 (240, 239, 5),
-(248, 210, 5),
-(248, 204, 5),
-(248, 205, 2),
-(248, 212, 5),
-(206, 248, 6),
-(405, 248, 5),
-(225, 248, 200),
-(216, 248, 200),
-(218, 248, 200),
-(222, 248, 5),
-(223, 248, 4),
-(224, 248, 12),
-(226, 248, 1000),
-(248, 226, 1),
-(231, 248, 500),
-(238, 248, 1000000),
-(230, 248, 200),
-(221, 248, 4),
-(234, 248, 10),
-(235, 248, 5),
-(236, 248, 4),
-(414, 248, 10),
-(415, 248, 20),
-(233, 248, 200),
-(248, 239, 5),
 (242, 204, 12),
 (242, 401, 15),
 (242, 210, 10),
 (242, 212, 10),
-(242, 223, 6),
+(242, 223, 3),
 (222, 242, 5),
-(225, 242, 30),
 (216, 242, 30),
 (218, 242, 30),
 (226, 242, 1000),
@@ -2191,117 +2443,39 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 242, 5),
 (233, 242, 30),
 (242, 239, 20),
-(242, 239, 20),
-(242, 239, 20),
 (242, 240, 12),
-(242, 248, 12),
-(250, 204, 12),
-(250, 401, 15),
-(250, 210, 10),
-(250, 212, 10),
-(250, 206, 5),
-(250, 223, 6),
-(222, 250, 5),
-(225, 250, 30),
-(216, 250, 30),
-(218, 250, 30),
-(226, 250, 1000),
-(250, 226, 1),
-(238, 250, 1000000),
-(250, 227, 12),
-(230, 250, 30),
-(250, 234, 6),
-(235, 250, 5),
-(233, 250, 30),
-(250, 239, 20),
-(250, 239, 20),
-(250, 239, 20),
-(250, 240, 12),
-(250, 248, 12),
-(243, 210, 5),
-(243, 212, 5),
-(243, 226, 1),
-(243, 204, 4),
-(243, 205, 4),
-(243, 206, 4),
-(226, 243, 1000),
-(238, 243, 1000000),
-(230, 243, 30),
-(235, 243, 5),
-(225, 243, 20),
-(216, 243, 30),
-(218, 243, 30),
-(222, 243, 2),
-(233, 243, 30),
-(243, 239, 30),
-(243, 240, 4),
-(243, 248, 4),
 (251, 210, 5),
 (251, 212, 5),
 (251, 226, 1),
-(251, 204, 4),
-(251, 205, 4),
-(251, 206, 4),
+(251, 204, 6),
+(251, 205, 6),
+(213, 251, 3),
 (226, 251, 1000),
 (238, 251, 1000000),
 (230, 251, 30),
 (235, 251, 5),
-(225, 251, 20),
 (216, 251, 30),
 (218, 251, 30),
 (222, 251, 2),
 (233, 251, 30),
 (251, 239, 30),
 (251, 240, 4),
-(251, 248, 4),
-(244, 210, 20),
-(244, 212, 20),
-(244, 215, 10),
-(244, 221, 10),
-(244, 207, 10),
-(244, 204, 5),
-(244, 205, 5),
-(244, 206, 5),
-(244, 223, 15),
-(244, 224, 5),
-(244, 226, 1),
-(244, 227, 10),
-(244, 228, 15),
-(244, 234, 10),
-(213, 244, 2),
-(225, 244, 20),
-(216, 244, 20),
-(218, 244, 20),
-(226, 244, 1000),
-(238, 244, 1000000),
-(230, 244, 20),
-(244, 236, 5),
-(237, 244, 5),
-(233, 244, 20),
-(244, 239, 25),
-(244, 211, 25),
-(244, 240, 5),
-(244, 248, 5),
-(244, 242, 5),
-(244, 250, 5),
-(244, 243, 5),
-(244, 251, 5),
+(251, 245, 2),
 (252, 210, 20),
 (252, 212, 20),
-(252, 215, 10),
-(252, 221, 10),
-(252, 207, 10),
+(252, 215, 8),
+(252, 221, 8),
+(252, 207, 8),
 (252, 204, 5),
 (252, 205, 5),
 (252, 206, 5),
-(252, 223, 15),
+(252, 223, 12),
 (252, 224, 5),
 (252, 226, 1),
 (252, 227, 10),
 (252, 228, 15),
 (252, 234, 10),
-(213, 252, 2),
-(225, 252, 20),
+(213, 252, 5),
 (216, 252, 20),
 (218, 252, 20),
 (226, 252, 1000),
@@ -2311,22 +2485,19 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (237, 252, 5),
 (233, 252, 20),
 (252, 239, 25),
-(252, 211, 25),
+(252, 211, 10),
 (252, 240, 5),
-(252, 248, 5),
 (252, 242, 5),
-(252, 250, 5),
-(252, 243, 5),
 (252, 251, 5),
 (245, 210, 5),
 (245, 212, 5),
-(245, 215, 10),
-(245, 402, 10),
-(245, 222, 10),
+(245, 213, 4),
+(245, 215, 7),
+(245, 402, 20),
+(245, 222, 7),
 (245, 226, 1),
 (245, 228, 2),
 (245, 235, 5),
-(225, 245, 2),
 (216, 245, 5),
 (218, 245, 5),
 (226, 245, 1000),
@@ -2334,26 +2505,8 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (230, 245, 5),
 (233, 245, 5),
 (245, 239, 40),
-(245, 244, 5),
+(245, 240, 3),
 (245, 252, 5),
-(253, 210, 5),
-(253, 212, 5),
-(253, 215, 10),
-(253, 402, 10),
-(253, 222, 10),
-(253, 226, 1),
-(253, 228, 2),
-(253, 235, 5),
-(225, 253, 2),
-(216, 253, 5),
-(218, 253, 5),
-(226, 253, 1000),
-(238, 253, 1000000),
-(230, 253, 5),
-(233, 253, 5),
-(253, 239, 40),
-(253, 244, 5),
-(253, 252, 5),
 (246, 210, 1250),
 (246, 212, 1250),
 (246, 202, 250),
@@ -2366,7 +2519,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (246, 209, 250),
 (246, 211, 25),
 (246, 213, 5),
-(246, 225, 2),
 (246, 215, 15),
 (246, 401, 400),
 (246, 402, 200),
@@ -2392,113 +2544,11 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (246, 237, 5),
 (233, 246, 2),
 (246, 239, 20),
-(246, 241, 250),
-(246, 249, 250),
 (246, 240, 200),
-(246, 248, 200),
 (246, 242, 30),
-(246, 250, 30),
-(246, 243, 30),
 (246, 251, 30),
-(246, 244, 20),
 (246, 252, 20),
-(246, 245, 5),
-(246, 253, 5),
-(254, 210, 1250),
-(254, 212, 1250),
-(254, 202, 250),
-(254, 203, 250),
-(254, 204, 200),
-(254, 205, 100),
-(254, 206, 33),
-(254, 207, 30),
-(254, 208, 250),
-(254, 209, 250),
-(254, 211, 25),
-(254, 213, 5),
-(254, 225, 2),
-(254, 215, 15),
-(254, 401, 400),
-(254, 402, 200),
-(254, 403, 100),
-(254, 404, 50),
-(254, 405, 100),
-(254, 414, 25),
-(254, 415, 5),
-(254, 221, 30),
-(254, 222, 20),
-(254, 223, 100),
-(254, 224, 30),
-(226, 254, 10),
-(254, 226, 1),
-(254, 231, 10),
-(238, 254, 1000000),
-(254, 227, 200),
-(254, 228, 80),
-(254, 230, 2),
-(254, 234, 100),
-(254, 235, 20),
-(254, 236, 30),
-(254, 237, 5),
-(233, 254, 2),
-(254, 239, 20),
-(254, 241, 250),
-(254, 249, 250),
-(254, 240, 200),
-(254, 248, 200),
-(254, 242, 30),
-(254, 250, 30),
-(254, 243, 30),
-(254, 251, 30),
-(254, 244, 20),
-(254, 252, 20),
-(254, 245, 5),
-(254, 253, 5),
-(247, 210, 1250),
-(247, 212, 1250),
-(247, 202, 250),
-(247, 203, 250),
-(247, 204, 200),
-(247, 205, 100),
-(247, 206, 33),
-(247, 207, 30),
-(247, 208, 250),
-(247, 209, 250),
-(247, 211, 25),
-(247, 213, 5),
-(247, 215, 15),
-(247, 401, 400),
-(247, 402, 200),
-(247, 403, 100),
-(247, 404, 50),
-(247, 405, 100),
-(247, 221, 30),
-(247, 222, 20),
-(247, 223, 100),
-(247, 224, 30),
-(226, 247, 10),
-(247, 226, 1),
-(247, 231, 10),
-(238, 247, 1000000),
-(247, 227, 200),
-(247, 228, 80),
-(247, 234, 100),
-(247, 235, 20),
-(247, 236, 30),
-(247, 237, 5),
-(247, 239, 100),
-(247, 241, 250),
-(247, 249, 250),
-(247, 240, 200),
-(247, 248, 200),
-(247, 242, 30),
-(247, 250, 30),
-(247, 243, 30),
-(247, 251, 30),
-(247, 244, 20),
-(247, 252, 20),
-(247, 245, 5),
-(247, 253, 5),
+(245, 246, 2),
 (255, 210, 1250),
 (255, 212, 1250),
 (255, 202, 250),
@@ -2532,18 +2582,11 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (255, 236, 30),
 (255, 237, 5),
 (255, 239, 100),
-(255, 241, 250),
-(255, 249, 250),
 (255, 240, 200),
-(255, 248, 200),
 (255, 242, 30),
-(255, 250, 30),
-(255, 243, 30),
 (255, 251, 30),
-(255, 244, 20),
 (255, 252, 20),
 (255, 245, 5),
-(255, 253, 5),
 (265, 403, 10),
 (211, 210, 5),
 (211, 212, 5),
@@ -2677,16 +2720,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (240, 263, 2),
 (240, 264, 2),
 (240, 265, 2),
-(248, 256, 5),
-(248, 257, 5),
-(248, 258, 5),
-(248, 259, 5),
-(248, 260, 5),
-(248, 261, 5),
-(248, 262, 2),
-(248, 263, 2),
-(248, 264, 2),
-(248, 265, 2),
 (234, 256, 5),
 (234, 257, 5),
 (234, 258, 5),
@@ -2717,16 +2750,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (141, 263, 5),
 (141, 264, 2),
 (141, 265, 5),
-(225, 256, 200),
-(225, 257, 200),
-(225, 258, 200),
-(225, 259, 25),
-(225, 260, 25),
-(225, 261, 25),
-(225, 262, 15),
-(225, 263, 15),
-(225, 264, 5),
-(225, 265, 15),
 (230, 256, 200),
 (230, 257, 200),
 (230, 258, 200),
@@ -2757,7 +2780,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (218, 263, 100),
 (218, 264, 50),
 (218, 265, 100),
-(225, 266, 33),
 (215, 266, 4),
 (216, 266, 33),
 (218, 266, 33),
@@ -2773,16 +2795,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 266, 5),
 (236, 266, 4),
 (233, 266, 33),
-(250, 266, 5),
-(243, 266, 4),
 (251, 266, 4),
-(244, 266, 5),
 (252, 266, 5),
 (246, 266, 33),
-(254, 266, 33),
-(247, 266, 33),
 (255, 266, 33),
-(225, 267, 33),
 (215, 267, 4),
 (216, 267, 33),
 (218, 267, 33),
@@ -2798,16 +2814,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 267, 5),
 (236, 267, 4),
 (233, 267, 33),
-(250, 267, 5),
-(243, 267, 4),
 (251, 267, 4),
-(244, 267, 5),
 (252, 267, 5),
 (246, 267, 33),
-(254, 267, 33),
-(247, 267, 33),
 (255, 267, 33),
-(225, 268, 33),
 (215, 268, 4),
 (216, 268, 33),
 (218, 268, 33),
@@ -2823,16 +2833,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 268, 5),
 (236, 268, 4),
 (233, 268, 33),
-(250, 268, 5),
-(243, 268, 4),
 (251, 268, 4),
-(244, 268, 5),
 (252, 268, 5),
 (246, 268, 33),
-(254, 268, 33),
-(247, 268, 33),
 (255, 268, 33),
-(225, 269, 33),
 (215, 269, 4),
 (216, 269, 33),
 (218, 269, 33),
@@ -2848,16 +2852,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 269, 5),
 (236, 269, 4),
 (233, 269, 33),
-(250, 269, 5),
-(243, 269, 4),
 (251, 269, 4),
-(244, 269, 5),
 (252, 269, 5),
 (246, 269, 33),
-(254, 269, 33),
-(247, 269, 33),
 (255, 269, 33),
-(225, 270, 33),
 (215, 270, 4),
 (216, 270, 33),
 (218, 270, 33),
@@ -2873,16 +2871,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 270, 5),
 (236, 270, 4),
 (233, 270, 33),
-(250, 270, 5),
-(243, 270, 4),
 (251, 270, 4),
-(244, 270, 5),
 (252, 270, 5),
 (246, 270, 33),
-(254, 270, 33),
-(247, 270, 33),
 (255, 270, 33),
-(225, 271, 33),
 (215, 271, 4),
 (216, 271, 33),
 (218, 271, 33),
@@ -2898,16 +2890,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 271, 5),
 (236, 271, 4),
 (233, 271, 33),
-(250, 271, 5),
-(243, 271, 4),
 (251, 271, 4),
-(244, 271, 5),
 (252, 271, 5),
 (246, 271, 33),
-(254, 271, 33),
-(247, 271, 33),
 (255, 271, 33),
-(225, 272, 33),
 (215, 272, 4),
 (216, 272, 33),
 (218, 272, 33),
@@ -2923,16 +2909,10 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 272, 5),
 (236, 272, 4),
 (233, 272, 33),
-(250, 272, 5),
-(243, 272, 4),
 (251, 272, 4),
-(244, 272, 5),
 (252, 272, 5),
 (246, 272, 33),
-(254, 272, 33),
-(247, 272, 33),
 (255, 272, 33),
-(225, 273, 33),
 (215, 273, 4),
 (216, 273, 33),
 (218, 273, 33),
@@ -2948,21 +2928,15 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (235, 273, 5),
 (236, 273, 4),
 (233, 273, 33),
-(250, 273, 5),
-(243, 273, 4),
 (251, 273, 4),
-(244, 273, 5),
 (252, 273, 5),
 (246, 273, 33),
-(254, 273, 33),
-(247, 273, 33),
 (255, 273, 33),
 (226, 274, 10),
 (238, 274, 1000000),
 (233, 274, 2),
-(246, 274, 2),
 (216, 274, 2),
-(254, 274, 2),
+(246, 274, 2),
 (274, 256, 5),
 (274, 257, 5),
 (274, 258, 5),
@@ -2975,7 +2949,6 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (274, 265, 5),
 (265, 416, 20),
 (213, 416, 10),
-(225, 416, 200),
 (216, 416, 200),
 (218, 416, 200),
 (238, 416, 1000000),
@@ -2983,27 +2956,20 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (237, 416, 10),
 (233, 416, 200),
 (245, 416, 10),
-(253, 416, 10),
 (246, 416, 200),
-(254, 416, 200),
-(247, 416, 200),
 (255, 416, 200),
 (265, 417, 15),
 (213, 417, 10),
-(225, 417, 25),
 (216, 417, 25),
 (218, 417, 25),
 (238, 417, 1000000),
 (237, 417, 10),
 (233, 417, 25),
 (245, 417, 10),
-(253, 417, 10),
 (246, 417, 200),
-(254, 417, 200),
-(247, 417, 200),
 (255, 417, 200),
-(211, 401, 20),
-(211, 402, 20),
+(211, 401, 30),
+(211, 402, 30),
 (211, 405, 10),
 (211, 226, 1),
 (211, 413, 5),
@@ -3011,9 +2977,97 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 (211, 407, 10),
 (211, 408, 10),
 (211, 412, 7),
-(211, 239, 15),
 (211, 403, 10),
-(222, 207, 15);
+(222, 207, 15),
+(216, 217, 15),
+(216, 219, 15),
+(218, 217, 15),
+(218, 219, 15),
+(222, 217, 2),
+(222, 219, 2),
+(213, 217, 2),
+(213, 219, 2),
+(230, 217, 15),
+(230, 219, 15),
+(233, 217, 15),
+(233, 219, 15),
+(235, 217, 2),
+(252, 217, 2),
+(246, 217, 15),
+(246, 219, 15),
+(255, 217, 15),
+(255, 219, 15),
+(280, 217, 2),
+(249, 210, 5),
+(249, 212, 5),
+(249, 226, 1),
+(213, 249, 2),
+(216, 249, 15),
+(218, 249, 15),
+(222, 249, 2),
+(226, 249, 1000),
+(230, 249, 15),
+(233, 249, 15),
+(235, 249, 2),
+(238, 249, 1000000),
+(246, 249, 15),
+(252, 249, 2),
+(255, 249, 15),
+(280, 249, 2),
+(280, 219, 2),
+(216, 220, 5),
+(218, 220, 5),
+(222, 202, 5),
+(222, 203, 2),
+(224, 202, 3),
+(224, 203, 2),
+(233, 220, 5),
+(235, 202, 5),
+(235, 203, 2),
+(252, 202, 5),
+(252, 203, 2),
+(246, 220, 5),
+(255, 220, 5),
+(207, 280, 5),
+(213, 280, 2),
+(215, 280, 3),
+(216, 280, 100),
+(218, 280, 100),
+(222, 280, 6),
+(226, 280, 1000),
+(230, 280, 100),
+(232, 280, 3),
+(233, 280, 100),
+(235, 280, 7),
+(236, 280, 3),
+(237, 280, 7),
+(238, 280, 1000000),
+(246, 280, 100),
+(255, 280, 100),
+(280, 202, 5),
+(280, 203, 3),
+(280, 204, 10),
+(280, 205, 6),
+(280, 206, 3),
+(280, 208, 3),
+(280, 209, 3),
+(280, 210, 10),
+(280, 212, 10),
+(280, 223, 4),
+(280, 234, 4),
+(280, 236, 2),
+(280, 240, 30),
+(280, 242, 5),
+(280, 245, 2),
+(280, 251, 3),
+(280, 252, 2),
+(280, 401, 6),
+(280, 402, 6),
+(245, 202, 3),
+(245, 203, 2),
+(245, 217, 2),
+(245, 249, 2),
+(280, 403, 2);
 
 -- --------------------------------------------------------
 
@@ -3024,19 +3078,20 @@ INSERT INTO `%PREFIX%vars_rapidfire` (`elementID`, `rapidfireID`, `shoots`) VALU
 CREATE TABLE `%PREFIX%vars_requriements` (
   `elementID` int(11) NOT NULL,
   `requireID` int(11) NOT NULL,
-  `requireLevel` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;
+  `requireLevel` int(11) NOT NULL,
+  `anyGroup` tinyint(3) UNSIGNED NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
 --
 -- Déchargement des données de la table `%PREFIX%vars_requriements`
 --
 
 INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel`) VALUES
-(6, 14, 11),
-(6, 31, 12),
+(6, 14, 12),
+(6, 31, 13),
 (6, 15, 4),
 (6, 108, 12),
-(6, 123, 3),
+(6, 123, 4),
 (12, 3, 5),
 (12, 113, 3),
 (15, 14, 10),
@@ -3129,25 +3184,26 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (216, 111, 14),
 (216, 110, 15),
 (216, 114, 10),
+(216, 118, 10),
 (216, 120, 20),
 (216, 199, 2),
 (217, 110, 10),
-(217, 21, 14),
+(217, 21, 12),
 (217, 114, 10),
-(217, 111, 14),
-(217, 117, 15),
+(217, 111, 12),
+(217, 118, 12),
 (218, 21, 18),
-(218, 109, 20),
-(218, 111, 20),
-(218, 110, 20),
+(218, 109, 18),
+(218, 111, 18),
+(218, 110, 18),
 (218, 114, 15),
-(218, 118, 20),
+(218, 118, 18),
 (218, 120, 25),
 (218, 199, 3),
-(219, 21, 15),
-(219, 109, 15),
-(219, 111, 15),
-(219, 110, 15),
+(219, 21, 14),
+(219, 109, 14),
+(219, 111, 14),
+(219, 110, 14),
 (219, 118, 8),
 (220, 21, 9),
 (220, 114, 5),
@@ -3188,36 +3244,8 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (503, 44, 4),
 (503, 21, 1),
 (503, 117, 1),
-(603, 601, 5),
-(604, 602, 5),
-(605, 601, 10),
-(605, 603, 2),
-(606, 601, 10),
-(606, 603, 2),
-(607, 605, 1),
-(608, 606, 1),
-(609, 601, 20),
-(609, 603, 10),
-(609, 605, 3),
-(609, 606, 3),
-(609, 607, 2),
-(609, 608, 2),
-(610, 602, 10),
-(610, 604, 5),
-(611, 602, 10),
-(611, 604, 5),
-(612, 610, 1),
-(613, 611, 1),
-(614, 602, 20),
-(614, 604, 10),
-(614, 610, 2),
-(614, 611, 2),
-(614, 612, 1),
-(614, 613, 3),
-(615, 614, 1),
-(615, 609, 1),
 (221, 21, 9),
-(221, 118, 6),
+(221, 118, 7),
 (134, 31, 12),
 (134, 199, 1),
 (134, 114, 8),
@@ -3227,7 +3255,7 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (222, 21, 10),
 (222, 120, 13),
 (223, 134, 1),
-(223, 118, 5),
+(223, 117, 8),
 (223, 21, 8),
 (224, 134, 1),
 (224, 121, 6),
@@ -3235,10 +3263,6 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (224, 21, 8),
 (412, 111, 10),
 (412, 21, 10),
-(225, 21, 13),
-(225, 118, 7),
-(225, 114, 6),
-(225, 199, 1),
 (413, 121, 10),
 (413, 113, 8),
 (413, 136, 4),
@@ -3254,7 +3278,6 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (214, 231, 1),
 (216, 231, 1),
 (218, 231, 1),
-(225, 231, 1),
 (232, 21, 6),
 (232, 124, 5),
 (232, 118, 1),
@@ -3263,7 +3286,7 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (234, 113, 4),
 (234, 110, 2),
 (234, 21, 3),
-(234, 117, 2),
+(234, 118, 1),
 (227, 21, 1),
 (227, 115, 1),
 (228, 114, 5),
@@ -3289,25 +3312,25 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (237, 118, 6),
 (237, 114, 5),
 (135, 135, 1),
-(234, 136, 2),
-(235, 136, 3),
+(234, 136, 1),
+(235, 136, 2),
 (236, 136, 3),
 (237, 136, 4),
-(225, 136, 2),
-(214, 136, 1),
-(216, 136, 2),
+(214, 136, 2),
+(216, 136, 3),
 (218, 136, 6),
 (226, 651, 1),
 (414, 121, 7),
 (414, 21, 6),
 (415, 121, 10),
-(233, 136, 4),
+(233, 136, 5),
 (233, 106, 12),
 (233, 21, 16),
 (233, 109, 15),
 (233, 111, 15),
 (233, 110, 17),
 (233, 114, 12),
+(233, 118, 12),
 (233, 120, 20),
 (233, 199, 2),
 (233, 231, 1),
@@ -3320,8 +3343,6 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (137, 654, 1),
 (138, 655, 1),
 (139, 653, 1),
-(616, 614, 1),
-(616, 609, 1),
 (655, 651, 1),
 (141, 108, 6),
 (141, 111, 5),
@@ -3366,31 +3387,27 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (274, 199, 1),
 (274, 231, 1),
 (142, 21, 18),
-(142, 109, 20),
-(142, 111, 20),
-(142, 110, 20),
+(142, 109, 18),
+(142, 111, 18),
+(142, 110, 18),
 (142, 114, 15),
-(142, 118, 20),
+(142, 118, 18),
 (142, 120, 25),
 (142, 199, 3),
 (142, 136, 6),
 (417, 141, 8),
-(241, 140, 1),
-(249, 140, 1),
-(242, 140, 2),
-(250, 140, 2),
-(243, 140, 3),
-(251, 140, 3),
-(244, 140, 4),
-(252, 140, 4),
-(245, 140, 5),
-(253, 140, 5),
-(246, 140, 6),
-(254, 140, 6),
-(247, 140, 7),
-(255, 140, 7),
-(247, 142, 1),
+(242, 140, 1),
+(251, 140, 2),
+(252, 140, 3),
+(245, 140, 4),
+(246, 140, 5),
+(255, 140, 5),
 (255, 142, 1),
+(242, 117, 4),
+(251, 118, 5),
+(252, 118, 6),
+(245, 118, 6),
+(246, 118, 10),
 (143, 652, 1),
 (144, 656, 1),
 (657, 651, 1),
@@ -3420,10 +3437,75 @@ INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel
 (653, 651, 1),
 (654, 651, 1),
 (656, 651, 1),
-(234, 663, 1),
-(235, 663, 2),
-(236, 663, 3),
-(237, 663, 4);
+(137, 651, 1),
+(138, 651, 1),
+(139, 651, 1),
+(143, 651, 1),
+(144, 651, 1),
+(232, 651, 1),
+(239, 651, 1),
+(266, 651, 1),
+(267, 651, 1),
+(268, 651, 1),
+(269, 651, 1),
+(270, 651, 1),
+(271, 651, 1),
+(272, 651, 1),
+(273, 651, 1),
+(274, 651, 1),
+(275, 651, 1),
+(276, 651, 1),
+(277, 651, 1),
+(278, 651, 1),
+(279, 651, 1),
+(416, 651, 1),
+(417, 651, 1),
+(280, 667, 1),
+(234, 666, 1),
+(235, 666, 2),
+(236, 666, 3),
+(237, 666, 4),
+(249, 21, 12),
+(249, 110, 10),
+(249, 111, 12),
+(249, 114, 10),
+(249, 118, 10),
+(249, 136, 4),
+(249, 666, 5),
+(603, 601, 3),
+(605, 601, 5),
+(606, 601, 5),
+(606, 605, 2),
+(607, 603, 3),
+(608, 603, 5),
+(609, 605, 3),
+(609, 608, 3),
+(615, 601, 10),
+(615, 603, 5),
+(615, 605, 5),
+(615, 606, 5),
+(615, 609, 1),
+(604, 602, 3),
+(610, 602, 3),
+(611, 602, 5),
+(612, 602, 5),
+(612, 604, 4),
+(613, 602, 8),
+(613, 611, 4),
+(614, 613, 2),
+(614, 612, 1),
+(616, 602, 10),
+(616, 604, 6),
+(616, 611, 6),
+(616, 613, 3),
+(616, 614, 1);
+
+-- One requirement of each anyGroup is enough (the infinite officers need Empereur or Horus).
+INSERT INTO `%PREFIX%vars_requriements` (`elementID`, `requireID`, `requireLevel`, `anyGroup`) VALUES
+(617, 615, 1, 1),
+(617, 616, 1, 1),
+(618, 615, 1, 1),
+(618, 616, 1, 1);
 
 --
 -- Index pour les tables déchargées
@@ -3508,7 +3590,8 @@ ALTER TABLE `%PREFIX%cronjobs`
 -- Index pour la table `%PREFIX%cronjobs_log`
 --
 ALTER TABLE `%PREFIX%cronjobs_log`
-  ADD KEY `cronjobId` (`cronjobId`,`executionTime`);
+  ADD KEY `cronjobId` (`cronjobId`,`executionTime`),
+  ADD KEY `executionTime` (`executionTime`);
 
 --
 -- Index pour la table `%PREFIX%diplo`
@@ -3546,7 +3629,8 @@ ALTER TABLE `%PREFIX%log`
 --
 ALTER TABLE `%PREFIX%log_fleets`
   ADD PRIMARY KEY (`fleet_id`),
-  ADD KEY `BashRule` (`fleet_owner`,`fleet_end_id`,`fleet_start_time`,`fleet_mission`,`fleet_state`);
+  ADD KEY `BashRule` (`fleet_owner`,`fleet_end_id`,`fleet_start_time`,`fleet_mission`,`fleet_state`),
+  ADD KEY `fleet_owner` (`fleet_owner`,`fleet_start_time`);
 
 --
 -- Index pour la table `%PREFIX%lostpassword`
@@ -3563,7 +3647,12 @@ ALTER TABLE `%PREFIX%messages`
   ADD PRIMARY KEY (`message_id`),
   ADD KEY `message_sender` (`message_sender`),
   ADD KEY `message_deleted` (`message_deleted`),
-  ADD KEY `message_owner` (`message_owner`,`message_type`,`message_unread`,`message_deleted`);
+  ADD KEY `message_owner` (`message_owner`,`message_type`,`message_unread`,`message_deleted`),
+  ADD KEY `owner_deleted_time` (`message_owner`,`message_deleted`,`message_time`),
+  ADD KEY `type_time` (`message_type`,`message_time`),
+  ADD KEY `idx_messages_owner_unread` (`message_owner`,`message_unread`),
+  ADD KEY `idx_messages_owner_type_del_time` (`message_owner`,`message_type`,`message_deleted`,`message_time`),
+  ADD KEY `idx_messages_outbox` (`message_sender`,`outbox_hidden`,`message_time`);
 
 --
 -- Index pour la table `%PREFIX%multi`
@@ -3594,7 +3683,8 @@ ALTER TABLE `%PREFIX%planets`
   ADD KEY `id_luna` (`id_luna`),
   ADD KEY `id_owner` (`id_owner`),
   ADD KEY `destruyed` (`destruyed`),
-  ADD KEY `universe` (`universe`,`galaxy`,`system`,`planet`,`planet_type`);
+  ADD UNIQUE KEY `planet_coordinate` (`universe`,`galaxy`,`system`,`planet`,`planet_type`),
+  ADD KEY `lair_tier` (`lair_tier`);
 
 --
 -- Index pour la table `%PREFIX%raports`
@@ -3649,7 +3739,9 @@ ALTER TABLE `%PREFIX%ticket_category`
 -- Index pour la table `%PREFIX%topkb`
 --
 ALTER TABLE `%PREFIX%topkb`
-  ADD KEY `time` (`universe`,`rid`,`time`);
+  ADD KEY `idx_topkb_rid` (`rid`),
+  ADD KEY `idx_topkb_category_units` (`universe`,`category`,`units`,`time`),
+  ADD KEY `idx_topkb_category_time` (`universe`,`category`,`time`);
 
 --
 -- Index pour la table `%PREFIX%users`
@@ -3659,7 +3751,8 @@ ALTER TABLE `%PREFIX%users`
   ADD KEY `authlevel` (`authlevel`),
   ADD KEY `ref_bonus` (`ref_bonus`),
   ADD KEY `universe` (`universe`,`username`,`password`,`onlinetime`,`authlevel`),
-  ADD KEY `ally_id` (`ally_id`);
+  ADD KEY `ally_id` (`ally_id`),
+  ADD KEY `idx_users_ref_id` (`ref_id`);
 
 --
 -- Index pour la table `%PREFIX%users_to_acs`
@@ -3786,6 +3879,12 @@ ALTER TABLE `%PREFIX%log`
   MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT pour la table `%PREFIX%log_fleets`
+--
+ALTER TABLE `%PREFIX%log_fleets`
+  MODIFY `fleet_id` bigint(11) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT pour la table `%PREFIX%messages`
 --
 ALTER TABLE `%PREFIX%messages`
@@ -3863,6 +3962,22 @@ CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_daily` (
     KEY cleanup (day)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_actions` (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    universe TINYINT UNSIGNED NOT NULL,
+    actor INT UNSIGNED NOT NULL,
+    at INT UNSIGNED NOT NULL,
+    kind TINYINT UNSIGNED NOT NULL,
+    planet INT UNSIGNED NOT NULL DEFAULT 0,
+    target INT UNSIGNED NOT NULL DEFAULT 0,
+    ref BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    element SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    amount DOUBLE NOT NULL DEFAULT 0,
+    data VARCHAR(128) DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY actor_actions (universe,actor,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_events` (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     universe INT UNSIGNED NOT NULL,
@@ -3884,11 +3999,12 @@ CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_network` (
     actor INT UNSIGNED NOT NULL,
     day DATE NOT NULL,
     ip VARCHAR(45) CHARACTER SET ascii NOT NULL,
+    forwarded_ip VARCHAR(45) CHARACTER SET ascii NOT NULL DEFAULT '',
     client VARCHAR(64) NOT NULL,
     requests INT UNSIGNED NOT NULL,
     first_at INT UNSIGNED NOT NULL,
     last_at INT UNSIGNED NOT NULL,
-    PRIMARY KEY (universe,actor,day,ip,client),
+    PRIMARY KEY (universe,actor,day,ip,forwarded_ip,client),
     KEY cleanup (last_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -3949,6 +4065,11 @@ CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_audit` (
 INSERT INTO `%PREFIX%cronjobs` (name,isActive,min,hours,dom,month,dow,class,nextTime)
 SELECT 'Player activity',1,'*/5','*','*','*','*','TelemetryCronjob',0 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `%PREFIX%cronjobs` WHERE class='TelemetryCronjob');
+
+-- The next free id, so that an install and an upgrade give it the same one.
+INSERT INTO `%PREFIX%cronjobs` (cronjobID,name,isActive,min,hours,dom,month,dow,class,nextTime)
+SELECT COALESCE(MAX(cronjobID), 0) + 1,'Lair moves',1,'*/10','*','*','*','*','LairMoveCronjob',0 FROM `%PREFIX%cronjobs`
+HAVING SUM(class = 'LairMoveCronjob') = 0;
 
 COMMIT;
 

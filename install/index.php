@@ -250,6 +250,8 @@ switch ($mode) {
         Database::get()->update("UPDATE %%SYSTEM%% SET dbVersion = " . DB_VERSION_REQUIRED . ";");
 
         ClearCache();
+        require_once 'includes/classes/Cronjob.class.php';
+        Cronjob::reCalculateCronjobs();
 
 		$template->assign_vars(array(
 			'update'   => !empty($fileList),
@@ -518,7 +520,6 @@ switch ($mode) {
 					$config->OverviewNewsText	= $LNG['sql_welcome'] . $installVersion;
 					$config->uni_name			= $LNG['fcm_universe'] . ' ' . Universe::current();
 					$config->close_reason		= $LNG['sql_close_reason'];
-					$config->moduls				= implode(';', array_fill(0, MODULE_AMOUNT - 1, 1));
 
 					unset($installSQL, $installRevision, $installVersion);
 
@@ -572,6 +573,16 @@ switch ($mode) {
 				}
 
 				list($userId, $planetId) = PlayerUtil::createPlayer(Universe::current(), $username, $hashPassword, $mail, $LNG->getLanguage(), 1, 1, 2, NULL, AUTH_ADM);
+				Lairs::createAccounts(Universe::current());
+				// The lairs of the default target are in place from the start.
+				$lairTemplate = Lairs::settings(Universe::current());
+				if ($lairTemplate && $lairTemplate['target'] > 0) {
+					try {
+						Lairs::sync(Universe::current(), (int) $lairTemplate['target']);
+					} catch (DomainException $e) {
+						// Corsairs module off: the lairs come with the first save of the target in admin.
+					}
+				}
 
 				$session	= Session::create();
 				$session->userId		= $userId;

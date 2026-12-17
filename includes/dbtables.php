@@ -15,13 +15,14 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-define('DB_VERSION_REQUIRED', 9);
+define('DB_VERSION_REQUIRED', 10);
 define('DB_NAME'			, $database['databasename']);
 define('DB_PREFIX'			, $database['tableprefix']);
 
 // Data Tabells
 $dbTableNames	= array(
 	'TELEMETRY_DAILY' => DB_PREFIX.'telemetry_daily',
+	'TELEMETRY_ACTIONS' => DB_PREFIX.'telemetry_actions',
 	'TELEMETRY_EVENTS' => DB_PREFIX.'telemetry_events',
 	'TELEMETRY_NETWORK' => DB_PREFIX.'telemetry_network',
 	'TELEMETRY_PAIRS' => DB_PREFIX.'telemetry_pairs',
@@ -38,11 +39,21 @@ $dbTableNames	= array(
 	'CHAT_INV'			=> DB_PREFIX.'chat_invitations',
 	'CHAT_MES'			=> DB_PREFIX.'chat_messages',
 	'CHAT_ON'			=> DB_PREFIX.'chat_online',
+	'PLACEMENT_ZONES' => DB_PREFIX.'placement_zones',
+	'LAIR_TEMPLATES' => DB_PREFIX.'lair_templates',
+	'LAIR_DOCTRINES' => DB_PREFIX.'lair_doctrines',
 	'CONFIG'			=> DB_PREFIX.'config',
 	'CRONJOBS'			=> DB_PREFIX.'cronjobs',
 	'CRONJOBS_LOG'		=> DB_PREFIX.'cronjobs_log',
 	'DIPLO'				=> DB_PREFIX.'diplo',
+	'COMBAT_FAILURES' => DB_PREFIX.'combat_failures',
+	'COMBAT_TELEMETRY'	=> DB_PREFIX.'combat_telemetry',
+	'EXPEDITION_CONFIG'	=> DB_PREFIX.'expedition_config',
+	'EXPEDITION_DAILY'	=> DB_PREFIX.'expedition_daily',
+	'EXPEDITION_FOUND'	=> DB_PREFIX.'expedition_found',
+	'EXPEDITION_LOG'		=> DB_PREFIX.'expedition_log',
 	'FLEETS'			=> DB_PREFIX.'fleets',
+	'RAID_LOG'		=> DB_PREFIX.'raid_log',
 	'FLEETS_EVENT'		=> DB_PREFIX.'fleet_event',
 	'LOG'				=> DB_PREFIX.'log',
 	'LOG_FLEETS'		=> DB_PREFIX.'log_fleets',
@@ -58,6 +69,7 @@ $dbTableNames	= array(
 	'SHORTCUTS'			=> DB_PREFIX.'shortcuts',
 	'SPY_REPORTS'			=> DB_PREFIX.'spy_reports',
 	'STATPOINTS'		=> DB_PREFIX.'statpoints',
+	'RANKING_HOURLY'	=> DB_PREFIX.'ranking_hourly',
 	'STATPOINTS_BUILD'	=> DB_PREFIX.'statpoints_build',
 	'STATPOINTS_PREV'	=> DB_PREFIX.'statpoints_prev',
 	'SYSTEM'		    => DB_PREFIX.'system',
