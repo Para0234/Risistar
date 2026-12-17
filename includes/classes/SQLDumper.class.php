@@ -131,7 +131,7 @@ class SQLDumper
 
 	protected function canNative($command)
 	{
-		if (!function_exists('shell_exec') || !function_exists('escapeshellarg')) {
+		if (PHP_OS_FAMILY === 'Windows' || !function_exists('shell_exec') || !function_exists('escapeshellarg')) {
 			return false;
 		}
 
@@ -160,7 +160,7 @@ class SQLDumper
 			.($passwordArgument === '' ? '' : ' '.$passwordArgument)
 			.($singleTransaction ? " --single-transaction" : "")
 			.($gtidOff ? " --set-gtid-purged=OFF" : "")
-			." --quick --no-tablespaces --no-create-db --order-by-primary --add-drop-table --comments --complete-insert --hex-blob "
+			." --quick --default-character-set=utf8mb4 --no-tablespaces --no-create-db --order-by-primary --add-drop-table --comments --complete-insert --hex-blob "
 			.escapeshellarg($database['databasename'])." ".implode(' ', array_map('escapeshellarg', $dbTables));
 
 		$status = function ($program) {
@@ -433,7 +433,7 @@ class SQLDumper
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8 */;
+/*!40101 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -595,14 +595,10 @@ UNLOCK TABLES;
 				throw new Exception('Can not read the backup file '.$filePath);
 			}
 
-			$backupQuery	= explode(";\r\n", $data);
-			foreach($backupQuery as $query)
-			{
-				if(trim($query) === '')
-				{
-					continue;
-				}
-				Database::get()->nativeQuery($query);
+			require_once __DIR__.'/../../scripts/split_sql_statements.php';
+			foreach (splitSqlStatements($data) as $query) {
+				// Raw dump text may itself contain game placeholders such as %%USERS%%.
+				Database::get()->query($query);
 			}
 		}
 	}

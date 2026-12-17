@@ -57,7 +57,7 @@ class Database
 		if (class_exists('TelemetryConnection', false)) {
 			TelemetryConnection::configure($database, $telemetry ?? []);
 		}
-		//Connect (the charset is set during the handshake, same as SET NAMES utf8, without two extra queries)
+		//Connect (the charset is set during the handshake, same as SET NAMES utf8mb4, without two extra queries)
 		$db = new PDO(self::buildDsn($database), $database['user'], $database['userpw']);
 		//error behaviour
 		$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -78,7 +78,7 @@ class Database
 	/** PDO DSN for includes/config.php's $database array. */
 	public static function buildDsn(array $database)
 	{
-		return "mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'].";charset=utf8";
+		return "mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'].";charset=utf8mb4";
 	}
 
 	public function disconnect()
@@ -177,6 +177,28 @@ class Database
 	public function getTransactionDepth()
 	{
 		return $this->transactionDepth;
+	}
+
+	/** True when MySQL undid the whole transaction to break a deadlock (error 1213). */
+	public static function isDeadlock(Throwable $e): bool
+	{
+		for (; $e; $e = $e->getPrevious()) {
+			if ($e instanceof PDOException && ($e->errorInfo[1] ?? 0) == 1213) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** After a deadlock: drops what is left of the lost transaction and opens a new one for the rest of the request. */
+	public function restartTransaction(): void
+	{
+		if ($this->dbHandle->inTransaction()) {
+			$this->dbHandle->rollBack();
+		}
+		$this->commitCallbacks = [];
+		$this->transactionDepth = 0;
+		$this->beginTransaction();
 	}
 
 	/**

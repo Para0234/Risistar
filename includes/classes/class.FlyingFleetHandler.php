@@ -115,6 +115,7 @@ class FlyingFleetHandler
 	public static function processDueEvents($token)
 	{
 		$db = Database::get();
+		$inRequest = $db->getTransactionDepth() > 0;
 
 		try
 		{
@@ -131,6 +132,10 @@ class FlyingFleetHandler
 				$e->getFile(),
 				$e->getLine()
 			));
+			// The steps played so far are undone too: they stay due for the next run.
+			if ($inRequest && Database::isDeadlock($e)) {
+				$db->restartTransaction();
+			}
 		}
 		finally
 		{
@@ -258,6 +263,9 @@ class FlyingFleetHandler
 			}
 			catch (\Throwable $e)
 			{
+				if (Database::isDeadlock($e)) {
+					throw $e;
+				}
 				while($db->getTransactionDepth() > $depth) {
 					$db->rollBack();
 				}
