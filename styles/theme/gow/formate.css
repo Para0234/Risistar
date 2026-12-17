@@ -7,8 +7,9 @@
 	color:#D20000;
 }
 
+/* The picture is 1920x1200: scaled to cover the window, so wide screens get no black bands. */
 body {
-	background:url("img/bkd_page.jpg") no-repeat fixed center center #0d0d0d;
+	background:url("img/bkd_page.jpg") no-repeat fixed center center / cover #0d0d0d;
 }
 
 body#logout.popup,
@@ -212,7 +213,7 @@ select {
 }
 
 .return {
-	color:#444
+	color:#7f8a92
 }
 
 .allymember,.colony,.deploy,.harvest,.transport,.success {
