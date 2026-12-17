@@ -163,6 +163,7 @@ class ShowFleetTablePage extends AbstractGamePage
 				$inviteTitle			= $LNG['fl_acs_invitation_title'];
 				$inviteMessage 			= $LNG['fl_player'] . $USER['username'] . $LNG['fl_acs_invitation_message'];
 				PlayerUtil::sendMessage($newUserID, $USER['id'], $USER['username'], 1, $inviteTitle, $inviteMessage, TIMESTAMP);
+				PlayerTelemetry::action('fleet.invite', target: $newUserID, ref: $fleetID);
 			}
 		}
 		
@@ -193,7 +194,7 @@ class ShowFleetTablePage extends AbstractGamePage
 			switch($GetAction){
 				case "sendfleetback":
 					if (FleetFunctions::SendFleetBack($USER, $FleetID)) {
-						PlayerTelemetry::action('fleet.recall');
+						PlayerTelemetry::action('fleet.recall', ref: $FleetID);
 					}
 				break;
 				case "acs":

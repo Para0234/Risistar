@@ -60,7 +60,7 @@ class ShowMessagesPage extends AbstractGamePage
 
         if($MessCategory == 999)  {
 
-            $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND message_deleted IS NULL;";
+            $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND outbox_hidden = 0;";
             $MessageCount = $db->selectSingle($sql, array(
                 ':userId'   => $USER['id'],
             ), 'state');
@@ -70,7 +70,7 @@ class ShowMessagesPage extends AbstractGamePage
 
             $sql = "SELECT message_id, message_time, CONCAT(username, ' [',galaxy, ':', `system`, ':', planet,']') as message_from, message_subject, message_sender, message_type, message_unread, message_text
 			FROM %%MESSAGES%% INNER JOIN %%USERS%% ON id = message_owner
-			WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND message_deleted IS NULL
+			WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND outbox_hidden = 0
 			ORDER BY message_time DESC
 			LIMIT :offset, :limit;";
 
@@ -189,6 +189,37 @@ class ShowMessagesPage extends AbstractGamePage
     }
 
 
+    private static function deleteMessages(int $userId, int $category, int $kind, string $action, array $selected): void
+    {
+        if (!in_array($action, ['deleteall', 'deletetypeall', 'deletemarked', 'deleteunmarked'], true)) {
+            return;
+        }
+        $sent = $category === 999;
+        $where = $sent
+            ? 'message_sender = :id AND message_type NOT IN (15, 50) AND outbox_hidden = 0'
+            : 'message_owner = :id AND message_type <> 15 AND message_deleted IS NULL'
+                .($action === 'deleteall' ? '' : self::tabScope($category, $kind));
+        if ($action === 'deletemarked' || $action === 'deleteunmarked') {
+            $ids = array_filter(array_keys($selected), static fn ($id) => is_int($id) && $id > 0);
+            if (!$ids) {
+                return;
+            }
+            $where .= ' AND message_id '.($action === 'deleteunmarked' ? 'NOT ' : '').'IN ('.implode(',', $ids).')';
+        }
+        $db = Database::get();
+        $params = [':id' => $userId];
+        if (Config::get()->message_delete_behavior != 1) {
+            // Immediate deletion only when there is no other mailbox still showing this row.
+            $otherGone = $sent ? 'message_deleted IS NOT NULL' : '(message_sender = 0 OR message_type = 50 OR outbox_hidden = 1)';
+            $db->delete('DELETE FROM %%MESSAGES%% WHERE '.$where.' AND '.$otherGone, $params);
+        }
+        $change = $sent ? 'outbox_hidden = 1' : 'message_deleted = :now';
+        if (!$sent) {
+            $params[':now'] = TIMESTAMP;
+        }
+        $db->update('UPDATE %%MESSAGES%% SET '.$change.' WHERE '.$where, $params);
+    }
+
     function action()
     {
         global $USER;
@@ -227,6 +258,13 @@ class ShowMessagesPage extends AbstractGamePage
         if($action == 'readtypeall' && $MessCategory == 100)
             $action	= 'readall';
 
+        // Sent has its own visibility. An outbox action must never act on the inbox or mark mail read.
+        if ($MessCategory == 999 || in_array($action, ['deleteall', 'deletetypeall', 'deletemarked', 'deleteunmarked'], true)) {
+            self::deleteMessages((int) $USER['id'], $MessCategory, $kind, $action, $messageIDs);
+            $this->redirectTo($redirectUrl);
+            return;
+        }
+
         switch($action)
         {
             case 'readall':
@@ -260,88 +298,6 @@ class ShowMessagesPage extends AbstractGamePage
                     ':userID'       => $USER['id'],
                 ));
 			break;
-            case 'deleteall':
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = "UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_owner = :userID AND message_type <> 15;";
-                    $db->update($sql, array(
-                        ':timestamp'    => TIMESTAMP,
-                        ':userID'       => $USER['id']
-                    ));
-                } else {
-                    $sql = "DELETE FROM %%MESSAGES%% WHERE message_owner = :userID AND message_type <> 15;";
-                    $db->delete($sql, array(
-                        ':userID'       => $USER['id']
-                    ));
-                }
-			break;
-            case 'deletetypeall':
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = "UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_owner = :userID AND message_type <> 15 AND message_type = :messCategory".$kindSql.";";
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userID' => $USER['id'],
-                        ':messCategory' => $MessCategory
-                    ));
-                } else {
-                    $sql = "DELETE FROM %%MESSAGES%% WHERE message_owner = :userID AND message_type <> 15 AND message_type = :messCategory".$kindSql.";";
-                    $db->delete($sql, array(
-                        ':userID' => $USER['id'],
-                        ':messCategory' => $MessCategory
-                    ));
-                }
-			break;
-            case 'deletemarked':
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                $messageIDs	= array_filter($messageIDs, 'is_numeric');
-
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = 'UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_id IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId AND message_type <> 15;';
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userId' => $USER['id'],
-                    ));
-                } else {
-                    $sql = 'DELETE FROM %%MESSAGES%% WHERE message_id IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId AND message_type <> 15;';
-                    $db->delete($sql, array(
-                        ':userId' => $USER['id'],
-                    ));
-                }
-			break;
-            case 'deleteunmarked':
-                if(empty($messageIDs) || !is_array($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                $messageIDs	= array_filter($messageIDs, 'is_numeric');
-
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = 'UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_id NOT IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId AND message_type <> 15'.self::tabScope($MessCategory, $kind).';';
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userId' => $USER['id'],
-                    ));
-                } else {
-                    $sql = 'DELETE FROM %%MESSAGES%% WHERE message_id NOT IN ('.implode(',', array_map('intval', array_keys($messageIDs))).') AND message_owner = :userId AND message_type <> 15'.self::tabScope($MessCategory, $kind).';';
-                    $db->delete($sql, array(
-                        ':userId'       => $USER['id'],
-                    ));
-                }
-			break;
         }
         $this->redirectTo($redirectUrl);
     }
@@ -366,6 +322,7 @@ class ShowMessagesPage extends AbstractGamePage
 		$session->messageToken = NULL;
 
 		PlayerUtil::sendMessage($receiverID, $USER['id'], $senderName, 1, $subject, $text, TIMESTAMP);
+		PlayerTelemetry::action('message.send', target: $receiverID, ref: Database::get()->lastInsertId());
         $this->sendJSON($LNG['mg_message_send']);
     }
 
@@ -431,7 +388,7 @@ class ShowMessagesPage extends AbstractGamePage
         $UnRead[100]	= array_sum($UnRead);
         $Total[100]		= array_sum($Total);
 
-        $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userID AND message_type NOT IN (15, 50) AND message_deleted IS NULL;";
+        $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userID AND message_type NOT IN (15, 50) AND outbox_hidden = 0;";
         $Total[999]		= (int) $db->selectSingle($sql, array(':userID' => $userId), 'state');
 
         return array(

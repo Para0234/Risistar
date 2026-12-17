@@ -164,6 +164,53 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         $this->assertCount(count($passed) + 1, $failed);
     }
 
+    public function testJournalUsesAccountFamilyDateAndIdCursor(): void
+    {
+        $now = 1704110400;
+        $events = [];
+        for ($i = 1; $i <= 51; $i++) {
+            $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
+        }
+        $events[] = $this->event(900001, $now, 'login');
+        $events[] = $this->event(900002, $now, 'message.send');
+        $events[] = $this->event(900001, $now - 86400, 'message.send');
+        $events[] = $this->event(900001, $now + 86400, 'message.send');
+        $this->store->write($events);
+        $zone = new \DateTimeZone('Europe/Paris');
+        $view = new TelemetryPresentation($zone);
+        $original = $_GET;
+        try {
+            $_GET = ['family' => 'social', 'from' => '2024-01-01', 'to' => '2024-01-01'];
+            $first = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertSame(range(51, 2), array_map('intval', array_column($first['rows'], 'ref')));
+            $_GET['before_action'] = $first['next'];
+            $last = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertCount(1, $last['rows']);
+            $this->assertSame(1, (int) $last['rows'][0]['ref']);
+            $this->assertNull($last['next']);
+        } finally {
+            $_GET = $original;
+        }
+    }
+
+    public function testJournalAndBudgetSettings(): void
+    {
+        $defaults = TelemetrySettings::defaults();
+        foreach (['actions_days' => [1, 90], 'actions_keep' => [100, 50000], 'suspend_mb' => [200, 20000]] as $key => [$min, $max]) {
+            foreach ([$min, $max] as $limit) {
+                $this->assertSame($limit, TelemetrySettings::validate([$key => $limit] + $defaults)[$key]);
+            }
+            foreach ([$min - 1, $max + 1] as $invalid) {
+                try {
+                    TelemetrySettings::validate([$key => $invalid] + $defaults);
+                    $this->fail($key);
+                } catch (\InvalidArgumentException $expected) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
+    }
+
     /** Values as the browser sends them: percentages, not fractions. */
     private function formValues(array $changes): array
     {

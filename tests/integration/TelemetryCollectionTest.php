@@ -137,7 +137,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::flush();
 
         $this->assertSame('[]', $this->store->daily(1, self::$senderId, time() - 60)[0]['windows']);
-        $this->assertSame(['passive' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['passive' => 1, 'page.buildings' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testSamePageAgainIsAReload(): void
@@ -148,7 +148,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 5, $page);
         PlayerTelemetry::flush();
 
-        $this->assertEquals(['interaction' => 1, 'reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertEquals(['interaction' => 1, 'reload' => 1, 'page.overview' => 2], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testSamePageOnAnotherPlanetIsAPlanetSwitch(): void
@@ -160,7 +160,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 6, $page);
         PlayerTelemetry::flush();
 
-        $this->assertEquals(['interaction' => 1, 'planet.switch' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertEquals(['interaction' => 1, 'planet.switch' => 1, 'page.overview' => 2], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testAlliancePageIsCountedAsAllianceView(): void
@@ -171,7 +171,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 5);
         PlayerTelemetry::flush();
 
-        $this->assertSame(['alliance.view' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['alliance.view' => 1, 'page.alliance' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testFormSentToTheSamePageIsStillAReload(): void
@@ -183,7 +183,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:overview');
         PlayerTelemetry::flush();
 
-        $this->assertSame(['reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['reload' => 1, 'page.overview' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testAjaxCallToTheSamePageIsStillAReload(): void
@@ -193,7 +193,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         $page = PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:overview');
         PlayerTelemetry::flush();
 
-        $this->assertSame(['reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['reload' => 1, 'page.overview' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
         $this->assertSame('5:overview', $page);
     }
 
@@ -203,7 +203,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         $_REQUEST = ['page' => 'buildings'];
 
         PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:buildings');
-        PlayerTelemetry::action('queue.buildings');
+        PlayerTelemetry::action('building.add', 5, element: 1, amount: 3);
         PlayerTelemetry::flush();
 
         $hours = json_decode($this->store->daily(1, self::$senderId, time() - 60)[0]['hours'], true);
@@ -240,7 +240,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:overview');
         PlayerTelemetry::flush();
 
-        $this->assertSame(['reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['reload' => 1, 'page.overview' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testAnotherTabOfTheSamePageIsAReload(): void
@@ -251,7 +251,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:overview');
         PlayerTelemetry::flush();
 
-        $this->assertSame(['reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['reload' => 1, 'page.overview' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
     }
 
     public function testUnknownPagesAreAllTheErrorPage(): void
@@ -261,7 +261,7 @@ class TelemetryCollectionTest extends TelemetryTestCase
         $page = PlayerTelemetry::interaction(self::$senderId, 1, 5, '5:error');
         PlayerTelemetry::flush();
 
-        $this->assertSame(['reload' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
+        $this->assertSame(['reload' => 1, 'page.error' => 1], $this->store->actionCounts(1, self::$senderId, time() - 60, time()));
         $this->assertSame('5:error', $page);
     }
 
@@ -413,6 +413,8 @@ class TelemetryCollectionTest extends TelemetryTestCase
         self::$db->rollBack();
         PlayerTelemetry::flush();
 
+        $this->assertSame([], $this->store->actions(1, self::$senderId, 0, PHP_INT_MAX, PHP_INT_MAX, ''));
+
         $this->assertSame([], $this->store->daily(1, self::$senderId, time() - 60));
     }
 
@@ -434,6 +436,21 @@ class TelemetryCollectionTest extends TelemetryTestCase
         }
 
         $this->assertSame([], $this->store->daily(1, 900001, 0));
+    }
+
+    public function testFleetSendKeepsItsLogReferenceAndMission(): void
+    {
+        $GLOBALS['USER'] = ['id' => self::$senderId, 'universe' => 1];
+        $fleet = $this->sendFleet(3, self::$senderPlanets[0], self::$recipientPlanet, self::$recipientId);
+        PlayerTelemetry::flush();
+
+        $rows = $this->store->actions(1, self::$senderId, 0, PHP_INT_MAX, PHP_INT_MAX, 'fleet');
+        $this->assertCount(1, $rows);
+        $this->assertSame((int) $fleet['fleet_id'], (int) $rows[0]['ref']);
+        $this->assertSame(3, (int) $rows[0]['element']);
+        $this->assertSame(self::$recipientId, (int) $rows[0]['target']);
+        $this->assertSame((int) self::$senderPlanets[0]['id'], (int) $rows[0]['planet']);
+        $this->assertNull($rows[0]['data']);
     }
 
     public function testTransportToAnotherPlayerIsRecordedAsDelivery(): void

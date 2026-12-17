@@ -158,6 +158,12 @@
 <tr><th>{$LNG.telemetry_ui_alliance_views}</th>{foreach $telemetryAccount.players as $player}<td>{$player.alliance}</td>{/foreach}</tr>
 <tr><th>{$LNG.telemetry_ui_queue_reloads}</th>{foreach $telemetryAccount.players as $player}<td>{$player.reloads}</td>{/foreach}</tr>
 </tbody></table>
+<details><summary>{$LNG.telemetry_pages}</summary>
+{foreach $telemetryAccount.players as $player}
+{if $telemetryAccount.other}<h4>{$player.username|escape}</h4>{/if}
+<table>{foreach $player.pageCounts as $page => $count}<tr><th>{$page|escape}</th><td>{$count}</td></tr>{/foreach}</table>
+{/foreach}
+</details>
 <details><summary>{$LNG.telemetry_ui_network}</summary>
 <p>{$LNG.telemetry_ui_client_reported}</p>
 {foreach $telemetryAccount.players as $player}
@@ -169,6 +175,26 @@
 {if $player.network.more}<p>{$LNG.telemetry_ui_network_limit}</p>{/if}
 {/foreach}
 </details>
+{$journal = $telemetryAccount.journal}
+<h3 id="journal">{$LNG.telemetry_journal}</h3>
+<form class="timezone-form" method="get" action="admin.php#journal">
+<input type="hidden" name="page" value="telemetry">
+<input type="hidden" name="account" value="{$telemetryAccount.id}">
+<input type="hidden" name="other" value="{$telemetryAccount.other}">
+<input type="hidden" name="days" value="{$telemetryAccount.period}">
+<select name="family" aria-label="{$LNG.telemetry_all}"><option value="">{$LNG.telemetry_all}</option>
+{foreach $journal.families as $key => $label}<option value="{$key|escape}" {if $journal.family==$key}selected{/if}>{$label|escape}</option>{/foreach}
+</select>
+<label>{$LNG.telemetry_from} <input type="date" name="from" value="{$journal.from|escape}"></label>
+<label>{$LNG.telemetry_to} <input type="date" name="to" value="{$journal.to|escape}"></label>
+<button type="submit">{$LNG.telemetry_filter}</button>
+</form>
+<div class="scroll"><table><tbody>
+{foreach $journal.rows as $row}
+<tr><td>{$row.date|escape}</td><td>{if $telemetryAccount.other}{$telemetryNames[$row.actor]|escape} · {/if}{$row.line|escape}{if $row.target} → {$telemetryNames[$row.target]|escape}{/if}</td></tr>
+{foreachelse}<tr><td>{$LNG.telemetry_ui_no_observations}</td></tr>{/foreach}
+</tbody></table></div>
+{if $journal.next}<a href="?{$journal.query|escape}&amp;before_action={$journal.next}#journal">{$LNG.telemetry_more}</a>{/if}
 <details><summary>{$LNG.telemetry_ui_recent_actions}</summary>
 <table><tr><th>{$LNG.telemetry_ui_date}</th><th>{$LNG.telemetry_ui_actor_target}</th><th>{$LNG.telemetry_ui_action}</th><th>{$LNG.telemetry_ui_context}</th></tr>
 {foreach $telemetryAccount.events as $event}<tr><td>{$event.date|escape}</td><td>{$telemetryNames[$event.actor]|default:'—'|escape} → {$telemetryNames[$event.target]|default:'—'|escape}</td><td>{$event.label|escape}</td><td>{foreach $event.details as $row}{$row.label|escape} : {$row.value|escape}<br>{/foreach}</td></tr>{/foreach}

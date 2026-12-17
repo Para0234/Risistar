@@ -49,6 +49,7 @@ class ShowFleetDealerPage extends AbstractGamePage
                 ':count'        => $Count,
                 ':planetID'     => $PLANET['id']
             ));
+            PlayerTelemetry::action('trade.sale', $PLANET['id'], element: $shipID, amount: $Count);
 
             $this->printMessage($LNG['tr_exchange_done'], array(array(
 				'label'	=> $LNG['sys_forward'],

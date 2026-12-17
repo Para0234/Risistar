@@ -55,7 +55,7 @@ class TelemetrySettingsTest extends UnitTestCase
     public function testTelemetryTablesAreTheSameInEverySchemaFile(): void
     {
         $tables = [];
-        foreach (['install/install.sql', 'install/migrations/migration_8.sql', 'install/telemetry.sql'] as $file) {
+        foreach (['install/install.sql', 'install/migrations/migration_8.sql', 'install/migrations/migration_10.sql', 'install/telemetry.sql'] as $file) {
             preg_match_all('/CREATE TABLE IF NOT EXISTS `?(?:%PREFIX%)?telemetry_.*?;/s', file_get_contents(self::rootPath() . $file), $matches);
             $tables[$file] = array_map(
                 static fn($sql) => preg_replace('/\s+/', ' ', str_replace(['`', '%PREFIX%'], '', $sql)),
@@ -63,9 +63,11 @@ class TelemetrySettingsTest extends UnitTestCase
             );
         }
 
-        $this->assertCount(6, $tables['install/telemetry.sql']);
+        $this->assertCount(7, $tables['install/telemetry.sql']);
         $this->assertSame($tables['install/telemetry.sql'], $tables['install/install.sql']);
-        $this->assertSame($tables['install/telemetry.sql'], $tables['install/migrations/migration_8.sql']);
+        $this->assertEqualsCanonicalizing($tables['install/telemetry.sql'], array_merge(
+            $tables['install/migrations/migration_8.sql'], $tables['install/migrations/migration_10.sql']
+        ));
     }
 
     private function loadLanguage(string $language): void

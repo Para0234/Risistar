@@ -62,7 +62,7 @@ class ShowOfficierPage extends AbstractGamePage
 				':userId'	=> $USER['id']
 			));
 
-			PlayerTelemetry::action('account.officer');
+			PlayerTelemetry::action('account.officer', element: $Element, amount: $costResources[921] ?? 0);
 			$this->save();
 			$db->commit();
 		}
@@ -147,7 +147,8 @@ class ShowOfficierPage extends AbstractGamePage
 				':userId'	=> $USER['id']
 			));
 
-			PlayerTelemetry::action('account.officer');
+			PlayerTelemetry::action(ClassAbilities::isAbility($Element) ? 'account.ability' : 'account.officer',
+				element: $Element, amount: $costResources[921] ?? 0);
 			$this->save();
 			$db->commit();
 		}

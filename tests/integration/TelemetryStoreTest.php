@@ -17,6 +17,54 @@ require_once __DIR__ . '/TelemetryTestCase.php';
  */
 class TelemetryStoreTest extends TelemetryTestCase
 {
+    public function testJournalKeepsOnlyCommittedDetailsUpToTheRequestLimit(): void
+    {
+        $now = 1704110400;
+        PlayerTelemetry::record(900001, 1, 'fleet.send', 900002, 42, ['element' => 6, 'planet' => 7], true, $now);
+        PlayerTelemetry::record(900001, 1, 'account.username', 0, 0, ['data' => 'Alpha'], true, $now);
+        for ($i = 1; $i <= 25; $i++) {
+            PlayerTelemetry::record(900001, 1, 'shipyard.add', 0, 0, ['planet' => 8, 'element' => 204, 'amount' => $i], true, $now);
+        }
+        PlayerTelemetry::flush();
+        $rows = $this->store->actions(1, 900001, 0, $now, PHP_INT_MAX, '');
+        $this->assertCount(20, $rows);
+        $this->assertSame(18, (int) $rows[0]['amount']);
+        $this->assertSame('Alpha', $rows[18]['data']);
+        $this->assertNull($rows[19]['data']);
+        $this->assertSame('fleet.send', $rows[19]['kind']);
+        $this->assertSame([7, 900002, 42, 6], array_map('intval', [
+            $rows[19]['planet'], $rows[19]['target'], $rows[19]['ref'], $rows[19]['element'],
+        ]));
+        $this->assertSame(25, $this->store->actionCounts(1, 900001, $now, $now)['shipyard.add']);
+    }
+
+    public function testSuspendedJournalSkipsActions(): void
+    {
+        TelemetryStore::health(['suspended' => true]);
+        $this->store->write([$this->event(900001, 1704110400, 'login')]);
+        $this->assertSame([], $this->store->actions(1, 900001, 0, 1704110400, PHP_INT_MAX, ''));
+    }
+
+    public function testJournalPurgesByAgeAndPerAccountCap(): void
+    {
+        $now = 1704110400;
+        $events = [];
+        for ($i = 1; $i <= 103; $i++) {
+            $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
+        }
+        $events[] = $this->event(900002, $now - 172800, 'login');
+        $events[] = $this->event(900002, $now - 172801, 'login');
+        $this->store->write($events);
+        $settings = ['actions_days' => 2, 'actions_keep' => 100, 'suspend_mb' => 750] + $this->settings;
+        $health = $this->store->maintenance(21, 72, $now, [1 => $settings]);
+        $this->assertSame(750, $health['suspend_mb']);
+        $refs = $this->store->query('SELECT ref FROM %%TELEMETRY_ACTIONS%% WHERE actor=? ORDER BY id', [900001]);
+        $this->assertSame(range(4, 103), array_map('intval', $refs->fetchAll(\PDO::FETCH_COLUMN)));
+        $rows = $this->store->actions(1, 900002, 0, $now, PHP_INT_MAX, '');
+        $this->assertCount(1, $rows);
+        $this->assertSame($now - 172800, (int) $rows[0]['at']);
+    }
+
     public function testSharedDatabaseUsesItsOwnConnectionOutsideGameTransactions(): void
     {
         require (defined('DATABASE_CONFIG_FILE') ? DATABASE_CONFIG_FILE : ROOT_PATH . 'includes/config.php');
@@ -80,7 +128,7 @@ class TelemetryStoreTest extends TelemetryTestCase
     public function testFullSharedDatabaseStopsCollection(): void
     {
         $this->store->maintenance(TelemetrySettings::deliveryDays($this->settings), 72, time());
-        TelemetryStore::health(['allocated_mb' => TelemetrySettings::BUDGET_MB, 'suspended' => true]);
+        TelemetryStore::health(['allocated_mb' => $this->settings['suspend_mb'], 'suspended' => true]);
 
         $written = $this->store->write([
             $this->event(900001, time(), 'login'),
@@ -95,7 +143,7 @@ class TelemetryStoreTest extends TelemetryTestCase
 
     public function testNextCleanupResumesCollectionOnceThereIsRoomAgain(): void
     {
-        TelemetryStore::health(['allocated_mb' => TelemetrySettings::BUDGET_MB, 'suspended' => true]);
+        TelemetryStore::health(['allocated_mb' => $this->settings['suspend_mb'], 'suspended' => true]);
 
         $this->store->maintenance(TelemetrySettings::deliveryDays($this->settings), 72, time());
 

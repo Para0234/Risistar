@@ -66,7 +66,7 @@ abstract class TelemetryTestCase extends IntegrationTestCase
         (new \ReflectionProperty($db, 'requestRolledBack'))->setValue($db, false);
 
         $actors = implode(',', array_map('intval', $this->actors));
-        foreach (['EVENTS', 'DAILY', 'NETWORK', 'WARNINGS'] as $table) {
+        foreach (['ACTIONS', 'EVENTS', 'DAILY', 'NETWORK', 'WARNINGS'] as $table) {
             $this->store->query("DELETE FROM %%TELEMETRY_{$table}%% WHERE actor IN ({$actors})");
         }
         $this->store->query("DELETE FROM %%TELEMETRY_PAIRS%% WHERE pair_a IN ({$actors}) OR pair_b IN ({$actors})");
@@ -83,7 +83,7 @@ abstract class TelemetryTestCase extends IntegrationTestCase
     /** The collector keeps settings and events in memory for one request; each test starts a new one. */
     protected function resetCollector(): void
     {
-        $state = ['settings' => [], 'ready' => [], 'request' => null, 'queued' => 0];
+        $state = ['settings' => [], 'ready' => [], 'request' => null, 'queued' => 0, 'journalRows' => 0];
         foreach ($state as $name => $value) {
             (new \ReflectionProperty(PlayerTelemetry::class, $name))->setValue(null, $value);
         }
