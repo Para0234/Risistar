@@ -62,7 +62,7 @@ function ShowBanPage()
 
 
 	$Name					= HTTP::_GP('ban_name', '', true);
-	$BANUSER				= $GLOBALS['DATABASE']->getFirstRow("SELECT b.theme, b.longer, u.id, u.authlevel, u.urlaubs_modus, u.banaday FROM ".USERS." as u LEFT JOIN ".BANNED." as b ON u.`username` = b.`who` WHERE u.`username` = '".$GLOBALS['DATABASE']->sql_escape($Name)."' AND u.`universe` = '".Universe::getEmulated()."';");
+	$BANUSER = PlayerUtil::banTarget(Universe::getEmulated(), $Name);
 
 	if (isset($_POST['panel']) && !$BANUSER) {
 		template::printMessage($LNG['ad_pla_error_user'], true, ['?page=bans', 3]);
@@ -83,11 +83,11 @@ function ShowBanPage()
 			$changedate		= $LNG['bo_bbb_title_6'];
 			$changedate_advert	=	'<td class="c" width="18px"><img src="./styles/resource/images/admin/i.gif" class="tooltip" data-tooltip-content="'.$LNG['bo_bbb_title_4'].'"></td>';
 				
-			$reas			= $BANUSER['theme'];
+			$reas			= $BANUSER['theme'] ?? '';
 			$timesus		=	
 				"<tr>
 					<th>".$LNG['bo_bbb_title_5']."</th>
-					<th height=25 colspan=2>".date($LNG['php_tdformat'], $BANUSER['longer'])."</th>
+					<th height=25 colspan=2>"._date($LNG['php_tdformat'], $BANUSER['banaday'])."</th>
 				</tr>";
 		}
 		
@@ -103,66 +103,17 @@ function ShowBanPage()
 			'timesus'			=> $timesus,
 			'vacation'			=> $vacation,
 		));
-	} elseif ((isset($_POST['bannow']) || isset($_POST['unban_name'])) && !banTargetAllowed($USER, isset($_POST['bannow']) ? $BANUSER : banTargetRow(HTTP::_GP('unban_name', '', true)))) {
-		$template->message($LNG['bo_target_forbidden'], '?page=bans');
-		exit;
-	} elseif (isset($_POST['bannow']) && $BANUSER['id'] != 1) {
-		$Name              = HTTP::_GP('ban_name', '' ,true);
-		$reas              = HTTP::_GP('why', '' ,true);
-		$days              = HTTP::_GP('days', 0);
-		$hour              = HTTP::_GP('hour', 0);
-		$mins              = HTTP::_GP('mins', 0);
-		$secs              = HTTP::_GP('secs', 0);
-		$admin             = $USER['username'];
-		$mail              = $USER['email'];
-		$BanTime           = $days * 86400 + $hour * 3600 + $mins * 60 + $secs;
-
-		if ($BANUSER['longer'] > TIMESTAMP)
-			$BanTime          += ($BANUSER['longer'] - TIMESTAMP);
-		
-		if (isset($_POST['permanent'])) {
-			$BannedUntil = 2147483647;
-		} else {
-			$BannedUntil = ($BanTime + TIMESTAMP) < TIMESTAMP ? TIMESTAMP : TIMESTAMP + $BanTime;
+	} elseif (isset($_POST['bannow']) || isset($_POST['unban_name'])) {
+		$ban = isset($_POST['bannow']);
+		if (!$ban) {
+			$Name = HTTP::_GP('unban_name', '', true);
 		}
-		
-		if ($BANUSER['banaday'] > TIMESTAMP)
-		{
-			$SQL      = "UPDATE ".BANNED." SET ";
-			$SQL     .= "`who` = '". $Name ."', ";
-			$SQL     .= "`theme` = '". $reas ."', ";
-			$SQL     .= "`time` = '".TIMESTAMP."', ";
-			$SQL     .= "`longer` = '". $BannedUntil ."', ";
-			$SQL     .= "`author` = '". $admin ."', ";
-			$SQL     .= "`email` = '". $mail ."' ";
-			$SQL     .= "WHERE `who2` = '".$Name."' AND `universe` = '".Universe::getEmulated()."';";
-			$GLOBALS['DATABASE']->query($SQL);
-		} else {
-			$SQL      = "INSERT INTO ".BANNED." SET ";
-			$SQL     .= "`who` = '". $Name ."', ";
-			$SQL     .= "`theme` = '". $reas ."', ";
-			$SQL     .= "`time` = '".TIMESTAMP."', ";
-			$SQL     .= "`longer` = '". $BannedUntil ."', ";
-			$SQL     .= "`author` = '". $admin ."', ";
-			$SQL     .= "`universe` = '".Universe::getEmulated()."', ";
-			$SQL     .= "`email` = '". $mail ."';";
-			$GLOBALS['DATABASE']->query($SQL);
-		}
-
-		$SQL     = "UPDATE ".USERS." SET ";
-		$SQL    .= "`bana` = '1', ";
-		$SQL    .= "`banaday` = '". $BannedUntil ."', ";
-		$SQL	.= isset($_POST['vacat']) ? "`urlaubs_modus` = '1'" : "`urlaubs_modus` = '0'";
-		$SQL    .= "WHERE ";
-		$SQL    .= "`username` = '". $Name ."' AND `universe` = '".Universe::getEmulated()."';";
-		$GLOBALS['DATABASE']->query($SQL);
-
-		$template->message($LNG['bo_the_player'].$Name.$LNG['bo_banned'], '?page=bans');
-		exit;
-	} elseif(isset($_POST['unban_name'])) {
-		$Name	= HTTP::_GP('unban_name', '', true);
-		PlayerUtil::unban(Universe::getEmulated(), $Name);
-		$template->message($LNG['bo_the_player2'].$Name.$LNG['bo_unbanned'], '?page=bans');
+		$duration = HTTP::_GP('days', 0) * 86400 + HTTP::_GP('hour', 0) * 3600
+			+ HTTP::_GP('mins', 0) * 60 + HTTP::_GP('secs', 0);
+		$allowed = PlayerUtil::changeBan($USER, Universe::getEmulated(), $Name, $ban ? $duration : null,
+			HTTP::_GP('why', '', true), isset($_POST['permanent']), isset($_POST['vacat']));
+		$message = $ban ? $LNG['bo_the_player'].$Name.$LNG['bo_banned'] : $LNG['bo_the_player2'].$Name.$LNG['bo_unbanned'];
+		$template->message($allowed ? $message : $LNG['bo_target_forbidden'], '?page=bans');
 		exit;
 	}
 
@@ -173,18 +124,4 @@ function ShowBanPage()
 	));
 	
 	$template->show('BanPage.tpl');
-}
-
-function banTargetRow($name)
-{
-	return $GLOBALS['DATABASE']->getFirstRow("SELECT `id`, `authlevel` FROM ".USERS." WHERE `username` = '".$GLOBALS['DATABASE']->sql_escape($name)."' AND `universe` = '".Universe::getEmulated()."';");
-}
-
-/** A moderator may only ban or unban players; nobody may touch the root account or an unknown name. */
-function banTargetAllowed($actor, $target)
-{
-	if (empty($target) || !isset($target['id']) || $target['id'] == ROOT_USER) {
-		return false;
-	}
-	return StaffRoles::canBanTarget((int) $actor['authlevel'], (int) $target['authlevel']);
 }

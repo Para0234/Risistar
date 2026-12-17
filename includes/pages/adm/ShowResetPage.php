@@ -66,14 +66,29 @@ function ShowResetPage()
 			}
 		}
 		
+		if (($_POST['fleets'] ?? '') === 'on')
+		{
+			// Delete groups before deletePlayer removes the fleets that identify their universe.
+			$params = array(':universe' => Universe::getEmulated());
+			$db = Database::get();
+			$db->delete('DELETE e FROM %%FLEETS_EVENT%% e INNER JOIN %%FLEETS%% f ON f.fleet_id = e.fleetID WHERE f.fleet_universe = :universe;', $params);
+			$db->delete('DELETE g FROM %%USERS_ACS%% g INNER JOIN %%FLEETS%% f ON f.fleet_group = g.acsID WHERE f.fleet_universe = :universe;', $params);
+			$db->delete('DELETE a FROM %%AKS%% a INNER JOIN %%FLEETS%% f ON f.fleet_group = a.id WHERE f.fleet_universe = :universe;', $params);
+			$db->delete('DELETE FROM %%FLEETS%% WHERE fleet_universe = :universe;', $params);
+			$db->delete('DELETE FROM %%LOG_FLEETS%% WHERE fleet_universe = :universe;', $params);
+		}
+
 		// Players and Planets
 		
-		if ($_POST['players'] == 'on'){
-			$ID	= $GLOBALS['DATABASE']->getFirstCell("SELECT `id_owner` FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `galaxy` = '1' AND `system` = '1' AND `planet` = '1';");
-			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".USERS." WHERE `universe` = ".Universe::getEmulated()." AND `id` != '".$ID."';DELETE FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `id_owner` != '".$ID."';");
+		if (($_POST['players'] ?? '') === 'on'){
+			// As an account deletion, so nothing a player owns stays behind.
+			foreach (Database::get()->select('SELECT id FROM %%USERS%% WHERE universe = :universe AND id != :root;',
+				array(':universe' => Universe::getEmulated(), ':root' => ROOT_USER)) as $player) {
+				PlayerUtil::deletePlayer($player['id']);
+			}
 		}
 		
-		if ($_POST['planets'] == 'on') {
+		if (($_POST['planets'] ?? '') === 'on') {
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `id` NOT IN (SELECT id_planet FROM ".USERS." WHERE `universe` = ".Universe::getEmulated().");UPDATE ".PLANETS." SET `id_luna` = '0' WHERE `universe` = ".Universe::getEmulated().";");
 			$homePlanets = $GLOBALS['DATABASE']->query("SELECT `id` FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `planet_type` = '1';");
 			while ($hp = $GLOBALS['DATABASE']->fetch_array($homePlanets)) {
@@ -83,74 +98,84 @@ function ShowResetPage()
 			$GLOBALS['DATABASE']->free_result($homePlanets);
 		}
 			
-		if ($_POST['moons']	== 'on'){
+		if (($_POST['moons'] ?? '') === 'on'){
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".PLANETS." WHERE `planet_type` = '3' AND `universe` = ".Universe::getEmulated().";UPDATE ".PLANETS." SET `id_luna` = '0' WHERE `universe` = ".Universe::getEmulated().";");}
 
 		// HANGARES Y DEFENSAS
-		if ($_POST['defenses']	==	'on')
+		if (($_POST['defenses'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET ".implode(", ",$dbcol['defense'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['ships']	==	'on')
+		if (($_POST['ships'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET ".implode(", ",$dbcol['fleet'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['h_d']	==	'on')
+		if (($_POST['h_d'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `b_hangar` = '0', `b_hangar_id` = '' WHERE `universe` = ".Universe::getEmulated().";");
 	
 
 		// EDIFICIOS
-		if ($_POST['edif_p']	==	'on')
-			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET ".implode(", ",$dbcol['build']).", `field_current` = '0' WHERE `planet_type` = '1' AND `universe` = ".Universe::getEmulated().";");
-	
-		if ($_POST['edif_l']	==	'on')
+		if (($_POST['edif_p'] ?? '') === 'on') {
+			// Only the home planet starts with a mailbox. It cannot be built manually.
+			$buildings = $dbcol['build'];
+			$buildings[135] = 'post_mail = IF(u.id IS NULL, 0, 1)';
+			Database::get()->update('UPDATE %%PLANETS%% p LEFT JOIN %%USERS%% u
+				ON u.id = p.id_owner AND u.id_planet = p.id AND u.universe = p.universe
+				SET p.'.implode(', p.', $buildings).', p.field_current = 0, u.post_mail_progress = 0
+				WHERE p.planet_type = 1 AND p.universe = :universe', [':universe' => Universe::getEmulated()]);
+		}
+
+		if (($_POST['edif_l'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET ".implode(", ",$dbcol['build']).", `field_current` = '0' WHERE `planet_type` = '3' AND `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['edif']	==	'on')
+		if (($_POST['edif'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `b_building` = '0', `b_building_id` = '' WHERE `universe` = ".Universe::getEmulated().";");
 	
 
 		// INVESTIGACIONES Y OFICIALES
-		if ($_POST['inves']	==	'on')
+		if (($_POST['inves'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET ".implode(", ",$dbcol['tech'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['ofis']	==	'on')
+		if (($_POST['ofis'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET ".implode(", ",$dbcol['officier'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['inves_c']	==	'on')
+		if (($_POST['inves_c'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET `b_tech_planet` = '0', `b_tech` = '0', `b_tech_id` = '0', `b_tech_queue` = '' WHERE `universe` = ".Universe::getEmulated().";");
 	
 	
 		// RECURSOS
-		if ($_POST['dark']	==	'on')
+		if (($_POST['dark'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET ".implode(", ",$dbcol['resource_user_start'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
-		if ($_POST['resources']	==	'on')
+		if (($_POST['resources'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET ".implode(", ",$dbcol['resource_planet_start'])." WHERE `universe` = ".Universe::getEmulated().";");
 	
 		// GENERAL
-		if ($_POST['notes']	==	'on')
+		if (($_POST['notes'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("DELETE FROM ".NOTES." WHERE `universe` = ".Universe::getEmulated().";");
 
-		if ($_POST['rw']	==	'on')
+		if (($_POST['rw'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("DELETE FROM ".TOPKB." WHERE `universe` = ".Universe::getEmulated().";");
 
-		if ($_POST['friends']	==	'on')
+		if (($_POST['friends'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->query("DELETE FROM ".BUDDY." WHERE `universe` = ".Universe::getEmulated().";");
 
-		if ($_POST['alliances']	==	'on')
+		if (($_POST['alliances'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".ALLIANCE." WHERE `ally_universe` = '".Universe::getEmulated()."';UPDATE ".USERS." SET `ally_id` = '0', `ally_register_time` = '0', `ally_rank_id` = '0' WHERE `universe` = ".Universe::getEmulated().";");
 
-		if ($_POST['fleets']	==	'on')
-			$GLOBALS['DATABASE']->query("DELETE FROM ".FLEETS." WHERE `fleet_universe` = '".Universe::getEmulated()."';");
-
-		if ($_POST['banneds']	==	'on')
+		if (($_POST['banneds'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".BANNED." WHERE `universe` = ".Universe::getEmulated().";UPDATE ".USERS." SET `bana` = '0', `banaday` = '0' WHERE `universe` = ".Universe::getEmulated().";");
 
-		if ($_POST['messages']	==	'on')
+		if (($_POST['messages'] ?? '') === 'on')
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".MESSAGES." WHERE `message_universe` = '".Universe::getEmulated()."';");
 
-		if ($_POST['statpoints'] == 'on') {
+		if (($_POST['statpoints'] ?? '') === 'on') {
 			$GLOBALS['DATABASE']->query("DELETE FROM ".STATPOINTS." WHERE `universe` = ".Universe::getEmulated().";");
 			$GLOBALS['DATABASE']->query("DELETE FROM ".RANKING_HOURLY." WHERE `universe` = ".Universe::getEmulated().";");
+		}
+
+		// The lairs, their account included, come back at once.
+		$lairs = Lairs::settings(Universe::getEmulated());
+		if ($lairs && Lairs::missions(Universe::getEmulated()) && (($_POST['players'] ?? '') === 'on' || ($_POST['planets'] ?? '') === 'on')) {
+			Lairs::sync(Universe::getEmulated(), (int) $lairs['target']);
 		}
 
 		$template->message($LNG['re_reset_excess'], '?page=reset&sid='.session_id(), 3);

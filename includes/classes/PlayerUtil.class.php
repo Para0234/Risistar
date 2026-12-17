@@ -421,7 +421,10 @@ class PlayerUtil
 		));
 		
 		
-		$db->update('UPDATE %%CONFIG%% SET users_amount = users_amount + 1 WHERE uni = :uni', [':uni' => $universe]);
+		// Match the ranking's staff exclusion, including the first administrator at install.
+		if (!in_array($config->stat, [1, 2]) || $authlevel < $config->stat_level) {
+			$db->update('UPDATE %%CONFIG%% SET users_amount = users_amount + 1 WHERE uni = :uni', [':uni' => $universe]);
+		}
 
 		return array($userId, $planetId);
 	}
@@ -674,6 +677,49 @@ class PlayerUtil
 		return in_array($name, array($LNG['fcm_mainplanet'], $LNG['fcp_colony'], $LNG['type_planet_3']), true);
 	}
 
+	public static function banTarget($universe, $name, bool $lock = false)
+	{
+		return Database::get()->selectSingle('SELECT u.id, u.authlevel, u.urlaubs_modus, u.bana, u.banaday, b.id AS ban_id, b.theme
+			FROM %%USERS%% u LEFT JOIN %%BANNED%% b ON b.who = u.username AND b.universe = u.universe
+				AND u.bana = 1 AND b.longer = u.banaday AND b.longer > :now
+			WHERE u.universe = :universe AND u.username = :name ORDER BY b.id DESC LIMIT 1'.($lock ? ' FOR UPDATE' : ''),
+			[':universe' => $universe, ':name' => $name, ':now' => TIMESTAMP]);
+	}
+
+	/** A null duration lifts the ban. Recheck permissions while the target is locked. */
+	public static function changeBan(array $actor, $universe, $name, ?int $duration, $reason, bool $permanent, bool $vacation): bool
+	{
+		$db = Database::get();
+		$db->beginTransaction();
+		try {
+			$target = self::banTarget($universe, $name, true);
+			if (!$target || $target['id'] == ROOT_USER || !StaffRoles::canBanTarget((int) $actor['authlevel'], (int) $target['authlevel'])) {
+				$db->rollBack();
+				return false;
+			}
+			if ($duration === null) {
+				self::unban($universe, $name);
+			} else {
+				$end = $permanent ? 2147483647 : min(2147483647, max(TIMESTAMP, $target['bana'] ? $target['banaday'] : 0) + max(0, $duration));
+				$set = ' SET who = :name, universe = :universe, theme = :reason, `time` = :now, longer = :end, author = :author, email = :mail';
+				$params = [':name' => $name, ':universe' => $universe, ':reason' => $reason, ':now' => TIMESTAMP,
+					':end' => $end, ':author' => $actor['username'], ':mail' => $actor['email']];
+				if ($target['ban_id']) {
+					$db->update('UPDATE %%BANNED%%'.$set.' WHERE id = :id', $params + [':id' => $target['ban_id']]);
+				} else {
+					$db->insert('INSERT INTO %%BANNED%%'.$set, $params);
+				}
+				$db->update('UPDATE %%USERS%% SET bana = 1, banaday = :end, urlaubs_modus = :vacation WHERE id = :id',
+					[':end' => $end, ':vacation' => (int) $vacation, ':id' => $target['id']]);
+			}
+			$db->commit();
+			return true;
+		} catch (Throwable $e) {
+			$db->rollBack();
+			throw $e;
+		}
+	}
+
 	static public function unban($universe, $name)
 	{
 		$db = Database::get();
@@ -725,10 +771,10 @@ class PlayerUtil
 			$moonName		= $LNG['type_planet_3'];
 		}
 
-		$ownedMoons		= $db->select('SELECT image FROM %%PLANETS%% WHERE id_owner = :userId AND planet_type = 3;', array(
+		$ownedMoons		= $db->select('SELECT image FROM %%PLANETS%% WHERE id_owner = :userId AND planet_type = \'3\';', array(
 			':userId'	=> $userId,
 		));
-		$systemMoons	= $db->select('SELECT image FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :galaxy AND `system` = :system AND planet_type = 3 AND destruyed = 0;', array(
+		$systemMoons	= $db->select('SELECT image FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :galaxy AND `system` = :system AND planet_type = \'3\' AND destruyed = 0;', array(
 			':universe'	=> $universe,
 			':galaxy'	=> $galaxy,
 			':system'	=> $system,
@@ -881,6 +927,11 @@ class PlayerUtil
 		$db->delete($sql, array(
 			':userId'	=> $userId
 		));
+
+		foreach (array('EXPEDITION_LOG', 'EXPEDITION_DAILY', 'EXPEDITION_FOUND', 'RAID_LOG') as $table) {
+			$db->delete('DELETE FROM %%'.$table.'%% WHERE owner = :userId;', array(':userId' => $userId));
+		}
+		$db->delete('DELETE FROM %%RANKING_HOURLY%% WHERE id_owner = :userId;', array(':userId' => $userId));
 
 		$sql	= 'DELETE FROM %%NOTES%% WHERE owner = :userId;';
 		$db->delete($sql, array(

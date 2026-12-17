@@ -35,6 +35,9 @@ function ShowQuickEditorPage()
 	$edit	= HTTP::_GP('edit', '');
 	$id 	= HTTP::_GP('id', 0);
 
+	if ($action === 'send' && !$_POST) {
+		throw new Exception('Permission error!');
+	}
 	switch($edit)
 	{
 		case 'planet':
@@ -45,18 +48,24 @@ function ShowQuickEditorPage()
 			{
 				$SpecifyItemsPQ	.= "`".$resource[$ID]."`,";
 			}
-			$PlanetData	= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsPQ." image, `name`, `id_owner`, `planet_type`, `galaxy`, `system`, `planet`, `destruyed`, `diameter`, `field_current`, `field_max`, `temp_min`, `temp_max`, `metal`, `crystal`, `deuterium` FROM ".PLANETS." WHERE `id` = '".$id."';");
+			$PlanetData	= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsPQ." image, `name`, `id_owner`, `planet_type`, `galaxy`, `system`, `planet`, `destruyed`, `diameter`, `field_current`, `field_max`, `temp_min`, `temp_max`, `metal`, `crystal`, `deuterium` FROM ".PLANETS." WHERE `id` = '".$id."' AND universe = ".(int) Universe::getEmulated());
+			if (!$PlanetData) {
+				exit($LNG['ad_pla_error_planets2']);
+			}
 						
 			if($action == 'send'){
 				$SQL	= "UPDATE ".PLANETS." SET ";
 				$Fields	= $PlanetData['field_current'];
+				$old = $new = [];
 				foreach($DataIDs as $ID)
 				{
 					if (!isset($_POST[$resource[$ID]])) {
 						continue;
 					}
-					$level	= min(max(0, round(HTTP::_GP($resource[$ID], 0.0))), (in_array($ID, $reslist['build']) ? 255: 18446744073709551615));
+					$level	= AdminInput::number($resource[$ID], in_array($ID, $reslist['build']) ? 255 : PHP_INT_MAX);
 				
+					$old[$ID] = $PlanetData[$resource[$ID]];
+					$new[$ID] = $level;
 					if(in_array($ID, $reslist['allow'][$PlanetData['planet_type']]))
 					{
 						$Fields	+= $level - $PlanetData[$resource[$ID]];
@@ -65,33 +74,34 @@ function ShowQuickEditorPage()
 					$SQL	.= "`".$resource[$ID]."` = ".$level.", ";
 				}
 				
-				$SQL	.= "`metal` = ".max(0, round(HTTP::_GP('metal', 0.0))).", ";
-				$SQL	.= "`crystal` = ".max(0, round(HTTP::_GP('crystal', 0.0))).", ";
-				$SQL	.= "`deuterium` = ".max(0, round(HTTP::_GP('deuterium', 0.0))).", ";
+				foreach ($reslist['resstype'][1] as $ID) {
+					$field = $resource[$ID];
+					$old[$ID] = $PlanetData[$field];
+					$new[$ID] = round(AdminInput::number($field, PHP_INT_MAX, 0, 6));
+					$SQL .= "`".$field."` = ".$new[$ID].", ";
+				}
+				$old['field_max'] = $PlanetData['field_max'];
+				$new['field_max'] = AdminInput::number('field_max', 65535);
+				$old['name'] = $PlanetData['name'];
+				$new['name'] = AdminInput::name('name', 20);
+				if ($Fields < 0 || $Fields > 65535) {
+					throw new AdminInputError($LNG['admin_invalid_number']);
+				}
 				$SQL	.= "`field_current` = '".$Fields."', ";
-				$SQL	.= "`field_max` = '".HTTP::_GP('field_max', 0)."', ";
-				$SQL	.= "`name` = '".$GLOBALS['DATABASE']->sql_escape(HTTP::_GP('name', '', UTF8_SUPPORT))."', ";
+				$SQL	.= "`field_max` = '".$new['field_max']."', ";
+				$SQL	.= "`name` = '".$GLOBALS['DATABASE']->sql_escape($new['name'])."', ";
 				$SQL	.= "`eco_hash` = '' ";
 				$SQL	.= "WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';";
 					
 				$GLOBALS['DATABASE']->query($SQL);
 				
-				$old = array();
-				$new = array();
-                foreach(array_merge($DataIDs,$reslist['resstype'][1]) as $IDs)
-                {
-                    $old[$IDs]    = $PlanetData[$resource[$IDs]];
-					$new[$IDs]    = isset($_POST[$resource[$IDs]]) ? max(0, round(HTTP::_GP($resource[$IDs], 0.0))) : $old[$IDs];
-                }
-				$old['field_max'] = $PlanetData['field_max'];
-				$new['field_max'] = HTTP::_GP('field_max', 0);
 				$LOG = new Log(2);
 				$LOG->target = $id;
 				$LOG->old = $old;
 				$LOG->new = $new;
 				$LOG->save();
 		
-				exit(sprintf($LNG['qe_edit_planet_sucess'], $PlanetData['name'], $PlanetData['galaxy'], $PlanetData['system'], $PlanetData['planet']));
+				exit(sprintf($LNG['qe_edit_planet_sucess'], $new['name'], $PlanetData['galaxy'], $PlanetData['system'], $PlanetData['planet']));
 			}
 			$UserInfo				= $GLOBALS['DATABASE']->getFirstRow("SELECT `username` FROM ".USERS." WHERE `id` = '".$PlanetData['id_owner']."' AND `universe` = '".Universe::getEmulated()."';");
 
@@ -137,7 +147,7 @@ function ShowQuickEditorPage()
 				'image' => $PlanetData['image'],
 				'ownerid'		=> $PlanetData['id_owner'],
 				'ownername'		=> $UserInfo['username'],
-				'name'			=> $PlanetData['name'],
+				'name'			=> html_entity_decode($PlanetData['name'], ENT_QUOTES, 'UTF-8'),
 				'galaxy'		=> $PlanetData['galaxy'],
 				'system'		=> $PlanetData['system'],
 				'planet'		=> $PlanetData['planet'],
@@ -165,6 +175,12 @@ function ShowQuickEditorPage()
 			}
 			$db = $GLOBALS['DATABASE'];
 			if ($action == 'send') {
+				$levels = [];
+				foreach ($DataIDs as $ID) {
+					$levels[$ID] = AdminInput::number($resource[$ID], 255);
+				}
+				$darkmatter = AdminInput::number('darkmatter', PHP_INT_MAX);
+				$multi = isset($_POST['multi']) ? AdminInput::number('multi', 1) : null;
 				$db->begin_transaction();
 			}
 			$lock = $action == 'send' ? ' FOR UPDATE' : '';
@@ -181,14 +197,14 @@ function ShowQuickEditorPage()
 				$SQL	= "UPDATE ".USERS." SET ";
 				foreach($DataIDs as $ID)
 				{
-					$level = min(abs(HTTP::_GP($resource[$ID], 0)), 255);
+					$level = $levels[$ID];
 					if (quickEditorRaisesCorsairClass($UserData, $ID, $level)) {
 						$db->rollback();
 						exit(sprintf($LNG['ad_offi_class_conflict'], $LNG['tech'][667]));
 					}
 					$SQL	.= "`".$resource[$ID]."` = ".$level.", ";
 				}
-				$SQL	.= "`darkmatter` = '".max(HTTP::_GP('darkmatter', 0), 0)."', ";
+				$SQL	.= "`darkmatter` = '".$darkmatter."', ";
 				if(!empty($_POST['password']) && $ChangePW)
 					$SQL	.= "`password` = '".PlayerUtil::cryptPassword(HTTP::_GP('password', '', true))."', ";
 
@@ -199,22 +215,21 @@ function ShowQuickEditorPage()
 				
 				$old = array();
 				$new = array();
-				$multi	=  HTTP::_GP('multi', 0);
 				foreach($DataIDs as $IDs)
                 {
                     $old[$IDs]    = $UserData[$resource[$IDs]];
-                    $new[$IDs]    = abs(HTTP::_GP($resource[$IDs], 0));
+                    $new[$IDs]    = $levels[$IDs];
                 }
 				$old[921]			= $UserData[$resource[921]];
-				$new[921]			= abs(HTTP::_GP($resource[921], 0));
+				$new[921]			= $darkmatter;
 				$old['username']	= $UserData['username'];
 				$new['username']	= $GLOBALS['DATABASE']->sql_escape(HTTP::_GP('name', '', UTF8_SUPPORT));
 				$old['authattack']	= $UserData['authattack'];
 				$new['authattack']	= ($UserData['authlevel'] != AUTH_USR && HTTP::_GP('authattack', '') == 'on' ? $UserData['authlevel'] : 0);
 				$old['multi']		= $GLOBALS['DATABASE']->getFirstCell("SELECT COUNT(*) FROM ".MULTI." WHERE userID = ".$id.";");
-				$new['authattack']	= $multi;
+				$new['multi'] = $ChangePW && $multi !== null ? $multi : $old['multi'];
 			
-				if($old['multi'] != $multi)
+				if ($old['multi'] != $new['multi'])
 				{
 					if($multi == 0)
 					{

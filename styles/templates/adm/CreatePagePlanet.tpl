@@ -1,7 +1,6 @@
 {include file="overall_header.tpl"}
 {include file="EditorAssets.tpl"}
 <form class="ed ed-create" action="" method="post">
-<input type="hidden" name="mode" value="agregar">
 <input type="hidden" name="token" value="{$adm_token}">
 <table width="40%">
 <tr>
