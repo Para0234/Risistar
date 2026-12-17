@@ -17,8 +17,10 @@
 
 function GenerateReport($combatResult, $reportInfo)
 {
-	$Destroy	= array('att' => 0, 'def' => 0);
 	$DATA		= array();
+	require_once __DIR__.'/../../CombatEngine.class.php';
+	$DATA['engineVersion'] = CombatEngine::defineLevel() === CombatEngine::LEVEL_S20
+		? CombatEngine::simulatorVersion() : 's19';
 	$DATA['mode']	= (int) $reportInfo['moonDestroy'];
 	$DATA['time']	= $reportInfo['thisFleet']['fleet_start_time'];
 	$DATA['start']	= array($reportInfo['thisFleet']['fleet_start_galaxy'], $reportInfo['thisFleet']['fleet_start_system'], $reportInfo['thisFleet']['fleet_start_planet'], $reportInfo['thisFleet']['fleet_start_type']);
@@ -27,6 +29,10 @@ function GenerateReport($combatResult, $reportInfo)
 	$DATA['debris']	= $reportInfo['debris'];
 	$DATA['steal']	= $reportInfo['stealResource'];
 	$DATA['result']	= $combatResult['won'];
+	// seed of the battle (new combat engine): calculateAttack() replays it from the same fleets
+	if (isset($combatResult['seed'])) {
+		$DATA['seed']	= $combatResult['seed'];
+	}
 	$DATA['moon']	= array(
 		'moonName'				=> $reportInfo['moonName'],
 		'moonChance'			=> (int) $reportInfo['moonChance'],
@@ -62,8 +68,13 @@ function GenerateReport($combatResult, $reportInfo)
 		);
 	}
 	
+	// attack, hull and shield per ship of each fleet and ship type, as last written in the report
+	$shipStats	= array('attacker' => array(), 'defender' => array());
+
 	foreach($combatResult['rw'] as $Round => $RoundInfo)
 	{
+		// Fleets wiped out in this round; the report ends at the round where one side has none left.
+		$Destroy	= array('att' => 0, 'def' => 0);
 		foreach($RoundInfo['attackers'] as $FleetID => $player)
 		{	
 			$playerData	= array('userID' => $player['player']['id'], 'ships' => array());
@@ -80,9 +91,7 @@ function GenerateReport($combatResult, $reportInfo)
 					continue;
 					
 				$ShipInfo	= $RoundInfo['infoA'][$FleetID][$ShipID];
-				$playerData['ships'][$ShipID]	= array(
-					$Amount, $ShipInfo['att'], $ShipInfo['def'], $ShipInfo['shield']
-				);
+				$playerData['ships'][$ShipID]	= reportShipEntry($shipStats['attacker'][$FleetID][$ShipID], $Amount, $ShipInfo);
 			}
 			
 			$DATA['rounds'][$Round]['attacker'][] = $playerData;
@@ -99,15 +108,11 @@ function GenerateReport($combatResult, $reportInfo)
 				
 			foreach($player['unit'] as $ShipID => $Amount)
 			{
-				if ($Amount <= 0) {
-					$Destroy['def']++;
+				if ($Amount <= 0)
 					continue;
-				}
 					
 				$ShipInfo	= $RoundInfo['infoD'][$FleetID][$ShipID];
-				$playerData['ships'][$ShipID]	= array(
-					$Amount, $ShipInfo['att'], $ShipInfo['def'], $ShipInfo['shield']
-				);
+				$playerData['ships'][$ShipID]	= reportShipEntry($shipStats['defender'][$FleetID][$ShipID], $Amount, $ShipInfo);
 			}
 			$DATA['rounds'][$Round]['defender'][] = $playerData;
 		}
@@ -121,5 +126,27 @@ function GenerateReport($combatResult, $reportInfo)
 			$DATA['rounds'][$Round]['info']	= array(NULL, NULL, NULL, NULL);
 	}
 	return $DATA;
+}
+
+/**
+ * One ship type of a report round: array(amount, attack, hull, shield), attack, hull and shield per ship.
+ * They do not change during a battle, so when they equal the ones last written for this fleet and ship type the
+ * entry is array(amount) alone: a 16-player ACS report shrinks by about half. The report page prints only the
+ * amount; ShowRaportPage::expandCombatReportRounds() puts the three figures back for any other reader.
+ *
+ * @param array|null $lastStats	attack, hull and shield last written for this fleet and ship type (updated)
+ * @param int|float $Amount		ships left
+ * @param array $ShipInfo		'att', 'def' and 'shield' per ship
+ * @return array
+ */
+function reportShipEntry(&$lastStats, $Amount, $ShipInfo)
+{
+	$stats	= array($ShipInfo['att'], $ShipInfo['def'], $ShipInfo['shield']);
+	if ($lastStats === $stats) {
+		return array($Amount);
+	}
+
+	$lastStats	= $stats;
+	return array($Amount, $stats[0], $stats[1], $stats[2]);
 }
 	
