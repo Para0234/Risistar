@@ -3,12 +3,14 @@
 final class PlayerTelemetry
 {
 	private const MAX_ACTIONS_PER_REQUEST = 256;
+	private const MAX_JOURNAL_ROWS = 20;
 	private const WRITE_BATCH = 256;
 
 	private static array $settings = [];
 	private static array $ready = [];
 	private static ?string $request = null;
 	private static int $queued = 0;
+	private static int $journalRows = 0;
 
 	public static function enabled(int $universe): bool
 	{
@@ -43,19 +45,21 @@ final class PlayerTelemetry
 			explode(':', $previous)[0] !== (string)$planet => 'planet.switch',
 			default => 'interaction',
 		};
-		self::record($actor, $universe, $kind, 0, 0, [], $kind !== 'passive');
+		self::record($actor, $universe, $kind, 0, 0, ['page' => $name], $kind !== 'passive');
 		// Small AJAX calls do not replace the page the player is looking at.
 		return HTTP::_GP('ajax', 0) ? $previous : $page;
 	}
 
 	/** Counts one game action of the current player. */
-	public static function action(string $kind): void
+	public static function action(string $kind, int $planet = 0, int $target = 0, int $ref = 0,
+		int $element = 0, int|float $amount = 0, ?string $data = null): void
 	{
 		global $USER;
 		if (empty($USER['id']) || empty($USER['universe'])) {
 			return;
 		}
-		self::record((int)$USER['id'], (int)$USER['universe'], $kind, 0, 0, [], true);
+		self::record((int)$USER['id'], (int)$USER['universe'], $kind, $target, 0,
+			compact('planet', 'ref', 'element', 'amount', 'data'), true);
 	}
 
 	/**
@@ -79,6 +83,13 @@ final class PlayerTelemetry
 	{
 		$page = str_replace(['_', '\\', '/', '.', "\0"], '', HTTP::_GP('page', 'overview'));
 		return is_file(ROOT_PATH . 'includes/pages/game/Show' . ucwords($page) . 'Page.class.php') ? strtolower($page) : 'error';
+	}
+
+	/** The address a proxy forwards for. Anyone can send these headers: shown only, never used to match accounts. */
+	private static function forwarded(string $ip): ?string
+	{
+		$header = trim((string) ($_SERVER['HTTP_X_REAL_IP'] ?? explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0]));
+		return $header !== $ip && filter_var($header, FILTER_VALIDATE_IP) ? $header : null;
 	}
 
 	public static function client(string $agent): string
@@ -131,11 +142,15 @@ final class PlayerTelemetry
 				'request_id' => self::$request, 'universe' => $universe, 'actor' => $actor,
 				'target' => $target, 'at' => $at, 'kind' => $kind, 'interactive' => $interactive,
 				'ip' => $network && filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null,
+				'forwarded' => $network ? self::forwarded($ip) : null,
 				'client' => $network && $agent !== '' ? self::client(substr($agent, 0, 1024)) : null,
 				'data' => $data,
 			];
 			// The callback only keeps the event in memory. SQL waits until all game locks are released.
 			Database::get()->afterCommit(static function() use ($event) {
+				if (isset(TelemetryStore::ACTIONS[$event['kind']]) && ++self::$journalRows > self::MAX_JOURNAL_ROWS) {
+					$event['skip_journal'] = true;
+				}
 				self::$ready[] = $event;
 			});
 		} catch (Throwable $e) {

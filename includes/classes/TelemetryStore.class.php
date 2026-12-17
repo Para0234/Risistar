@@ -5,7 +5,54 @@ class TelemetryStore
 	public const PAGE_SIZE = 50;
 
 	private const EVENT_COLUMNS = ['universe', 'actor', 'target', 'pair_a', 'pair_b', 'at', 'kind', 'data'];
-	// Only exchanges between players are kept one by one; everything else is counted per day.
+	// Persisted codes must stay stable. Each entry gives the code and the admin filter.
+	public const ACTIONS = [
+		'fleet.send' => [1, 'fleet'],
+		'fleet.recall' => [2, 'fleet'],
+		'fleet.invite' => [3, 'fleet'],
+		'fleet.jump' => [4, 'fleet'],
+		'fleet.scan' => [5, 'fleet'],
+		'fleet.moon' => [6, 'fleet'],
+		'building.add' => [21, 'buildings'],
+		'building.demolish' => [22, 'buildings'],
+		'building.cancel' => [23, 'buildings'],
+		'building.remove' => [24, 'buildings'],
+		'research.add' => [41, 'research'],
+		'research.cancel' => [42, 'research'],
+		'research.remove' => [43, 'research'],
+		'shipyard.add' => [61, 'shipyard'],
+		'shipyard.cancel' => [62, 'shipyard'],
+		'shipyard.remove' => [63, 'shipyard'],
+		'trade.exchange' => [81, 'trade'],
+		'trade.sale' => [82, 'trade'],
+		'account.officer' => [101, 'dm'],
+		'account.ability' => [102, 'dm'],
+		'alliance.apply' => [121, 'social'],
+		'alliance.withdraw' => [122, 'social'],
+		'alliance.create' => [123, 'social'],
+		'alliance.leave' => [124, 'social'],
+		'alliance.kick' => [125, 'social'],
+		'alliance.transfer' => [126, 'social'],
+		'alliance.accept' => [127, 'social'],
+		'alliance.reject' => [128, 'social'],
+		'alliance.propose' => [129, 'social'],
+		'alliance.sign' => [130, 'social'],
+		'alliance.end' => [131, 'social'],
+		'alliance.circular' => [132, 'social'],
+		'message.send' => [133, 'social'],
+		'buddy.request' => [134, 'social'],
+		'buddy.accept' => [135, 'social'],
+		'buddy.delete' => [136, 'social'],
+		'account.username' => [141, 'account'],
+		'account.email' => [142, 'account'],
+		'account.password' => [143, 'account'],
+		'account.away' => [144, 'account'],
+		'account.back' => [145, 'account'],
+		'account.delete' => [146, 'account'],
+		'planet.rename' => [147, 'account'],
+		'planet.abandon' => [148, 'account'],
+		'login' => [161, 'login'],
+	];
 	private const EVIDENCE_KINDS = ['delivery', 'combat'];
 	// Loads that keep the planet activity (*) alive or watch fleets, without playing.
 	private const KEEP_ALIVE_KINDS = ['reload', 'planet.switch', 'alliance.view', 'passive'];
@@ -70,10 +117,17 @@ class TelemetryStore
 		$days = [];
 		$network = [];
 		$rows = [];
+		$actions = [];
 		foreach ($events as $event) {
 			if (in_array($event['kind'], self::EVIDENCE_KINDS, true)) {
 				$rows[] = $event;
 				continue;
+			}
+			$data = $event['data'] ?? [];
+			if (empty($event['skip_journal']) && isset(self::ACTIONS[$event['kind']])) {
+				array_push($actions, $event['universe'], $event['actor'], $event['at'], self::ACTIONS[$event['kind']][0],
+					$data['planet'] ?? 0, $event['target'], $data['ref'] ?? $data['fleet'] ?? 0,
+					$data['element'] ?? 0, $data['amount'] ?? 0, $data['data'] ?? null);
 			}
 			$day = gmdate('Y-m-d', $event['at']);
 			$key = $event['universe'] . ':' . $event['actor'] . ':' . $day;
@@ -90,11 +144,15 @@ class TelemetryStore
 			$counts[3] += (int) ($event['kind'] === 'alliance.view');
 			$days[$key]['hours'][$hour] = $counts;
 			$days[$key]['actions'][$event['kind']] = ($days[$key]['actions'][$event['kind']] ?? 0) + 1;
+			if (isset($data['page'])) {
+				$page = 'page.' . $data['page'];
+				$days[$key]['actions'][$page] = ($days[$key]['actions'][$page] ?? 0) + 1;
+			}
 			$days[$key]['requests'][$event['request_id']] = min($days[$key]['requests'][$event['request_id']] ?? $event['at'], $event['at']);
 			if (isset($event['ip']) || isset($event['client'])) {
-				$address = $key . ':' . ($event['ip'] ?? '') . ':' . ($event['client'] ?? '');
+				$address = $key . ':' . ($event['ip'] ?? '') . ':' . ($event['forwarded'] ?? '') . ':' . ($event['client'] ?? '');
 				$network[$address] ??= [
-					'values' => [$event['universe'], $event['actor'], $day, $event['ip'] ?? '', $event['client'] ?? ''],
+					'values' => [$event['universe'], $event['actor'], $day, $event['ip'] ?? '', $event['forwarded'] ?? '', $event['client'] ?? ''],
 					'requests' => [],
 					'first' => $event['at'],
 					'last' => $event['at'],
@@ -119,6 +177,10 @@ class TelemetryStore
 			}
 			if (empty($health['suspended'])) {
 				$this->insertEvents($rows);
+				if ($actions) {
+					$this->query('INSERT INTO %%TELEMETRY_ACTIONS%% (universe,actor,at,kind,planet,target,ref,element,amount,data)
+						VALUES ' . implode(',', array_fill(0, intdiv(count($actions), 10), '(?,?,?,?,?,?,?,?,?,?)')), $actions);
+				}
 				foreach ($network as $address) {
 					$this->addNetwork($address);
 				}
@@ -219,8 +281,8 @@ class TelemetryStore
 	private function addNetwork(array $address): void
 	{
 		$this->query(
-			'INSERT INTO %%TELEMETRY_NETWORK%% (universe,actor,day,ip,client,requests,first_at,last_at)
-			VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE requests=requests+VALUES(requests),
+			'INSERT INTO %%TELEMETRY_NETWORK%% (universe,actor,day,ip,forwarded_ip,client,requests,first_at,last_at)
+			VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE requests=requests+VALUES(requests),
 			first_at=LEAST(first_at,VALUES(first_at)),last_at=GREATEST(last_at,VALUES(last_at))',
 			array_merge($address['values'], [count($address['requests']), $address['first'], $address['last']])
 		);
@@ -272,6 +334,26 @@ class TelemetryStore
 		$totals['returned_deliveries'] = (int) $row[$in . '_deliveries'];
 		$totals['since'] = (int) $row['first_at'];
 		return $totals;
+	}
+
+	public function actions(int $universe, int $actor, int $from, int $to, int $before, string $family): array
+	{
+		$kinds = [];
+		$names = [];
+		foreach (self::ACTIONS as $name => [$code, $group]) {
+			$names[$code] = $name;
+			if ($group === $family) {
+				$kinds[] = $code;
+			}
+		}
+		$filter = $kinds ? ' AND kind IN (' . implode(',', $kinds) . ')' : '';
+		$rows = $this->query('SELECT * FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=? AND id<?
+			AND at BETWEEN ? AND ?' . $filter . ' ORDER BY id DESC LIMIT ' . (self::PAGE_SIZE + 1),
+			[$universe, $actor, $before, $from, $to])->fetchAll(PDO::FETCH_ASSOC);
+		foreach ($rows as &$row) {
+			$row['kind'] = $names[$row['kind']] ?? (string) $row['kind'];
+		}
+		return $rows;
 	}
 
 	public function events(int $universe, int $actor, int $since, int $limit, ?int $other = null, bool $recent = false): array
@@ -328,10 +410,10 @@ class TelemetryStore
 			$values
 		)->fetch(PDO::FETCH_ASSOC);
 		$rows = $this->query(
-			"SELECT NULLIF(ip,'') AS ip,NULLIF(client,'') AS client,SUM(requests) AS requests,
-			MIN(first_at) AS first_seen,MAX(last_at) AS last_seen
+			"SELECT NULLIF(ip,'') AS ip,NULLIF(forwarded_ip,'') AS forwarded_ip,NULLIF(client,'') AS client,
+			SUM(requests) AS requests,MIN(first_at) AS first_seen,MAX(last_at) AS last_seen
 			FROM %%TELEMETRY_NETWORK%% WHERE {$where}
-			GROUP BY ip,client ORDER BY last_seen DESC LIMIT " . (self::PAGE_SIZE + 1),
+			GROUP BY ip,forwarded_ip,client ORDER BY last_seen DESC LIMIT " . (self::PAGE_SIZE + 1),
 			$values
 		)->fetchAll(PDO::FETCH_ASSOC);
 		$network['more'] = count($rows) > self::PAGE_SIZE;
@@ -401,10 +483,64 @@ class TelemetryStore
 		);
 	}
 
-	public function maintenance(int $deliveryDays, int $networkHours, int $now): array
+	private const ACTION_SCAN = 50000;
+	private const ACTION_ACTORS = 24;
+	private const ACTION_DELETE = 16000;
+
+	private function purgeActions(array $settings, int $now): array
+	{
+		$health = self::health();
+		$defaults = TelemetrySettings::defaults();
+		// Bound the primary-key scan even when no rows have expired. Skip holes left by the cap.
+		$first = $this->query('SELECT id FROM %%TELEMETRY_ACTIONS%% WHERE id>? ORDER BY id LIMIT 1',
+			[$health['actions_scan'] ?? 0])->fetchColumn();
+		$scan = 0;
+		if ($first !== false) {
+			$last = $first + self::ACTION_SCAN - 1;
+			$cutoff = $now - $defaults['actions_days'] * 86400;
+			if ($settings) {
+				$cases = '';
+				foreach ($settings as $universe => $config) {
+					$cases .= ' WHEN ' . (int) $universe . ' THEN ' . ($now - (int) $config['actions_days'] * 86400);
+				}
+				$cutoff = "CASE universe{$cases} ELSE {$cutoff} END";
+			}
+			$deleted = $this->query("DELETE FROM %%TELEMETRY_ACTIONS%% WHERE id BETWEEN ? AND ? AND at < {$cutoff}
+				ORDER BY id LIMIT " . TelemetrySettings::CLEANUP_ROWS, [$first, $last])->rowCount();
+			$scan = $deleted === TelemetrySettings::CLEANUP_ROWS ? $first - 1 : $last;
+		}
+
+		// Seek past each account, even one with a backlog, so the others get a turn.
+		[$universe, $actor] = $health['actions_account'] ?? [0, 0];
+		$remaining = self::ACTION_DELETE;
+		for ($i = 0; $i < self::ACTION_ACTORS && $remaining > 0; $i++) {
+			$next = $this->query('SELECT universe,actor FROM %%TELEMETRY_ACTIONS%%
+				WHERE universe>? OR (universe=? AND actor>?) ORDER BY universe,actor LIMIT 1',
+				[$universe, $universe, $actor])->fetch(PDO::FETCH_NUM);
+			if (!$next) {
+				$universe = $actor = 0;
+				break;
+			}
+			[$universe, $actor] = $next;
+			$keep = (int) ($settings[$universe]['actions_keep'] ?? $defaults['actions_keep']);
+			$boundary = $this->query('SELECT id FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=?
+				ORDER BY id DESC LIMIT 1 OFFSET ' . ($keep - 1), $next)->fetchColumn();
+			if ($boundary !== false) {
+				$remaining -= $this->query('DELETE FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=? AND id<?
+					ORDER BY id LIMIT ' . min(TelemetrySettings::CLEANUP_ROWS, $remaining), [$universe, $actor, $boundary])->rowCount();
+			}
+		}
+		return ['actions_scan' => $scan, 'actions_account' => [$universe, $actor]];
+	}
+
+	public function maintenance(int $deliveryDays, int $networkHours, int $now, array $settings = []): array
 	{
 		$megabytes = $this->allocatedMegabytes();
+		// All universes share the same database and suspension flag.
+		$limits = array_column(array_filter($settings, static fn($s) => !empty($s['enabled'])), 'suspend_mb');
+		$limit = $limits ? min($limits) : TelemetrySettings::defaults()['suspend_mb'];
 		$closed = $now - TelemetrySettings::CLOSED_DAYS * 86400;
+		$cursors = $this->purgeActions($settings, $now);
 		$cleanups = [
 			['%%TELEMETRY_EVENTS%%', 'at', $now - $deliveryDays * 86400, '1', []],
 			['%%TELEMETRY_NETWORK%%', 'last_at', $now - $networkHours * 3600, '1', []],
@@ -420,10 +556,11 @@ class TelemetryStore
 				array_merge([$boundary], $values)
 			);
 		}
-		return self::health([
+		return self::health($cursors + [
 			'maintenance_at' => $now,
 			'allocated_mb' => $megabytes,
-			'suspended' => $megabytes >= TelemetrySettings::BUDGET_MB - TelemetrySettings::RESERVE_MB,
+			'suspend_mb' => $limit,
+			'suspended' => $megabytes >= $limit,
 		]);
 	}
 

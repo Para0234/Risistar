@@ -57,13 +57,11 @@ class Database
 		if (class_exists('TelemetryConnection', false)) {
 			TelemetryConnection::configure($database, $telemetry ?? []);
 		}
-		//Connect
-		$db = new PDO("mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'], $database['user'], $database['userpw']);
+		//Connect (the charset is set during the handshake, same as SET NAMES utf8, without two extra queries)
+		$db = new PDO(self::buildDsn($database), $database['user'], $database['userpw']);
 		//error behaviour
 		$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		$db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-		$db->query("set character set utf8");
-		$db->query("set names utf8");
 		$this->dbHandle = $db;
 
 		$dbTableNames = array();
@@ -75,6 +73,12 @@ class Database
 			$this->dbTableNames['keys'][]	= '%%'.$key.'%%';
 			$this->dbTableNames['names'][]	= $name;
 		}
+	}
+
+	/** PDO DSN for includes/config.php's $database array. */
+	public static function buildDsn(array $database)
+	{
+		return "mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'].";charset=utf8";
 	}
 
 	public function disconnect()
@@ -197,6 +201,24 @@ class Database
 	}
 
 	/**
+	 * Called by the global exception handler. Rolls back the open request
+	 * transaction (if a connection exists and a transaction is open) and marks the
+	 * request as rolled back, so GameRequest::finish() saves nothing and commits
+	 * nothing. Never opens a connection.
+	 */
+	public static function rollBackAfterUncaughtError()
+	{
+		if (!isset(self::$instance) || self::$instance->dbHandle === NULL) {
+			return false;
+		}
+		$db = self::$instance;
+		if ($db->transactionDepth <= 0 && !$db->dbHandle->inTransaction()) {
+			return false;
+		}
+		return $db->rollBackAll();
+	}
+
+	/**
 	 * Row-lock a planet for the rest of the current transaction.
 	 * Prevents concurrent SavePlanetToDB absolute writes from clobbering
 	 * RestoreFleet / StoreGoodsToPlanet relative deposits (and vice versa).
@@ -261,7 +283,7 @@ class Database
 			$success = (count($params) !== 0 && !isset($params[':limit']) && !isset($params[':offset'])) ? $stmt->execute($params) : $stmt->execute();
 		}
 		catch (PDOException $e) {
-			throw new Exception($e->getMessage()."<br>\r\n<br>\r\nQuery-Code:".str_replace(array_keys($params), array_values($params), $qry));
+			throw new Exception($e->getMessage()."<br>\r\n<br>\r\nQuery-Code:".str_replace(array_keys($params), array_values($params), $qry), 0, $e);
 		}
 
 		$this->queryCounter++;

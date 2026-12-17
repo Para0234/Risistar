@@ -5,8 +5,6 @@ final class TelemetrySettings
 	// Limits for the whole server. Detection thresholds stay editable in the admin settings.
 	public const DAILY_DAYS = 90;
 	public const CLOSED_DAYS = 90;
-	public const BUDGET_MB = 1800;
-	public const RESERVE_MB = 400;
 	public const CLEANUP_ROWS = 5000;
 	public const ANALYSIS_ACCOUNTS = 10;
 	public const ANALYSIS_EVENTS = 10000;
@@ -15,6 +13,9 @@ final class TelemetrySettings
 	/** [group, default, minimum, maximum, unit] */
 	private const THRESHOLDS = [
 		'network_enabled' => ['collection', 1, 0, 1, '0/1'],
+		'suspend_mb' => ['collection', 1400, 200, 20000, 'mb'],
+		'actions_days' => ['collection', 7, 1, 90, 'days'],
+		'actions_keep' => ['collection', 5000, 100, 50000, 'actions'],
 		'network_hours' => ['collection', 72, 1, 2160, 'hours'],
 		'activity_days' => ['activity', 7, 2, 90, 'days'],
 		'activity_hours' => ['activity', 20, 1, 24, 'hours_day'],

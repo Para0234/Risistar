@@ -22,6 +22,22 @@ class MissionFunctions
 	public $_upd	= array();
 	public $eventTime	= 0;
 	
+	/** Hold fleets (mission 5) at the planet at $time: arrived, hold not over, not called back. */
+	public static function stationedFleets($planetId, $time)
+	{
+		$sql	= "SELECT * FROM %%FLEETS%%
+		WHERE fleet_mission		= :mission
+		AND fleet_end_id		= :fleetEndId
+		AND fleet_start_time 	<= :timeStamp
+		AND fleet_end_stay 		>= :timeStamp;";
+
+		return Database::get()->select($sql, array(
+			':mission'		=> 5,
+			':fleetEndId'	=> $planetId,
+			':timeStamp'	=> $time
+		));
+	}
+
 	function UpdateFleet($Option, $Value)
 	{
 		$this->_fleet[$Option] = $Value;
@@ -76,6 +92,29 @@ class MissionFunctions
 		}
 	}
 		
+	/** The preparation savepoint has been rolled back, including deletion of the ACS group. */
+	protected function returnAfterFailedCombat(array $incomingFleets): void
+	{
+		if ($this->_fleet['fleet_group']) {
+			Database::get()->delete('DELETE FROM %%AKS%% WHERE id = :id;', array(':id' => $this->_fleet['fleet_group']));
+		}
+		$notified = array();
+		foreach ($incomingFleets as $fleet) {
+			// Use the original fleet row, before carrier expansion. Save only state and return time.
+			$mission = $fleet['fleet_id'] == $this->_fleet['fleet_id'] ? $this : new self();
+			$mission->_fleet = $fleet;
+			$mission->setState(FLEET_RETURN);
+			$mission->SaveFleet();
+			$owner = $fleet['fleet_owner'];
+			if (!isset($notified[$owner])) {
+				$lng = $mission->getLanguage(null, $owner);
+				PlayerUtil::sendMessage($owner, 0, $lng['sys_mess_tower'], 5, $lng['sys_mess_fleetback'],
+					$lng['sys_combat_cancelled'], $fleet['fleet_start_time'], null, 1, $fleet['fleet_universe'], MessageKind::BACK);
+				$notified[$owner] = true;
+			}
+		}
+	}
+
 	function RestoreFleet($onStart = true)
 	{
 		global $resource;

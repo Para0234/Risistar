@@ -40,6 +40,11 @@ if(!$session->isValidSession())
 	exit;
 }
 
+// Free the PHP session file now: while a long job runs (Monday dump, stats) the
+// player's other pages wait on this lock. The player's own page already saved
+// the session, so nothing is written back at the end of this request.
+$session->close();
+
 $cronjobID	= HTTP::_GP('cronjobID', 0);
 
 if(empty($cronjobID))
@@ -48,6 +53,9 @@ if(empty($cronjobID))
 }
 
 require_once 'includes/classes/Cronjob.class.php';
+
+// Only here, not on every game page: a job whose run died keeps its lock until this frees it.
+Cronjob::clearStaleLocks();
 
 $cronjobsTodo	= array_map('intval', Cronjob::getDueJobs());
 

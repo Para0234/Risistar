@@ -21,6 +21,7 @@ class VarsBuildCache implements BuildCache
 	{
 		$resource		= array();
 		$requeriments	= array();
+		$requirementsAny	= array();
 		$locks			= array();
 		$pricelist		= array();
 		$CombatCaps		= array();
@@ -46,6 +47,13 @@ class VarsBuildCache implements BuildCache
 		$reqResult		= $db->nativeQuery('SELECT * FROM %%VARS_REQUIRE%%;');
 		foreach($reqResult as $reqRow)
 		{
+			// anyGroup > 0: one of several alternatives (Empereur or Horus), kept apart so that every
+			// reader of $requeriments still sees requirements that must all be met.
+			if (!empty($reqRow['anyGroup']))
+			{
+				$requirementsAny[$reqRow['elementID']][$reqRow['anyGroup']][$reqRow['requireID']]	= $reqRow['requireLevel'];
+				continue;
+			}
 			$requeriments[$reqRow['elementID']][$reqRow['requireID']]	= $reqRow['requireLevel'];
 		}
 		
@@ -102,7 +110,15 @@ class VarsBuildCache implements BuildCache
 					'MoreFound'			=> array($varsRow['bonusMoreFound'], $varsRow['bonusMoreFoundUnit']),
 				),
 			);
-			
+			// Admin Activation "Visible Techtree" flag (migration 29). Only set when the column exists,
+			// so the techtree can tell a missing column apart from "no element flagged".
+			if (array_key_exists('techtreeVisible', $varsRow)) {
+				$pricelist[$varsRow['elementID']]['techtreeVisible']	= !empty($varsRow['techtreeVisible']);
+			}
+			if (array_key_exists('shipclass', $varsRow)) {
+				$pricelist[$varsRow['elementID']]['shipclass']	= (int) $varsRow['shipclass'];
+			}
+
 			$ProdGrid[$varsRow['elementID']]['production']	= array(
 				901	=> $varsRow['production901'],
 				902	=> $varsRow['production902'],
@@ -122,13 +138,14 @@ class VarsBuildCache implements BuildCache
 			if(array_filter($ProdGrid[$varsRow['elementID']]['storage']))
 				$reslist['storage'][]	= $varsRow['elementID'];
 				
-			if(($varsRow['bonusAttack'] + $varsRow['bonusDefensive'] + $varsRow['bonusShield'] + $varsRow['bonusBuildTime'] + 
-				$varsRow['bonusResearchTime'] + $varsRow['bonusShipTime'] + $varsRow['bonusDefensiveTime'] + $varsRow['bonusResource'] + 
-				$varsRow['bonusEnergy'] + $varsRow['bonusResourceStorage'] + $varsRow['bonusShipStorage'] + $varsRow['bonusFlyTime'] + 
-				$varsRow['bonusFleetSlots'] + $varsRow['bonusPlanets'] + $varsRow['bonusSpyPower'] + $varsRow['bonusExpedition'] + 
-				$varsRow['bonusGateCoolTime'] + $varsRow['bonusMoreFound']) != 0)
+			// Any bonus column set, even when they add up to zero (+10 % production and -10 % build time).
+			foreach($pricelist[$varsRow['elementID']]['bonus'] as $bonus)
 			{
-				$reslist['bonus'][]		= $varsRow['elementID'];
+				if((float) $bonus[0] != 0)
+				{
+					$reslist['bonus'][]		= $varsRow['elementID'];
+					break;
+				}
 			}
 			if($varsRow['onePerPlanet'] == 1)
 				$reslist['one'][]		= $varsRow['elementID'];
@@ -174,6 +191,7 @@ class VarsBuildCache implements BuildCache
 			'resource'		=> $resource,
 			'pricelist'		=> $pricelist,
 			'requeriments'	=> $requeriments,
+			'requirementsAny'	=> $requirementsAny,
 			'locks'	=> $locks,
 		);
 	}

@@ -23,6 +23,16 @@ class FlyingFleetsTable
 	protected $IsPhalanx = false;
 	protected $missions = false;
 
+	// Alliance page: fleets of other players coming at a member, by the universe setting alliance_hostile_fleets:
+	// 0 none, 1 attacks (attack, joint attack, moon destruction), 2 attacks and recyclers on the member's debris.
+	const ALLIANCE_HOSTILE_LEVELS = array(0 => array(), 1 => array(1, 2, 9), 2 => array(1, 2, 8, 9));
+
+	/** Hostile missions the alliance page may show for a setting value; an unknown value counts as 1. */
+	public static function allianceHostileMissions($level): array
+	{
+		return self::ALLIANCE_HOSTILE_LEVELS[(int) $level] ?? self::ALLIANCE_HOSTILE_LEVELS[1];
+	}
+
 	public function __construct() {
 		
 	}
@@ -36,6 +46,7 @@ class FlyingFleetsTable
 	}
 
 	public function setPhalanxMode() {
+		$this->setUser($GLOBALS['USER']['id']);
 		$this->IsPhalanx = true;
 	}
 
@@ -43,6 +54,11 @@ class FlyingFleetsTable
 		$this->missions = implode(',', array_filter(explode(',', $missions), 'is_numeric'));
 	}
 	
+	public function canSeeCargo($ownerId): bool
+	{
+		return $ownerId == $this->userId || (!$this->IsPhalanx && $this->missions === false);
+	}
+
 	private function getFleets($acsID = false) {
 		if($this->IsPhalanx) {
 			$where = '(fleet_start_id = :planetId AND fleet_start_type = 1 AND fleet_mission != 4) OR
@@ -51,15 +67,28 @@ class FlyingFleetsTable
 			$param = array(
 				':planetId'	  => $this->planetId
 			);
+		} elseif($this->missions !== false) {
+			// The member's own fleets, and the hostile fleets coming at the member that the universe shows.
+			$chosen = $this->missions === '' ? array() : explode(',', $this->missions);
+			$hostile = array_intersect(self::allianceHostileMissions(Config::get()->alliance_hostile_fleets ?? 1),
+				array_map('intval', $chosen));
+			$where = '(fleet_owner = :userId AND fleet_mission IN ('.($this->missions === '' ? 'NULL' : $this->missions).'))';
+			if(!empty($hostile)) {
+				$where .= ' OR (fleet_target_owner = :userId AND fleet_owner != :userId AND fleet_mess = 0'
+					.' AND fleet_mission IN ('.implode(',', $hostile).'))';
+			}
+			$where = '('.$where.')';
+			$param = array(
+				':userId'	=> $this->userId
+			);
+			if(!empty($acsID)) {
+				$where .= ' AND fleet_group = :acsId';
+				$param[':acsId'] = $acsID;
+			}
 		} elseif(!empty($acsID)) {
 			$where	= 'fleet_group = :acsId';
 			$param = array(
 				':acsId'	=> $acsID
-			);
-		} elseif($this->missions) {
-			$where = '(fleet_owner = :userId OR fleet_target_owner = :userId) AND fleet_mission IN ('.$this->missions.')';
-			$param = array(
-				':userId'	=> $this->userId
 			);
 		} else {
 			$where  = 'fleet_owner = :userId OR (fleet_target_owner = :userId AND fleet_mission != 8)';
@@ -68,7 +97,8 @@ class FlyingFleetsTable
 			);
 		}
 
-		$sql = 'SELECT DISTINCT fleet.*, ownuser.username as own_username, targetuser.username as target_username,
+		// Every join is on a primary key, so each fleet comes back once: no DISTINCT (it needed a temporary table).
+		$sql = 'SELECT fleet.*, ownuser.username as own_username, targetuser.username as target_username,
 		ownplanet.name as own_planetname, targetplanet.name as target_planetname
 		FROM %%FLEETS%% fleet
 		LEFT JOIN %%USERS%% ownuser ON (ownuser.id = fleet.fleet_owner)
@@ -88,7 +118,7 @@ class FlyingFleetsTable
 		
 		foreach($fleetResult as $fleetRow)
 		{
-			if ($fleetRow['fleet_mess'] == 0 && $fleetRow['fleet_start_time'] > TIMESTAMP && ($fleetRow['fleet_group'] == 0 || !isset($ACSDone[$fleetRow['fleet_group']])))
+			if ($fleetRow['fleet_mess'] == 0 && $fleetRow['fleet_start_time'] > TIMESTAMP && ($this->IsPhalanx || $fleetRow['fleet_group'] == 0 || !isset($ACSDone[$fleetRow['fleet_group']])))
 			{
 				$ACSDone[$fleetRow['fleet_group']]		= true;
 				$FleetData[$fleetRow['fleet_start_time'].$fleetRow['fleet_id']] = $this->BuildFleetEventTable($fleetRow, 0);
@@ -104,7 +134,8 @@ class FlyingFleetsTable
 			if ($fleetRow['fleet_end_stay'] > TIMESTAMP && $fleetRow['fleet_mission'] == $MissionsOK )
 			$FleetData[$fleetRow['fleet_end_stay'].$fleetRow['fleet_id']] = $this->BuildFleetEventTable($fleetRow, 2);
 				
-			if ($fleetRow['fleet_owner'] != $this->userId)
+			// A scan shows returns to the scanned planet, even when the viewer is not the owner.
+			if ($this->IsPhalanx ? $fleetRow['fleet_start_id'] != $this->planetId : $fleetRow['fleet_owner'] != $this->userId)
 				continue;
 		
 			if ($fleetRow['fleet_end_time'] > TIMESTAMP)
@@ -174,12 +205,14 @@ class FlyingFleetsTable
 		$FleetType		= $FleetPrefix.$FleetStyle[$MissionType];
 		$FleetName		= (!$Owner && ($MissionType == 1 || $MissionType == 2) && $Status == FLEET_OUTWARD && $fleetRow['fleet_target_owner'] != $this->userId) ? $LNG['cff_acs_fleet'] : $LNG['ov_fleet'];
 		$FleetContent   = $this->CreateFleetPopupedFleetLink($fleetRow, $FleetName, $FleetPrefix.$FleetStyle[$MissionType]);
-		$FleetCapacity  = $this->CreateFleetPopupedMissionLink($fleetRow, $LNG['type_mission_'.$MissionType], $FleetPrefix.$FleetStyle[$MissionType]);
+		$FleetCapacity  = !$this->canSeeCargo($fleetRow['fleet_owner'])
+			? $LNG['type_mission_'.$MissionType]
+			: $this->CreateFleetPopupedMissionLink($fleetRow, $LNG['type_mission_'.$MissionType], $FleetPrefix.$FleetStyle[$MissionType]);
 		$FleetStatus    = array(0 => 'flight', 1 => 'return' , 2 => 'holding');
 		$StartType		= $LNG['type_planet_'.$fleetRow['fleet_start_type']];
 		$TargetType		= $LNG['type_planet_'.$fleetRow['fleet_end_type']];
 	
-		if ($MissionType == 8) {
+		if ($MissionType == 8 && (!$this->IsPhalanx || $Owner)) {
 			if ($Status == FLEET_OUTWARD)
 				$EventString = sprintf($LNG['cff_mission_own_recy_0'], $FleetContent, $StartType, $fleetRow['own_planetname'], GetStartAddressLink($fleetRow, $FleetType), GetTargetAddressLink($fleetRow, $FleetType), $FleetCapacity);
 			else
@@ -189,7 +222,7 @@ class FlyingFleetsTable
 				$EventString = sprintf($LNG['cff_mission_own_mip'], $fleetRow['fleet_amount'], $StartType, $fleetRow['own_planetname'], GetStartAddressLink($fleetRow, $FleetType), $TargetType, $fleetRow['target_planetname'], GetTargetAddressLink($fleetRow, $FleetType));
 			else
 				$EventString = sprintf($LNG['cff_mission_target_mip'], $fleetRow['fleet_amount'], $this->BuildHostileFleetPlayerLink($fleetRow), $StartType, $fleetRow['own_planetname'], GetStartAddressLink($fleetRow, $FleetType), $TargetType, $fleetRow['target_planetname'], GetTargetAddressLink($fleetRow, $FleetType));
-		} elseif ($MissionType == 11 || $MissionType == 15) {		
+		} elseif ((!$this->IsPhalanx || $Owner) && ($MissionType == 11 || $MissionType == 15)) {
 			if ($Status == FLEET_OUTWARD)
 				$EventString = sprintf($LNG['cff_mission_own_expo_0'], $FleetContent, $StartType, $fleetRow['own_planetname'], GetStartAddressLink($fleetRow, $FleetType), GetTargetAddressLink($fleetRow, $FleetType), $FleetCapacity);
 			elseif ($Status == FLEET_HOLD)
@@ -210,7 +243,9 @@ class FlyingFleetsTable
 				else
 					$EventString  = sprintf($LNG['cff_mission_own_2'], $FleetContent, $StartType, $fleetRow['own_planetname'], GetStartAddressLink($fleetRow, $FleetType), $TargetType, $fleetRow['target_planetname'], GetTargetAddressLink($fleetRow, $FleetType), $FleetCapacity);
 			} else {
-				if ($Status == FLEET_HOLD)
+				if ($Status == FLEET_RETURN)
+					$Message = $LNG['cff_mission_target_return'];
+				elseif ($Status == FLEET_HOLD)
 					$Message	= $LNG['cff_mission_target_stay'];
 				elseif(in_array($MissionType, $GoodMissions))
 					$Message	= $LNG['cff_mission_target_good'];
@@ -275,10 +310,15 @@ class FlyingFleetsTable
 		global $LNG, $USER, $resource;
 		$SpyTech		= $USER[$resource[106]];
 		$Owner			= $fleetRow['fleet_owner'] == $this->userId;
-		$FleetRec		= explode(';', $fleetRow['fleet_array']);
 		$FleetPopup		= '<a href="#" data-tooltip-content="<table style=\'width:200px\'>';
 		$textForBlind	= '';
-		if ($this->IsPhalanx || $SpyTech >= 4 || $Owner)
+		if ($this->missions !== false && !$Owner)
+		{
+			// Alliance page: how many ships come at the member, never which ones (a single ship feint stays a feint).
+			$FleetPopup		.= '<tr><td style=\'width:100%;color:white\'>'.$LNG['cff_aproaching'].pretty_number($fleetRow['fleet_amount']).$LNG['cff_ships'].'</td></tr>';
+			$textForBlind	= $LNG['cff_aproaching'].floatToString($fleetRow['fleet_amount']).$LNG['cff_ships'];
+		}
+		elseif ($this->IsPhalanx || $SpyTech >= 4 || $Owner)
 		{
 			
 			if($SpyTech < 8 && !$Owner)
@@ -287,29 +327,15 @@ class FlyingFleetsTable
 				$textForBlind	= $LNG['cff_aproaching'].$fleetRow['fleet_amount'].$LNG['cff_ships'].': ';
 			}
 			$shipsData	= array();
-			foreach($FleetRec as $Item => $Group)
-			{
-				if (empty($Group))
-					continue;
-					
-				$Ship    = explode(',', $Group);
-				if($Owner)
-                {
-					$FleetPopup 	.= '<tr><td style=\'width:50%;color:white\'>'.$LNG['tech'][$Ship[0]].':</td><td style=\'width:50%;color:white\'>'.pretty_number($Ship[1]).'</td></tr>';
-                    $shipsData[]	= floatToString($Ship[1]).' '.$LNG['tech'][$Ship[0]];
-				}
-                else
-                {
-					if($SpyTech >= 8)
-					{
-						$FleetPopup 	.= '<tr><td style=\'width:50%;color:white\'>'.$LNG['tech'][$Ship[0]].':</td><td style=\'width:50%;color:white\'>'.pretty_number($Ship[1]).'</td></tr>';
-						$shipsData[]	= floatToString($Ship[1]).' '.$LNG['tech'][$Ship[0]];
-					}
-					else
-					{
-						$FleetPopup		.= '<tr><td style=\'width:100%;color:white\'>'.$LNG['tech'][$Ship[0]].'</td></tr>';
-						$shipsData[]	= $LNG['tech'][$Ship[0]];
-					}
+			$ships = FleetFunctions::displayFleet(FleetFunctions::unserialize($fleetRow['fleet_array']));
+			foreach ($ships as $id => $count) {
+				$name = $LNG['tech'][$id];
+				if ($Owner || $SpyTech >= 8) {
+					$FleetPopup .= "<tr><td style='width:50%;color:white'>".$name.":</td><td style='width:50%;color:white'>".pretty_number($count).'</td></tr>';
+					$shipsData[] = floatToString($count).' '.$name;
+				} else {
+					$FleetPopup .= "<tr><td style='width:100%;color:white'>".$name.'</td></tr>';
+					$shipsData[] = $name;
 				}
 			}
 			$textForBlind	.= implode('; ', $shipsData);

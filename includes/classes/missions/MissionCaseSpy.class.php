@@ -17,7 +17,66 @@
 
 class MissionCaseSpy extends MissionFunctions implements Mission
 {
-		
+	/** Probes that count toward a report: more than this see no more. */
+	const MAX_PROBES = 25;
+
+	/** Spy level a missing technology counts as. */
+	const MIN_LEVEL = 1;
+
+	/** Extra probes (in SPY_VIEW_FACTOR) each part of a report needs over the fleet's. */
+	const VIEW_STEPS = array('fleet' => 0, 'defense' => 1, 'build' => 3, 'tech' => 5);
+
+	/**
+	 * What a report shows, from the probes that count and both spy technologies (a missing level counts
+	 * as 1). Probes needed: (tech gap)^2 more when the target is ahead (fewer when behind) for the
+	 * fleet, then +1 for defenses, +3 for buildings, +5 for technologies.
+	 *
+	 * @return array{fleet: bool, defense: bool, build: bool, tech: bool}
+	 */
+	public static function getSpyVisibility($probes, $senderSpyTech, $targetSpyTech)
+	{
+		$probes			= min($probes, self::MAX_PROBES);
+		$senderSpyTech	= max($senderSpyTech, self::MIN_LEVEL);
+		$targetSpyTech	= max($targetSpyTech, self::MIN_LEVEL);
+		$techDifference	= abs($senderSpyTech - $targetSpyTech);
+		$minAmount		= ($senderSpyTech > $targetSpyTech ? -1 : 1) * pow($techDifference * SPY_DIFFENCE_FACTOR, 2);
+
+		$visibility	= array();
+		foreach (self::VIEW_STEPS as $part => $step)
+		{
+			$visibility[$part]	= $probes >= $minAmount + $step * SPY_VIEW_FACTOR;
+		}
+		return $visibility;
+	}
+
+	/**
+	 * Fewest probes that show each part of a report (the resources: any probe), null for a part that even
+	 * MAX_PROBES do not show.
+	 *
+	 * @return array{resources: int, fleet: ?int, defense: ?int, build: ?int, tech: ?int}
+	 */
+	public static function probesNeeded($senderSpyTech, $targetSpyTech)
+	{
+		$needed	= array('resources' => 1) + array_fill_keys(array_keys(self::VIEW_STEPS), null);
+		for ($probes = self::MAX_PROBES; $probes >= 1; $probes--)
+		{
+			foreach (self::getSpyVisibility($probes, $senderSpyTech, $targetSpyTech) as $part => $seen)
+			{
+				if ($seen) $needed[$part] = $probes;
+			}
+		}
+		return $needed;
+	}
+
+	/**
+	 * Espionage level a player spies and hides with: the technology (a missing level counts as 1) plus the
+	 * levels given by officers and abilities (SpyPower: Espion, Fantôme).
+	 */
+	public static function effectiveSpyLevel(array $user, array $factor): int
+	{
+		return max((int) ($user['spy_tech'] ?? 0), self::MIN_LEVEL) +(int) round($factor['SpyPower'] ?? 0);
+	}
+
 	function __construct($Fleet)
 	{
 		$this->_fleet	= $Fleet;
@@ -38,7 +97,26 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			':userId'	=> $this->_fleet['fleet_target_owner']
 		));
 
-		$sql			= 'SELECT * FROM %%PLANETS%% WHERE id = :planetId;';
+		// A spy sees the lair as a fleet reaching it now would find it: its strength and doctrine of the moment.
+		$sql	= 'SELECT id, planet, lair_tier FROM %%PLANETS%% WHERE id = :planetId;';
+		$lair	= $db->selectSingle($sql, array(
+			':planetId'	=> $this->_fleet['fleet_end_id']
+		));
+
+		if(!empty($lair['lair_tier']))
+		{
+			// Module switched off during the flight: the probes come back, as attacks do.
+			if(!in_array(6, Lairs::missions($this->_fleet['fleet_universe'])))
+			{
+				$this->setState(FLEET_RETURN);
+				$this->SaveFleet();
+				return;
+			}
+			$db->lockPlanet($lair['id']);
+			$lairTemplate	= Lairs::reset($lair, (int) $this->_fleet['fleet_start_time']);
+		}
+
+		$sql			= 'SELECT * FROM %%PLANETS%% WHERE id = :planetId FOR UPDATE;';
 		$targetPlanet	= $db->selectSingle($sql, array(
 			':planetId'	=> $this->_fleet['fleet_end_id']
 		));
@@ -50,18 +128,15 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 
 		$senderUser['factor']	= getFactors($senderUser, 'basic', $this->_fleet['fleet_start_time']);
 		$targetUser['factor']	= getFactors($targetUser, 'basic', $this->_fleet['fleet_start_time']);
+		if (!empty($lairTemplate))
+		{
+			$targetUser['factor']	= Lairs::combatFactor($targetUser['factor'], (float) $lairTemplate['bonus']);
+		}
 
 		$planetUpdater 						= new ResourceUpdate();
 		list($targetUser, $targetPlanet)	= $planetUpdater->CalcResource($targetUser, $targetPlanet, true, $this->_fleet['fleet_start_time']);
 
-		$sql	= 'SELECT * FROM %%FLEETS%% WHERE fleet_end_id = :planetId AND fleet_mission = 5 AND fleet_start_time < :time;';
-
-		$targetStayFleets	= $db->select($sql, array(
-			':planetId'	=> $this->_fleet['fleet_end_id'],
-			':time'		=> $this->_fleet['fleet_start_time'],
-		));
-
-		foreach($targetStayFleets as $fleetRow)
+		foreach(self::stationedFleets($this->_fleet['fleet_end_id'], $this->_fleet['fleet_start_time']) as $fleetRow)
 		{
 			$fleetData	= FleetFunctions::unserialize($fleetRow['fleet_array']);
 			foreach($fleetData as $shipId => $shipAmount)
@@ -70,22 +145,16 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			}
 		}
 		
-		$fleetAmount	= $this->_fleet['fleet_amount'] * (1 + $senderUser['factor']['SpyPower']);
-		
-		if ($fleetAmount >= 10)
-		{
-			$fleetAmount = 10;
-		}
-		
-		$senderSpyTech	= max($senderUser['spy_tech'], 1);
-		$targetSpyTech	= max($targetUser['spy_tech'], 1);
+		$fleetAmount	= min($this->_fleet['fleet_amount'], self::MAX_PROBES);
 
-		$techDifference	= abs($senderSpyTech - $targetSpyTech);
-		$MinAmount		= ($senderSpyTech > $targetSpyTech ? -1 : 1) * pow($techDifference * SPY_DIFFENCE_FACTOR, 2);
-		$SpyFleet		= $fleetAmount >= $MinAmount;
-		$SpyDef			= $fleetAmount >= $MinAmount + 1 * SPY_VIEW_FACTOR;
-		$SpyBuild		= $fleetAmount >= $MinAmount + 3 * SPY_VIEW_FACTOR;
-		$SpyTechno		= $fleetAmount >= $MinAmount + 5 * SPY_VIEW_FACTOR;
+		$senderSpyTech	= self::effectiveSpyLevel($senderUser, $senderUser['factor']);
+		$targetSpyTech	= self::effectiveSpyLevel($targetUser, $targetUser['factor']);
+
+		$visibility		= self::getSpyVisibility($fleetAmount, $senderSpyTech, $targetSpyTech);
+		$SpyFleet		= $visibility['fleet'];
+		$SpyDef			= $visibility['defense'];
+		$SpyBuild		= $visibility['build'];
+		$SpyTechno		= $visibility['tech'];
 			
 
 		$classIDs[900]	= array_merge($reslist['resstype'][1], $reslist['resstype'][2]);
@@ -129,6 +198,14 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			}
 		}
 
+		// With the research, the combat bonuses the target has at that moment (officers, classes, achievements...).
+		if (isset($spyData[100])) {
+			$spyData[SpyReportStore::COMBAT_BONUS] = array();
+			foreach (SpyReportStore::COMBAT_FACTORS as $elementID => $factor) {
+				$spyData[SpyReportStore::COMBAT_BONUS][$elementID] = round(100 * (float) ($targetUser['factor'][$factor] ?? 0), 2);
+			}
+		}
+
 		$spyDestroyed	= $targetChance >= $spyChance;
 
 		try {
@@ -148,6 +225,7 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 				'target_chance'		=> $targetChance,
 				'spy_destroyed'		=> $spyDestroyed ? 1 : 0,
 				'payload'			=> $spyData,
+				'keep'				=> (int) ($senderUser['spy_reports_keep'] ?? SpyReportStore::KEEP_DEFAULT),
 			));
 		} catch (\Throwable $e) {
 			error_log('[SPY ERROR] insert failed fleet=' . $this->_fleet['fleet_id'] . ' ' . $e->getMessage());
@@ -155,12 +233,7 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 		
 		$LNG			= $this->getLanguage($targetUser['lang']);
 		$isFromMoon		= $this->_fleet['fleet_start_type'] == 3;
-		$targetMessage  = $LNG['sys_mess_spy_ennemyfleet'] . " " . $senderPlanetName;
-
-		if ($isFromMoon)
-		{
-			$targetMessage .= ' ' . $LNG['sys_mess_spy_report_moon'];
-		}
+		$targetMessage  = $LNG[$isFromMoon ? 'sys_mess_spy_ennemyfleet_moon' : 'sys_mess_spy_ennemyfleet'] . " " . $senderPlanetName;
 
 		$text	= ' <a href="game.php?page=galaxy&amp;galaxy=%1$s&amp;system=%2$s">[%1$s:%2$s:%3$s]</a> %7$s %8$s <a href="game.php?page=galaxy&amp;galaxy=%4$s&amp;system=%5$s">[%4$s:%5$s:%6$s]</a> %9$s';
 
@@ -171,7 +244,7 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			$this->_fleet['fleet_end_galaxy'],
 			$this->_fleet['fleet_end_system'],
 			$this->_fleet['fleet_end_planet'],
-			$LNG['sys_mess_spy_seen_at'],
+			$LNG[$this->_fleet['fleet_end_type'] == 3 ? 'sys_mess_spy_seen_at_moon' : 'sys_mess_spy_seen_at'],
 			$targetPlanet['name'],
 			$LNG['sys_mess_spy_seen_at2']
 		);

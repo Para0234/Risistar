@@ -15,6 +15,9 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
+require_once __DIR__.'/../AchievementCatalog.class.php';
+require_once __DIR__.'/../RaidLog.class.php';
+
 class MissionCaseRecycling extends MissionFunctions implements Mission
 {
 	function __construct($Fleet)
@@ -39,9 +42,10 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 		}
 
 		$sql	= 'SELECT '.implode(',', $resQuery).', ('.implode(' + ', $resQuery).') as total
-		FROM %%PLANETS%% WHERE id = :planetId';
+		FROM %%PLANETS%% WHERE id = :planetId AND universe = :universe FOR UPDATE';
 
 		$targetData	= Database::get()->selectSingle($sql, array(
+			':universe' => $this->_fleet['fleet_universe'],
 			':planetId'	=> $this->_fleet['fleet_end_id']
 		));
 
@@ -53,28 +57,13 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 			));
 
 			$targetUserFactors	= getFactors($targetUser);
-			$shipStorageFactor	= 1 + $targetUserFactors['ShipStorage'];
-		
+
 			// Get fleet capacity
 			$fleetData			= FleetFunctions::unserialize($this->_fleet['fleet_array']);
+			$recyclers			= array_intersect_key($fleetData, array_flip(FleetFunctions::RECYCLERS));
 
-			$recyclerStorage	= 0;
-			$otherFleetStorage	= 0;
-
-			foreach ($fleetData as $shipId => $shipAmount)
-			{
-				if ($shipId == 209 ||  $shipId == 219)
-				{
-					$recyclerStorage   += $pricelist[$shipId]['capacity'] * $shipAmount;
-				}
-				else
-				{
-					$otherFleetStorage += $pricelist[$shipId]['capacity'] * $shipAmount;
-				}
-			}
-			
-			$recyclerStorage	*= $shipStorageFactor;
-			$otherFleetStorage	*= $shipStorageFactor;
+			$recyclerStorage	= FleetFunctions::GetFleetRoom($recyclers, $targetUserFactors);
+			$otherFleetStorage	= FleetFunctions::GetFleetRoom(array_diff_key($fleetData, $recyclers), $targetUserFactors);
 
 			$incomingGoods		= 0;
 			foreach($resourceIDs as $resourceID)
@@ -105,6 +94,14 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 			$sql	= 'UPDATE %%PLANETS%% SET '.implode(',', $collectQuery).' WHERE id = :planetId;';
 
 			Database::get()->update($sql, $param);
+			RaidLog::record($this->_fleet['fleet_owner'], $this->_fleet['fleet_universe'],
+				$this->_fleet['fleet_start_time'], RaidLog::RECYCLING, $collectedGoods);
+			// Only the debris collected on this trip counts, never cargo loaded at departure.
+			$haul = ['metal' => $collectedGoods[901], 'crystal' => $collectedGoods[902]];
+			if (AchievementCatalog::meets($haul, AchievementCatalog::RECYCLE)) {
+				Database::get()->update('UPDATE %%USERS%% SET ach_recycling_done = 1 WHERE id = :owner',
+					[':owner' => $this->_fleet['fleet_owner']]);
+			}
 		}
 		
 		$LNG		= $this->getLanguage(NULL, $this->_fleet['fleet_owner']);
@@ -115,7 +112,7 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 		);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5,
-			$LNG['sys_recy_report'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_recy_report'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::RECYCLING);
 
 		$this->setState(FLEET_RETURN);
 		$this->SaveFleet();
@@ -142,8 +139,8 @@ class MissionCaseRecycling extends MissionFunctions implements Mission
 			pretty_number($this->_fleet['fleet_resource_deuterium']), $LNG['tech'][903]
 		);
 
-		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 4, $LNG['sys_mess_fleetback'],
-			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5, $LNG['sys_mess_fleetback'],
+			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::BACK);
 
 		$this->RestoreFleet();
 	}

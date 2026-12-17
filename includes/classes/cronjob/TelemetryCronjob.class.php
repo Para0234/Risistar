@@ -18,7 +18,8 @@ class TelemetryCronjob implements CronjobTask
 			$health = $store->maintenance(
 				max(array_map([TelemetrySettings::class, 'deliveryDays'], $all)),
 				max(array_column($all, 'network_hours')),
-				time()
+				time(),
+				array_combine(Universe::availableUniverses(), $all)
 			);
 			if (TelemetryConnection::shared() && !empty($health['suspended'])) {
 				return;

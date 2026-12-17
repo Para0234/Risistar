@@ -43,7 +43,8 @@ class MissionCaseTransport extends MissionFunctions implements Mission
 		);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5,
-			$LNG['sys_mess_transport'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_mess_transport'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe'],
+			MessageKind::transport($this->_fleet, (int) $this->_fleet['fleet_owner']));
 
 		if ($this->_fleet['fleet_target_owner'] != $this->_fleet['fleet_owner']) 
 		{
@@ -57,7 +58,8 @@ class MissionCaseTransport extends MissionFunctions implements Mission
 			);
 
 			PlayerUtil::sendMessage($this->_fleet['fleet_target_owner'], 0, $LNG['sys_mess_tower'], 5,
-				$LNG['sys_mess_transport'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+				$LNG['sys_mess_transport'], $Message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe'],
+				MessageKind::transport($this->_fleet, (int) $this->_fleet['fleet_target_owner']));
 		}
 	
 		$this->StoreGoodsToPlanet();
@@ -80,8 +82,8 @@ class MissionCaseTransport extends MissionFunctions implements Mission
 
 		$Message	= sprintf($LNG['sys_tran_mess_back'], $planetName, GetStartAddressLink($this->_fleet, ''));
 
-		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 4, $LNG['sys_mess_fleetback'],
-			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5, $LNG['sys_mess_fleetback'],
+			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::BACK);
 
 		$this->RestoreFleet();
 	}

@@ -31,7 +31,7 @@ final class TelemetryConnection
 	{
 		self::configuration();
 		$tables = [];
-		foreach (['daily', 'events', 'network', 'pairs', 'warnings', 'audit'] as $name) {
+		foreach (['daily', 'actions', 'events', 'network', 'pairs', 'warnings', 'audit'] as $name) {
 			$tables['%%TELEMETRY_' . strtoupper($name) . '%%'] = '`' . str_replace('`', '``', self::$prefix) . 'telemetry_' . $name . '`';
 		}
 		return $tables;

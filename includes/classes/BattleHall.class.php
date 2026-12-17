@@ -1,0 +1,166 @@
+<?php
+
+class BattleHall
+{
+	// Fights appear in the Battle Hall lists once they are older than this, in seconds.
+	const LIST_DELAY = 7200;
+	const LIMIT = 100;
+
+	// topkb.moon: the fight was not a moon destruction, the moon survived, the moon was destroyed.
+	const MOON_NONE = 0;
+	const MOON_SAVED = 1;
+	const MOON_DESTROYED = 2;
+
+	const ROLE_ATTACKER = 1;
+	const ROLE_DEFENDER = 2;
+
+	// topkb.kind: what the players fought.
+	const KIND_PLAYERS = 0;
+	const KIND_LAIR = 1;
+	const KIND_EXPEDITION = 2;
+
+	// The lists of the page: fights between players, then fights against lairs and expedition pirates.
+	const LISTS = array(
+		'players'	=> array(self::KIND_PLAYERS),
+		'pve'		=> array(self::KIND_LAIR, self::KIND_EXPEDITION),
+	);
+
+	// Lists that leave out fights with a Corsaire-class player: the Corsairs fight lairs and pirates
+	// as part of their class, so only the players' list shows them.
+	const NO_CORSAIR_LISTS = array('pve');
+
+	// Sort columns of the list: destroyed units (the ranking) or the date of the fight.
+	const ORDERS = array('units' => 'units', 'date' => 'time');
+
+	/** The list asked for, the players' one when it is unknown. */
+	public static function listName(string $name): string
+	{
+		return isset(self::LISTS[$name]) ? $name : 'players';
+	}
+
+	public static function isListed(int $time, int $now): bool
+	{
+		return $time < $now - self::LIST_DELAY;
+	}
+
+	/** topkb.moon for a moon destruction, from the report's moonDestroySuccess. */
+	public static function moonOutcome($moonDestroySuccess): int
+	{
+		return (int) $moonDestroySuccess === 1 ? self::MOON_DESTROYED : self::MOON_SAVED;
+	}
+
+	/**
+	 * The listed fights of a list: by default the biggest first, else sorted by units or date.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public static function fights(int $universe, int $now, int $viewerId = 0, string $list = 'players',
+		string $order = 'units', bool $ascending = false): array
+	{
+		$db = Database::get();
+		$list = self::listName($list);
+		$kinds = implode(', ', self::LISTS[$list]);
+		$noCorsair = in_array($list, self::NO_CORSAIR_LISTS, true)
+			? ' AND NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% c JOIN %%USERS%% cu ON cu.id = c.uid
+				WHERE c.rid = %%TOPKB%%.rid AND cu.class_corsair > 0)'
+			: '';
+		$column = self::ORDERS[$order] ?? self::ORDERS['units'];
+		$fights = $db->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%%
+			WHERE universe = :universe AND time < :listedBefore AND kind IN ('.$kinds.')'.$noCorsair.'
+			ORDER BY '.$column.($ascending ? ' ASC' : ' DESC').', time DESC LIMIT '.self::LIMIT.';', array(
+			':universe'		=> $universe,
+			':listedBefore'	=> $now - self::LIST_DELAY,
+		));
+		if (empty($fights)) {
+			return array();
+		}
+
+		$placeholders = array();
+		$params = array();
+		foreach (array_values($fights) as $i => $fight) {
+			$placeholders[] = ':rid'.$i;
+			$params[':rid'.$i] = $fight['rid'];
+		}
+		$people = $db->select('SELECT t.rid, t.role, t.uid, t.username, u.username AS current_name
+			FROM %%TOPKB_USERS%% t LEFT JOIN %%USERS%% u ON u.id = t.uid
+			WHERE t.rid IN ('.implode(', ', $placeholders).');', $params);
+
+		return self::rows($fights, $people, $now, $viewerId);
+	}
+
+	/**
+	 * One row per fight: sides with the names of the day of the fight (the current name for old rows
+	 * without one), group fights, lair or expedition, moon outcome, and whether the viewer took part.
+	 *
+	 * @param list<array<string, mixed>> $fights
+	 * @param list<array<string, mixed>> $people
+	 * @return list<array<string, mixed>>
+	 */
+	public static function rows(array $fights, array $people, int $now, int $viewerId = 0): array
+	{
+		$sides = array();
+		foreach ($people as $person) {
+			$role = (int) $person['role'] === self::ROLE_DEFENDER ? 'defenders' : 'attackers';
+			$name = trim((string) $person['username']);
+			if ($name === '') {
+				$name = trim((string) ($person['current_name'] ?? ''));
+			}
+			$sides[$person['rid']][$role][(int) $person['uid']] = array(
+				'id'	=> (int) $person['uid'],
+				'name'	=> $name === '' ? '?' : $name,
+			);
+		}
+
+		$rows = array();
+		foreach ($fights as $fight) {
+			$attackers = array_values($sides[$fight['rid']]['attackers'] ?? array());
+			$defenders = array_values($sides[$fight['rid']]['defenders'] ?? array());
+			$ids = array_merge(array_column($attackers, 'id'), array_column($defenders, 'id'));
+			$kind = (int) ($fight['kind'] ?? self::KIND_PLAYERS);
+			$rows[] = array(
+				'rid'		=> $fight['rid'],
+				'result'	=> in_array($fight['result'], array('a', 'r'), true) ? $fight['result'] : 'w',
+				'time'		=> (int) $fight['time'],
+				'age'		=> max(0, $now - (int) $fight['time']),
+				'units'		=> number_format((float) $fight['units'], 0, '', ''),
+				'moon'		=> (int) ($fight['moon'] ?? self::MOON_NONE),
+				'attackers'	=> $attackers,
+				'defenders'	=> $defenders,
+				'lair'		=> $kind === self::KIND_LAIR,
+				'expedition'=> $kind === self::KIND_EXPEDITION,
+				'mine'		=> $viewerId > 0 && in_array($viewerId, $ids, true),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Destroyed units in short form from $from on, with at most $decimals decimals, never rounded up:
+	 * 64500 gives "64,5" K, 261102000 gives "261,1" M. Null below $from: the exact number is short enough.
+	 */
+	public static function compactUnits(string $digits, int $from, int $decimals): ?array
+	{
+		$digits = ltrim($digits, '0');
+		$limit = (string) $from;
+		if (strlen($digits) < strlen($limit) || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) < 0)) {
+			return null;
+		}
+		$group = intdiv(strlen($digits) - 1, 3);
+		$whole = strlen($digits) - 3 * $group;
+		$fraction = rtrim(substr($digits, $whole, $decimals), '0');
+		return array(
+			'value'	=> substr($digits, 0, $whole).($fraction === '' ? '' : ','.$fraction),
+			'unit'	=> array('', 'K', 'M', 'B', 'T', 'Qa', 'Qi')[$group],
+		);
+	}
+
+	/** "5 h", "3 j": how long ago, in whole hours under a day, then in whole days. */
+	public static function age(int $seconds): array
+	{
+		$hours = intdiv($seconds, 3600);
+		if ($hours < 24) {
+			return array('value' => max(1, $hours), 'unit' => 'h');
+		}
+		return array('value' => intdiv($seconds, 86400), 'unit' => 'd');
+	}
+}

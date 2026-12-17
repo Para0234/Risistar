@@ -221,6 +221,8 @@ $LNG['gl_yes'] 								= 'Ja';
 $LNG['gl_no'] 								= 'Nein';
 $LNG['gl_points'] 							= 'Punkte';
 $LNG['gl_player']							= 'Spieler';
+$LNG['gl_moon_arrival']						= 'Ankunft';
+$LNG['gl_moon_arrives_in']					= 'Ankunft in';
 $LNG['gl_to']								= 'nach';
 
 //----------------------------------------------------------------------------//
@@ -274,16 +276,10 @@ $LNG['fl_order']							= 'Befehl';
 $LNG['fl_new_mission_title']				= 'Neuer Auftrag: Flotte wählen';
 $LNG['fl_ship_type']						= 'Schiffstyp';
 $LNG['fl_ship_available']					= 'Verfügbar';
-$LNG['fl_planet_shortcut']					= '(P)';
-$LNG['fl_debris_shortcut']					= '(T)';
 $LNG['fl_moon_shortcut']					= '(M)';
 $LNG['fl_no_shortcuts']						= 'Keine Shortcuts vorhanden';
 $LNG['fl_register_shorcut']					= 'Erstellen';
 $LNG['fl_shortcuts']						= 'Shortcuts';
-$LNG['fl_dlte_shortcut']					= 'Löschen';
-$LNG['fl_shortcut_add']						= 'Hinzufügen';
-$LNG['fl_shortcut_edition']					= 'Shortcut editieren';
-$LNG['fl_shortcut_save']					= 'Shortcut speichern';
 $LNG['fl_shortcut_saved']					= 'Gespeichert!';
 $LNG['fl_no_colony']						= 'Keine Kolonien vorhanden';
 $LNG['fl_send_fleet']						= 'Flotte verschicken';
@@ -295,8 +291,9 @@ $LNG['fl_flying_return']					= 'Rückkehr';
 $LNG['fl_fuel_consumption']					= 'Treibstoffverbrauch';
 $LNG['fl_max_speed']						= 'Maximale Geschwindigkeit';
 $LNG['fl_cargo_capacity']					= 'Laderaumkapazität';
-$LNG['fl_shortcut']							= 'Shortcut';
-$LNG['fl_shortcut_name']					= 'Name';
+$LNG['fl_my_planet'] = 'Mein Planet';
+$LNG['fl_my_moon'] = 'Mein Mond';
+$LNG['fl_my_moons'] = 'Meine Monde';
 $LNG['fl_my_planets']						= 'Meine Planeten';
 $LNG['fl_acs_title']						= 'Verbandsangriffe';
 $LNG['fl_hold_time']						= 'Haltezeit';
@@ -331,7 +328,6 @@ $LNG['fl_dont_exist']						= ' existiert nicht.';
 $LNG['fl_acs_invitation_message']			= ' lädt Sie zu einem AKS ein.';
 $LNG['fl_acs_invitation_title']				= 'AKS Einladung';
 $LNG['fl_sac_of_fleet']						= 'Flotten-AKS';
-$LNG['fl_modify_sac_name']					= 'AKS-Name';
 $LNG['fl_members_invited']					= 'Eingeladen';
 $LNG['fl_invite_members']					= 'Einladen';
 $LNG['fl_simulate']							= 'Simulieren';
@@ -357,6 +353,7 @@ $LNG['fl_bash_protection']					= 'Bash-Schutz';
 $LNG['fl_admin_attack']						= 'Du kannst keine Administratoren angreifen';
 $LNG['fl_target_exists']					= 'Zielplanet existiert';
 $LNG['fl_target_not_exists']				= 'Zielplanet existiert nicht!';
+$LNG['fl_expedition_needs_tech']			= 'Für Expeditionen brauchst du die Technologie %s.';
 $LNG['fl_only_planets_colonizable']			= 'Nur Planeten können kolonisiert werden!';
 $LNG['fl_player_is_noob']					= 'Spieler befindest sich im Noobschutz!';
 $LNG['fl_player_is_strong']					= 'Spieler ist zu stark!';
@@ -397,6 +394,7 @@ $LNG['bd_price_for_destroy']				= 'Kosten für Abriss:';
 $LNG['bd_ready']							= 'Fertig';
 $LNG['bd_finished']							= 'Fertig';
 $LNG['bd_maxlevel']							= 'Maximale Stufe erreicht';
+$LNG['bd_post_mail_round']					= 'Postbote: 23 Uhr';
 $LNG['bd_on']								= 'auf';
 $LNG['bd_max_builds']						= 'Sie können max. %d Aufträge versenden!';
 $LNG['bd_next_level']						= 'Next Level:';
@@ -440,18 +438,10 @@ $LNG['of_active']							= 'aktiv';
 //----------------------------------------------------------------------------//
 //TRADER
 
-$LNG['tr_cost_dm_trader']					= 'Die Händlergebühren betragen %s %s!';
 $LNG['tr_not_enought']						= 'Du hast nicht genug %s.';
 $LNG['tr_exchange_done']					= 'Erfolgreich umgetauscht';
 $LNG['tr_exchange_error']					= 'Zu wenig verfügbare Einheiten oder falscher Typ';
-$LNG['tr_call_trader']						= 'Rufe einen Händler';
-$LNG['tr_call_trader_who_buys']				= 'Rufe einen Händler, der folgendes kauft ';
 $LNG['tr_call_trader_submit']				= 'Rufe Händler';
-$LNG['tr_exchange_quota']					= 'Der Handelskurs ist';
-$LNG['tr_sell']								= 'Tauschen gegen';
-$LNG['tr_resource']							= 'Rohstoff';
-$LNG['tr_amount']							= 'Menge';
-$LNG['tr_quota_exchange']					= 'Handelskurs';
 $LNG['tr_exchange']							= 'Tauschen';
 
 //----------------------------------------------------------------------------//
@@ -938,6 +928,9 @@ $LNG['bn_from']								= 'Sperrdatum';
 $LNG['bn_until']							= 'Gesperrt bis';
 $LNG['bn_by']								= 'Adminname';
 $LNG['bn_writemail']						= 'Mail an %s schreiben';
+$LNG['bn_staff']							= 'Spielleitung';
+$LNG['bn_staff_role']						= 'Rolle';
+$LNG['bn_staff_contact']					= 'Nachricht';
 
 //----------------------------------------------------------------------------//
 //class.CheckSession.php

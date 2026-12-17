@@ -15,6 +15,41 @@
  */
 class ResourceUpdate
 {
+	/** Production setting of a building running at full production (the Resources page offers 0 to 100 %). */
+	const FULL_PRODUCTION = 10;
+
+	/** Technology the production formulas read as $BuildEnergy (the fusion plant's yield). */
+	const ENERGY_TECH = 113;
+
+	/** Technology raising the production of each resource, by RESOURCE_TECH_BONUS per level. */
+	const RESOURCE_TECHS = array(901 => 131, 902 => 132, 903 => 133);
+	const RESOURCE_TECH_BONUS = 0.02;
+
+	/** Production bonus of each Gilbert (239) on the planet. */
+	const GILBERT_BONUS = 0.01;
+
+	/**
+	 * Production bonus of each planet position, as [metal, crystal, deuterium].
+	 * Hot positions favour crystal, the middle favours metal and cold positions favour deuterium.
+	 */
+	const POSITION_BONUS = array(
+		1  => array(0.00, 0.65, 0.00),
+		2  => array(0.00, 0.60, 0.00),
+		3  => array(0.00, 0.55, 0.00),
+		4  => array(0.00, 0.45, 0.00),
+		5  => array(0.10, 0.35, 0.00),
+		6  => array(0.20, 0.20, 0.00),
+		7  => array(0.30, 0.10, 0.00),
+		8  => array(0.40, 0.00, 0.00),
+		9  => array(0.30, 0.00, 0.10),
+		10 => array(0.20, 0.00, 0.20),
+		11 => array(0.10, 0.00, 0.30),
+		12 => array(0.00, 0.00, 0.40),
+		13 => array(0.00, 0.00, 0.45),
+		14 => array(0.00, 0.00, 0.50),
+		15 => array(0.00, 0.00, 0.55),
+	);
+
 	/**
 	 * reference of the config object
 	 * @var Config
@@ -65,7 +100,7 @@ class ResourceUpdate
 		
 		$ressource	= array_merge(array(), $reslist['resstype'][1], $reslist['resstype'][2]);
 		foreach($ressource as $ID) {
-			$Hash[]	= $this->config->{$resource[$ID].'_basic_income'};
+			$Hash[]	= $this->basicIncome($ID);
 		}
 		
 		$Hash[]	= $this->config->resource_multiplier;
@@ -74,6 +109,7 @@ class ResourceUpdate
 		$factor = isset($this->USER['factor']) ? $this->USER['factor'] : (class_exists('BuildFunctions') ? BuildFunctions::getBonusList($this->USER) : array('Resource' => 1, 'Energy' => 1));
 		$Hash[]	= isset($factor['Resource']) ? $factor['Resource'] : 1;
 		$Hash[]	= isset($factor['Energy']) ? $factor['Energy'] : 1;
+		$Hash[] = $factor['ResourceStorage'] ?? 0;
 		$Hash[]	= $this->PLANET[$resource[22]];
 		$Hash[]	= $this->PLANET[$resource[23]];
 		$Hash[]	= $this->PLANET[$resource[24]];
@@ -81,6 +117,10 @@ class ResourceUpdate
 		$Hash[]	= $this->USER[$resource[132]];
 		$Hash[]	= $this->USER[$resource[133]];
 		$Hash[]	= $this->PLANET[$resource[239]];
+		// Running out of a resource changes what the fusion plant can burn.
+		foreach($reslist['resstype'][1] as $ID) {
+			$Hash[]	= $this->PLANET[$resource[$ID]] <= 0 ? 1 : 0;
+		}
 		return md5(implode("::", $Hash));
 	}
 	
@@ -94,9 +134,9 @@ class ResourceUpdate
 		if (empty($this->USER['factor'])) {
 			$this->USER['factor'] = BuildFunctions::getBonusList($this->USER);
 		}
-		
+		self::rememberLoadedDarkmatter($this->USER);
+		self::rememberLoadedResearch($this->USER);
 
-		
 		if($this->USER['urlaubs_modus'] == 1)
 		{
 			$this->UpdateResource($this->TIME, $HASH);
@@ -115,9 +155,44 @@ class ResourceUpdate
 		$this->UpdateResource($this->TIME, $HASH);
 			
 		if($SAVE === true)
-			$this->SavePlanetToDB($this->USER, $this->PLANET);
-			
+			list($this->USER, $this->PLANET) = $this->SavePlanetToDB($this->USER, $this->PLANET);
+
 		return $this->ReturnVars();
+	}
+
+	/**
+	 * The research of a user row as the request read it. SavePlanetToDB writes the research only over this state
+	 * and ShowResearchPage acts only on it, so a second session of the same account cannot bring back an order
+	 * cancelled meanwhile or finish the same order twice. Keeps a value already set.
+	 */
+	public static function rememberLoadedResearch(array &$USER)
+	{
+		if (!isset($USER['research_loaded']) && array_key_exists('b_tech_queue', $USER)) {
+			$USER['research_loaded'] = self::researchOf($USER);
+		}
+	}
+
+	/** The research columns of a user row, compared as stored. */
+	public static function researchOf(array $row): array
+	{
+		$state = array();
+		foreach (array('b_tech', 'b_tech_id', 'b_tech_planet', 'b_tech_queue') as $column) {
+			$state[$column] = (string) ($row[$column] ?? '');
+		}
+		return $state;
+	}
+
+	/**
+	 * Remembers the dark matter of a user row as it was read from the database.
+	 * SavePlanetToDB writes only the difference from this value, so two requests
+	 * of the same account running at the same time cannot overwrite each other's
+	 * spending or gains. Keeps a value already set (by common.php or an earlier call).
+	 */
+	public static function rememberLoadedDarkmatter(array &$USER)
+	{
+		if (!isset($USER['darkmatter_loaded']) && isset($USER['darkmatter'])) {
+			$USER['darkmatter_loaded'] = $USER['darkmatter'];
+		}
 	}
 	
 	public function UpdateResource($TIME, $HASH = false)
@@ -127,6 +202,12 @@ class ResourceUpdate
 		if($this->ProductionTime > 0)
 		{
 			$this->PLANET['last_update']	= $TIME;
+			// Lair depots change only through fights, even while the module is off.
+			if(!empty($this->PLANET['lair_tier'])) {
+				$this->PLANET['metal_perhour']		= $this->PLANET['crystal_perhour']	= $this->PLANET['deuterium_perhour'] = 0;
+				$this->PLANET['energy']				= $this->PLANET['energy_used']		= 0;
+				return;
+			}
 			if($HASH === false) {
 				$this->ReBuildCache();
 			} else {
@@ -149,14 +230,7 @@ class ResourceUpdate
 		$MaxCristalStorage		= $this->PLANET['crystal_max']   * $this->config->max_overflow;
 		$MaxDeuteriumStorage	= $this->PLANET['deuterium_max'] * $this->config->max_overflow;
 		
-		if($this->PLANET['planet_type'] != 3)
-		{
-			$MetalTheoretical		= $this->ProductionTime * (($this->config->metal_basic_income * $this->config->resource_multiplier) + $this->PLANET['metal_perhour']) / 3600;
-		}
-		if($this->PLANET['planet_type'] == 3)
-		{
-			$MetalTheoretical		= $this->ProductionTime * ($this->PLANET['metal_perhour']) / 3600;
-		}
+		$MetalTheoretical		= $this->ProductionTime * (($this->basicIncome(901) * $this->config->resource_multiplier) + $this->PLANET['metal_perhour']) / 3600;
 		
 		if($MetalTheoretical < 0)
 		{
@@ -167,14 +241,7 @@ class ResourceUpdate
 			$this->PLANET['metal']      = min($this->PLANET['metal'] + $MetalTheoretical, $MaxMetalStorage);
 		}
 				
-		if($this->PLANET['planet_type'] != 3)
-		{
-			$CristalTheoretical	= $this->ProductionTime * (($this->config->crystal_basic_income * $this->config->resource_multiplier) + $this->PLANET['crystal_perhour']) / 3600;
-		}
-		if($this->PLANET['planet_type'] == 3)
-		{
-			$CristalTheoretical	= $this->ProductionTime * ($this->PLANET['crystal_perhour']) / 3600;
-		}
+		$CristalTheoretical	= $this->ProductionTime * (($this->basicIncome(902) * $this->config->resource_multiplier) + $this->PLANET['crystal_perhour']) / 3600;
 		if ($CristalTheoretical < 0)
 		{
 			$this->PLANET['crystal']      = max($this->PLANET['crystal'] + $CristalTheoretical, 0);
@@ -184,14 +251,7 @@ class ResourceUpdate
 			$this->PLANET['crystal']      = min($this->PLANET['crystal'] + $CristalTheoretical, $MaxCristalStorage);
 		}
 		
-		if($this->PLANET['planet_type'] != 3)
-		{
-			$DeuteriumTheoretical	= $this->ProductionTime * (($this->config->deuterium_basic_income * $this->config->resource_multiplier) + $this->PLANET['deuterium_perhour']) / 3600;
-		}
-		if($this->PLANET['planet_type'] == 3)
-		{
-			$DeuteriumTheoretical	= $this->ProductionTime * (($this->config->deuterium_basic_income * $this->config->resource_multiplier) + $this->PLANET['deuterium_perhour']) / 3600;
-		}
+		$DeuteriumTheoretical	= $this->ProductionTime * (($this->basicIncome(903) * $this->config->resource_multiplier) + $this->PLANET['deuterium_perhour']) / 3600;
 		if ($DeuteriumTheoretical < 0)
 		{
 			$this->PLANET['deuterium']    = max($this->PLANET['deuterium'] + $DeuteriumTheoretical, 0);
@@ -206,6 +266,27 @@ class ResourceUpdate
 		$this->PLANET['deuterium']	= max($this->PLANET['deuterium'], 0);
 	}
 	
+	/**
+	 * Basic income of a resource on the planet being updated: none on a moon. Read from the config
+	 * without changing it, so a moon updated first does not cut the income of the planets after it.
+	 */
+	private function basicIncome($resourceID)
+	{
+		return self::basicIncomeOf($this->PLANET, $this->config, $resourceID);
+	}
+
+	/** Basic income of a resource on a planet, before the speed of the universe: none on moons. */
+	public static function basicIncomeOf(array $planet, $config, $resourceID)
+	{
+		global $resource;
+
+		if (($planet['planet_type'] ?? 1) == 3) {
+			return 0;
+		}
+
+		return $config->{$resource[$resourceID].'_basic_income'};
+	}
+
 	public static function getProd($Calculation)
 	{
 		return 'return '.$Calculation.';';
@@ -232,16 +313,13 @@ class ResourceUpdate
 		return $researchLevelList;
 	}
 	
-	public function ReBuildCache()
+	/**
+	 * @param array $starved resources the planet has run out of and burns faster than it makes;
+	 *                       buildings that burn them (the fusion plant) stay idle
+	 */
+	public function ReBuildCache($starved = array())
 	{
 		global $ProdGrid, $resource, $reslist;
-		
-		if ($this->PLANET['planet_type'] == 3)
-		{
-			$this->config->metal_basic_income     	= 0;
-			$this->config->crystal_basic_income   	= 0;
-			$this->config->deuterium_basic_income 	= 0;
-		}
 		
 		$temp	= array(
 			901	=> array(
@@ -266,7 +344,7 @@ class ResourceUpdate
 		);
 		
 		$BuildTemp		= $this->PLANET['temp_max'];
-		$BuildEnergy	= $this->USER[$resource[113]];
+		$BuildEnergy	= $this->USER[$resource[self::ENERGY_TECH]];
 		
 		foreach($reslist['storage'] as $ProdID)
 		{
@@ -287,6 +365,14 @@ class ResourceUpdate
 			$BuildLevelFactor	= $this->PLANET[$resource[$ProdID].'_porcent'];
 			$BuildLevel 		= $this->PLANET[$resource[$ProdID]];
 			
+			foreach($starved as $ID)
+			{
+				if(isset($ProdGrid[$ProdID]['production'][$ID]) && eval(self::getProd($ProdGrid[$ProdID]['production'][$ID])) < 0)
+				{
+					continue 2;
+				}
+			}
+			
 			foreach($ressIDs as $ID) 
 			{
 				if(!isset($ProdGrid[$ProdID]['production'][$ID]))
@@ -297,10 +383,6 @@ class ResourceUpdate
 				if($Production > 0) {					
 					$temp[$ID]['plus']	+= $Production;
 				} else {
-					if(in_array($ID, $reslist['resstype'][1]) && $this->PLANET[$resource[$ID]] == 0) {
-						 continue;
-					}
-					
 					$temp[$ID]['minus']	+= $Production;
 				}
 			}
@@ -316,130 +398,40 @@ class ResourceUpdate
 			$this->PLANET['deuterium_perhour']	= 0;
 		} else {
 			$prodLevel	= min(1, $this->PLANET['energy'] / abs($this->PLANET['energy_used']));
-			/*
-			Les bonus de production sont ajoutés ainsi :
-			Si la planète est à la position 1, il a un bonus de production de cristal de 75%
-			Si la planète est à la position 2, il a un bonus de production de cristal de 65%
-			Si la planète est à la position 3, il a un bonus de production de cristal de 55%
-			Si la planète est à la position 4, il a un bonus de production de cristal de 45%
-			Si la planète est à la position 5, il a un bonus de production de cristal de 35%
-			Si la planète est à la position 6, il a un bonus de production de métal de 10% et de cristal de 20%
-			Si la planète est à la position 7, il a un bonus de production de métal de 30% et de cristal de 10%
-			Si la planète est à la position 8, il a un bonus de production de métal de 50%
-			Si la planète est à la position 9, il a un bonus de production de métal de 30% et de deutérium de 10%
-			Si la planète est à la position 10, il a un bonus de production de métal de 10% et de deutérium de 20%
-			Si la planète est à la position 11, il a un bonus de production de deutérium de 35%
-			Si la planète est à la position 12, il a un bonus de production de deutérium de 45%
-			Si la planète est à la position 13, il a un bonus de production de deutérium de 55%
-			Si la planète est à la position 14, il a un bonus de production de deutérium de 65%
-			Si la planète est à la position 15, il a un bonus de production de deutérium de 75%
-			
-			*/
-			switch($this->PLANET['planet']){
-				case 1:
-					$bonusCry = 0.75;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
-				
-				case 2:
-					$bonusCry = 0.65;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
-				
-				case 3:
-					$bonusCry = 0.55;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
-				
-				case 4:
-					$bonusCry = 0.45;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
-				
-				case 5:
-					$bonusCry = 0.35;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
-				
-				case 6:
-					$bonusCry = 0.20;
-					$bonusMet = 0.1;
-					$bonusDeut = 0;
-					break;
-				
-				case 7:
-					$bonusCry = 0.10;
-					$bonusMet = 0.3;
-					$bonusDeut = 0;
-					break;
-				
-				case 8:
-					$bonusCry = 0;
-					$bonusMet = 0.5;
-					$bonusDeut = 0;
-					break;
-				
-				case 9:
-					$bonusCry = 0;
-					$bonusMet = 0.3;
-					$bonusDeut = 0.10;
-					break;
-				
-				case 10:
-					$bonusCry = 0;
-					$bonusMet = 0.1;
-					$bonusDeut = 0.20;
-					break;
-				
-				case 11:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0.35;
-					break;
-				
-				case 12:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0.45;
-					break;
-				case 13:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0.55;
-					break;
-				
-				case 14:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0.65;
-					break;
-				
-				case 15:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0.75;
-					break;
-				default:
-					$bonusCry = 0;
-					$bonusMet = 0;
-					$bonusDeut = 0;
-					break;
+			$positionBonus = array_combine(array_keys(self::RESOURCE_TECHS), self::getPositionBonus($this->PLANET['planet']));
+
+			// The position bonus raises what the planet makes, not what it burns (the fusion plant's deuterium).
+			// The simulator counts it the same way from these constants (SimulatorTools::productionModel).
+			foreach (self::RESOURCE_TECHS as $ID => $techID)
+			{
+				$this->PLANET[$resource[$ID].'_perhour']	= ($temp[$ID]['plus'] * (1 + $this->USER['factor']['Resource'] + self::GILBERT_BONUS * $this->PLANET[$resource[239]] + self::RESOURCE_TECH_BONUS * $this->USER[$resource[$techID]]) * $prodLevel * (1 + $positionBonus[$ID]) + $temp[$ID]['minus']) * $this->config->resource_multiplier;
 			}
-				
-				
+		}
+		
+		if(empty($starved))
+		{
+			foreach($reslist['resstype'][1] as $ID)
+			{
+				$income	= $this->PLANET[$resource[$ID].'_perhour'] + $this->basicIncome($ID) * $this->config->resource_multiplier;
+				if($this->PLANET[$resource[$ID]] <= 0 && $temp[$ID]['minus'] < 0 && $income < 0)
+				{
+					$starved[]	= $ID;
+				}
+			}
 			
-			
-			$this->PLANET['metal_perhour']		= ($temp[901]['plus'] * (1 + $this->USER['factor']['Resource'] + 0.01 * $this->PLANET[$resource[239]] + 0.02 * $this->USER[$resource[131]]) * $prodLevel + $temp[901]['minus']) * (1 + $bonusMet) * $this->config->resource_multiplier;
-			$this->PLANET['crystal_perhour']	= ($temp[902]['plus'] * (1 + $this->USER['factor']['Resource'] + 0.01 * $this->PLANET[$resource[239]] + 0.02 * $this->USER[$resource[132]]) * $prodLevel + $temp[902]['minus']) * (1 + $bonusCry) * $this->config->resource_multiplier;
-			$this->PLANET['deuterium_perhour']	= ($temp[903]['plus'] * (1 + $this->USER['factor']['Resource'] + 0.01 * $this->PLANET[$resource[239]] + 0.02 * $this->USER[$resource[133]]) * $prodLevel + $temp[903]['minus']) * (1 + $bonusDeut) * $this->config->resource_multiplier;
-		}//On a ajouté Gilbert à la formule (la ressource 239)
+			if(!empty($starved))
+			{
+				$this->ReBuildCache($starved);
+			}
+		}
 	}
 	
+	/** Production bonus of a planet position, as [metal, crystal, deuterium] (POSITION_BONUS). */
+	public static function getPositionBonus($position)
+	{
+		return isset(self::POSITION_BONUS[$position]) ? self::POSITION_BONUS[$position] : array(0, 0, 0);
+	}
+
 	private function ShipyardQueue()
 	{
 		global $resource;
@@ -549,13 +541,13 @@ class ResourceUpdate
 	}	
 	public function SetNextQueueElementOnTop()
 	{
-		global $resource, $LNG;
+		global $resource, $pricelist, $LNG;
 		if (empty($this->PLANET['b_building_id'])) {
 			$this->PLANET['b_building']    = 0;
 			$this->PLANET['b_building_id'] = '';
 			return false;
 		}
-		$CurrentQueue 	= unserialize($this->PLANET['b_building_id']);
+		$CurrentQueue 	= array_values(unserialize($this->PLANET['b_building_id']));
 		$Loop       	= true;
 		$BuildEndTime	= 0;
 		$NewQueue		= '';
@@ -563,20 +555,21 @@ class ResourceUpdate
 		{
 			$ListIDArray		= $CurrentQueue[0];
 			$Element			= $ListIDArray[0];
-			$Level				= $ListIDArray[1];
 			$BuildMode			= $ListIDArray[4];
 			$ForDestroy			= ($BuildMode == 'destroy') ? true : false;
+			// The stored level is only an estimate made when the order was queued: an order removed or
+			// failed before it leaves it stale. Charge the real next step from the planet, stored like
+			// AddBuildingToQueue does (current level + 1, also for a demolish), so a cancel refunds this price.
+			$CurrentLevel		= (int) $this->PLANET[$resource[$Element]];
+			$Level				= $CurrentLevel + 1;
+			$HaveNoMoreLevel	= $ForDestroy && $CurrentLevel <= 0;
+			$HaveMaxLevel		= !$ForDestroy && isset($pricelist[$Element]['max']) && $Level > $pricelist[$Element]['max'];
 			$costResources		= BuildFunctions::getElementPrice($this->USER, $this->PLANET, $Element, $ForDestroy, $Level);
 			$BuildTime			= BuildFunctions::getBuildingTime($this->USER, $this->PLANET, $Element, $costResources);
-			$HaveResources		= BuildFunctions::isElementBuyable($this->USER, $this->PLANET, $Element, $costResources);
+			$HaveResources		= !$HaveNoMoreLevel && !$HaveMaxLevel && BuildFunctions::isElementBuyable($this->USER, $this->PLANET, $Element, $costResources);
 			$BuildEndTime		= $this->PLANET['b_building'] + $BuildTime;
 			$CurrentQueue[0]	= array($Element, $Level, $BuildTime, $BuildEndTime, $BuildMode);
-			$HaveNoMoreLevel	= false;
-				
-			if($ForDestroy && $this->PLANET[$resource[$Element]] == 0) {
-				$HaveResources  = false;
-				$HaveNoMoreLevel = true;
-			}
+
 			if($HaveResources === true) {
 				if(isset($costResources[901])) { $this->PLANET[$resource[901]]	-= $costResources[901]; }
 				if(isset($costResources[902])) { $this->PLANET[$resource[902]]	-= $costResources[902]; }
@@ -585,42 +578,15 @@ class ResourceUpdate
 				$NewQueue               	= serialize($CurrentQueue);
 				$Loop                  		= false;
 			} else {
-				if($this->USER['hof'] == 1){
-					if ($HaveNoMoreLevel) {
-						$Message     = sprintf($LNG['sys_nomore_level'], $LNG['tech'][$Element]);
-					} else {
-						if(!isset($costResources[901])) { $costResources[901] = 0; }
-						if(!isset($costResources[902])) { $costResources[902] = 0; }
-						if(!isset($costResources[903])) { $costResources[903] = 0; }
-						global $LNG;
+				// Later orders of the same building were counted on top of this one: they go with it.
+				$CurrentQueue	= BuildFunctions::removeLaterQueueOrders($CurrentQueue, $Element);
 
-						if(empty($LNG)) {
-						// Fallback language
-							$LNG = new Language('fr');
-							$LNG->includeData(array('L18N', 'INGAME', 'TECH', 'CUSTOM'));
-						}
-						$Message     = sprintf($LNG['sys_notenough_money'], $this->PLANET['name'], $this->PLANET['id'], $this->PLANET['galaxy'], $this->PLANET['system'], $this->PLANET['planet'], $LNG['tech'][$Element], pretty_number ($this->PLANET['metal']), $LNG['tech'][901], pretty_number($this->PLANET['crystal']), $LNG['tech'][902], pretty_number ($this->PLANET['deuterium']), $LNG['tech'][903], pretty_number($costResources[901]), $LNG['tech'][901], pretty_number ($costResources[902]), $LNG['tech'][902], pretty_number ($costResources[903]), $LNG['tech'][903]);
-					}
-					PlayerUtil::sendMessage($this->USER['id'], 0,$LNG['sys_buildlist'], 99,
-						$LNG['sys_buildlist_fail'], $Message, $this->TIME);
-				}
-				array_shift($CurrentQueue);
-					
 				if (count($CurrentQueue) == 0) {
 					$BuildEndTime  = 0;
 					$NewQueue      = '';
 					$Loop          = false;
 				} else {
-					$BaseTime			= $BuildEndTime - $BuildTime;
-					$NewQueue			= array();
-					foreach($CurrentQueue as $ListIDArray)
-					{
-						$ListIDArray[2]		= BuildFunctions::getBuildingTime($this->USER, $this->PLANET, $ListIDArray[0], NULL, $ListIDArray[4] == 'destroy');
-						$BaseTime			+= $ListIDArray[2];
-						$ListIDArray[3]		= $BaseTime;
-						$NewQueue[]			= $ListIDArray;
-					}
-					$CurrentQueue	= $NewQueue;
+					$CurrentQueue	= BuildFunctions::rescheduleBuildingQueue($this->USER, $this->PLANET, $CurrentQueue, $BuildEndTime - $BuildTime);
 				}
 			}
 		}
@@ -630,8 +596,43 @@ class ResourceUpdate
 		return true;
 	}
 		
+	/**
+	 * False when another session changed the research after this request read the account. The stored state,
+	 * locked until the end of the request, is then shown; the save at the end keeps it (it writes the research
+	 * only over the state read), and no order is added, removed or refunded.
+	 */
+	public static function researchAsRead(array &$USER): bool
+	{
+		$stored = Database::get()->selectSingle('SELECT b_tech, b_tech_id, b_tech_planet, b_tech_queue FROM %%USERS%% WHERE id = :userId FOR UPDATE;',
+			array(':userId' => $USER['id']));
+		if (empty($stored)) {
+			return false;
+		}
+		$loaded = $USER['research_loaded'] ?? self::researchOf($USER);
+		if (self::researchOf($stored) === $loaded) {
+			return true;
+		}
+		$USER = array_merge($USER, $stored);
+		return false;
+	}
+
 	private function ResearchQueue()
 	{
+		// Lock payment planets before the account, as in SavePlanetToDB.
+		$db = Database::get();
+		if ($db->getTransactionDepth() > 0) {
+			$orders = unserialize($this->USER['b_tech_queue'], ['allowed_classes' => false]);
+			$planets = array_unique(array_column(array_slice($orders ?: [], 1), 4));
+			sort($planets, SORT_NUMERIC);
+			foreach ($planets as $id) {
+				if ($id != $this->PLANET['id']) {
+					$db->lockPlanet($id);
+				}
+			}
+			if (!self::researchAsRead($this->USER)) {
+				return;
+			}
+		}
 		while($this->CheckUserTechQueue())
 			$this->SetNextQueueTechOnTop();
 	}
@@ -667,7 +668,7 @@ class ResourceUpdate
 	
 	public function SetNextQueueTechOnTop()
 	{
-		global $resource, $LNG;
+		global $resource, $pricelist, $LNG;
 		if (empty($this->USER['b_tech_queue'])) {
 			$this->USER['b_tech'] 			= 0;
 			$this->USER['b_tech_id']		= 0;
@@ -719,10 +720,12 @@ class ResourceUpdate
 			$PLANET[$resource[31].'_inter']	= self::getNetworkLevel($this->USER, $PLANET);
 			
 			$Element            = $ListIDArray[0];
-			$Level              = $ListIDArray[1];
+			// The stored level can be stale (an order removed or failed before it): research the real next level.
+			$Level              = (int) $this->USER[$resource[$Element]] + 1;
+			$HaveMaxLevel		= isset($pricelist[$Element]['max']) && $Level > $pricelist[$Element]['max'];
 			$costResources		= BuildFunctions::getElementPrice($this->USER, $PLANET, $Element, false, $Level);
 			$BuildTime			= BuildFunctions::getBuildingTime($this->USER, $PLANET, $Element, $costResources);
-			$HaveResources		= BuildFunctions::isElementBuyable($this->USER, $PLANET, $Element, $costResources);
+			$HaveResources		= !$HaveMaxLevel && BuildFunctions::isElementBuyable($this->USER, $PLANET, $Element, $costResources);
 			$BuildEndTime       = $this->USER['b_tech'] + $BuildTime;
 			$CurrentQueue[0]	= array($Element, $Level, $BuildTime, $BuildEndTime, $PLANET['id']);
 			
@@ -737,23 +740,8 @@ class ResourceUpdate
 				$this->USER['b_tech_queue'] 	= serialize($CurrentQueue);
 				$Loop                  			= false;
 			} else {
-				if($this->USER['hof'] == 1){
-					if(!isset($costResources[901])) { $costResources[901] = 0; }
-					if(!isset($costResources[902])) { $costResources[902] = 0; }
-					if(!isset($costResources[903])) { $costResources[903] = 0; }
-
-					global $LNG;
-
-					if(empty($LNG)) {
-					// Fallback language
-						$LNG = new Language('fr');
-						$LNG->includeData(array('L18N', 'INGAME', 'TECH', 'CUSTOM'));
-					}
-					
-					$Message     = sprintf($LNG['sys_notenough_money'], $PLANET['name'], $PLANET['id'], $PLANET['galaxy'], $PLANET['system'], $PLANET['planet'], $LNG['tech'][$Element], pretty_number ($PLANET['metal']), $LNG['tech'][901], pretty_number($PLANET['crystal']), $LNG['tech'][902], pretty_number ($PLANET['deuterium']), $LNG['tech'][903], pretty_number($costResources[901]), $LNG['tech'][901], pretty_number ($costResources[902]), $LNG['tech'][902], pretty_number ($costResources[903]), $LNG['tech'][903]);
-					PlayerUtil::sendMessage($this->USER['id'], 0,$LNG['sys_techlist'], 99, $LNG['sys_buildlist_fail'], $Message, $this->TIME);
-				}
-				array_shift($CurrentQueue);
+				// Later orders of the same research were counted on top of this one: they go with it.
+				$CurrentQueue	= BuildFunctions::removeLaterQueueOrders($CurrentQueue, $Element);
 					
 				if (count($CurrentQueue) == 0) {
 					$this->USER['b_tech'] 			= 0;
@@ -767,7 +755,7 @@ class ResourceUpdate
 					$NewQueue						= array();
 					foreach($CurrentQueue as $ListIDArray)
 					{
-						$ListIDArray[2]				= BuildFunctions::getBuildingTime($this->USER, $PLANET, $ListIDArray[0]);
+						$ListIDArray[2]				= BuildFunctions::getBuildingTime($this->USER, $PLANET, $ListIDArray[0], null, false, $ListIDArray[1]);
 						$BaseTime					+= $ListIDArray[2];
 						$ListIDArray[3]				= $BaseTime;
 						$NewQueue[]					= $ListIDArray;
@@ -778,7 +766,8 @@ class ResourceUpdate
 				
 			if($isAnotherPlanet)
 			{
-				$RPLANET->SavePlanetToDB($this->USER, $PLANET);
+				// Takes back the user row: its dark matter is now saved.
+				list($this->USER) = $RPLANET->SavePlanetToDB($this->USER, $PLANET);
 				$RPLANET		= NULL;
 				unset($RPLANET);
 			}
@@ -799,9 +788,9 @@ class ResourceUpdate
 			
 		if(is_null($PLANET))
 			global $PLANET;
-		$buildQueries	= array();
-		$params	= array(
-			':userId'				=> $USER['id'],
+		$planetQueries	= array();
+		$userQueries	= array();
+		$planetParams	= array(
 			':planetId'				=> $PLANET['id'],
 			':metal'				=> $PLANET['metal'],
 			':crystal'				=> $PLANET['crystal'],
@@ -821,11 +810,25 @@ class ResourceUpdate
 			':energy_used'			=> $PLANET['energy_used'],
 			':energy'				=> $PLANET['energy'],
 			':b_hangar'				=> $PLANET['b_hangar'],
-			':darkmatter'			=> $USER['darkmatter'],
+		);
+		// Dark matter is written as the change made by this request, never as an
+		// absolute value: a second session of the same account may have spent or
+		// received dark matter since this row was read. The column has no decimals,
+		// so both values are rounded as the absolute write was. A row whose loaded
+		// value is unknown keeps its dark matter.
+		$darkmatterDelta = isset($USER['darkmatter_loaded'])
+			? round((float) $USER['darkmatter']) - round((float) $USER['darkmatter_loaded'])
+			: 0;
+		$userParams	= array(
+			':userId'				=> $USER['id'],
+			':darkmatterDelta'		=> floatToString($darkmatterDelta),
+		);
+		$researchParams	= array(
+			':userId'				=> $USER['id'],
 			':b_tech'				=> $USER['b_tech'],
 			':b_tech_id'			=> $USER['b_tech_id'],
 			':b_tech_planet'		=> $USER['b_tech_planet'],
-			':b_tech_queue'			=> $USER['b_tech_queue']
+			':b_tech_queue'			=> $USER['b_tech_queue'],
 		);
 		if (!empty($this->Builded))
 		{
@@ -839,22 +842,24 @@ class ResourceUpdate
 				
 				if(in_array($Element, $reslist['one']))
 				{
-					$buildQueries[]						= ', p.'.$resource[$Element].' = :'.$resource[$Element];
-					$params[':'.$resource[$Element]]	= '1';
+					$planetQueries[]						= ', p.'.$resource[$Element].' = :'.$resource[$Element];
+					$planetParams[':'.$resource[$Element]]	= '1';
 				}
 				elseif(isset($PLANET[$resource[$Element]]))
 				{
-					$buildQueries[]						= ', p.'.$resource[$Element].' = p.'.$resource[$Element].' + :'.$resource[$Element];
-					$params[':'.$resource[$Element]]	= floatToString($Count);
+					$planetQueries[]						= ', p.'.$resource[$Element].' = p.'.$resource[$Element].' + :'.$resource[$Element];
+					$planetParams[':'.$resource[$Element]]	= floatToString($Count);
 				}
 				elseif(isset($USER[$resource[$Element]]))
 				{
-					$buildQueries[]						= ', u.'.$resource[$Element].' = u.'.$resource[$Element].' + :'.$resource[$Element];
-					$params[':'.$resource[$Element]]	= floatToString($Count);
+					$userQueries[]								= ', u.'.$resource[$Element].' = u.'.$resource[$Element].' + :'.$resource[$Element];
+					$researchParams[':'.$resource[$Element]]	= floatToString($Count);
 				}
 			}
 		}
-		$sql = 'UPDATE %%PLANETS%% as p,%%USERS%% as u SET
+
+		// Two single-table updates: the former UPDATE planets, users built an on-disk temporary table on every page.
+		$planetSql = 'UPDATE %%PLANETS%% as p SET
 		p.metal				= :metal,
 		p.crystal			= :crystal,
 		p.deuterium			= :deuterium,
@@ -872,21 +877,83 @@ class ResourceUpdate
 		p.deuterium_max		= :deuterium_max,
 		p.energy_used		= :energy_used,
 		p.energy			= :energy,
-		p.b_hangar			= :b_hangar,
-		u.darkmatter		= :darkmatter,
-		u.b_tech			= :b_tech,
-		u.b_tech_id			= :b_tech_id,
-		u.b_tech_planet		= :b_tech_planet,
-		u.b_tech_queue		= :b_tech_queue
-		'.implode("\n", $buildQueries).'
-		WHERE p.id = :planetId AND u.id = :userId;';
+		p.b_hangar			= :b_hangar
+		'.implode("\n", $planetQueries).'
+		WHERE p.id = :planetId;';
+
+		// A spend is applied only if the balance in the database still covers it.
+		$darkmatterGuard = '';
+		if ($darkmatterDelta < 0) {
+			$darkmatterGuard = ' AND u.darkmatter >= :darkmatterNeeded';
+			$userParams[':darkmatterNeeded'] = floatToString(-$darkmatterDelta);
+		}
+
+		$userSql = 'UPDATE %%USERS%% as u SET
+		u.darkmatter		= u.darkmatter + :darkmatterDelta
+		WHERE u.id = :userId'.$darkmatterGuard.';';
+
+		// The research is written only when this request changed it (an order added, cancelled or finished), and
+		// only over the state it read: another session that changed it meanwhile wins, and this change is dropped.
+		$researchSql = null;
+		if (!empty($userQueries) || !isset($USER['research_loaded']) || self::researchOf($USER) !== $USER['research_loaded']) {
+			$researchSql = 'UPDATE %%USERS%% as u SET
+			u.b_tech			= :b_tech,
+			u.b_tech_id			= :b_tech_id,
+			u.b_tech_planet		= :b_tech_planet,
+			u.b_tech_queue		= :b_tech_queue
+			'.implode("\n", $userQueries).'
+			WHERE u.id = :userId';
+			if (isset($USER['research_loaded'])) {
+				foreach ($USER['research_loaded'] as $column => $value) {
+					$field = $column === 'b_tech_queue' ? "COALESCE(u.b_tech_queue, '')" : 'u.'.$column;
+					$researchSql .= ' AND '.$field.' = :loaded_'.$column;
+					$researchParams[':loaded_'.$column] = $value;
+				}
+			}
+			$researchSql .= ';';
+		}
 
 		$db = Database::get();
-		if ($db->getTransactionDepth() > 0) {
-			$db->lockPlanet($PLANET['id']);
+		// Both rows change together, as with the former two-table update: a savepoint
+		// inside the request transaction, a transaction of its own otherwise. If the
+		// users UPDATE fails (lock wait timeout, strict mode), the planets UPDATE is
+		// undone too before the error goes up, so the request can never commit one
+		// row without the other.
+		$nested = $db->getTransactionDepth() > 0;
+		$db->beginTransaction();
+		try {
+			if ($nested) {
+				$db->lockPlanet($PLANET['id']);
+			}
+			$db->update($planetSql, $planetParams);
+			$db->update($userSql, $userParams);
+			// A spend always changes the row, so no row changed means the guard refused it.
+			if ($darkmatterDelta < 0 && $db->rowCount() === 0) {
+				throw new DarkMatterShortfallException(sprintf(
+					'Dark matter spend of %s refused for user %d: the balance changed in another session.',
+					floatToString(-$darkmatterDelta), $USER['id']
+				));
+			}
+			if ($researchSql !== null) {
+				$db->update($researchSql, $researchParams);
+				if ($db->rowCount() > 0) {
+					$USER['research_loaded'] = self::researchOf($USER);
+				}
+			}
+			$db->commit();
+		} catch (\Throwable $error) {
+			$db->rollBack();
+			throw $error;
 		}
-		$db->update($sql, $params);
+
+		// This change is saved: a later save of the same row writes only what comes after it.
+		$USER['darkmatter_loaded'] = $USER['darkmatter'];
 		$this->Builded	= array();
 		return array($USER, $PLANET);
 	}
+}
+
+/** A dark matter spend that the balance in the database no longer covers (spent meanwhile by another session). */
+class DarkMatterShortfallException extends RuntimeException
+{
 }

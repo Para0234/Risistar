@@ -33,6 +33,26 @@ class Log
 	public function __isset($key){
         return isset($this->data[$key]);
     }
+	/** A change of settings (mode 3) with only the values that changed; nothing when none did. */
+	public static function settings(array $before, array $after): void
+	{
+		$old = $new = array();
+		foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $key) {
+			if ((string) ($before[$key] ?? '') !== (string) ($after[$key] ?? '')) {
+				$old[$key] = $before[$key] ?? '';
+				$new[$key] = $after[$key] ?? '';
+			}
+		}
+		if (empty($old)) {
+			return;
+		}
+		$log = new self(3);
+		$log->target = 1;
+		$log->old = $old;
+		$log->new = $new;
+		$log->save();
+	}
+
 	function save() {
 		$data = serialize(array($this->data['old'], $this->data['new']));
 		$uni = (empty($this->data['universe']) ? $this->data['uni'] : $this->data['universe']);

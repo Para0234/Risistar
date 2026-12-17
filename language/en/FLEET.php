@@ -28,8 +28,13 @@ $LNG['debree_field_1'] 						= "At the coordinates are now:";
 $LNG['debree_field_2']						= "debris.";
 $LNG['sys_moonproba'] 						= "Moon Chance: ";
 $LNG['sys_moonbuilt'] 						= "A moon formed at the planet %s [%d:%d:%d] !";
+$LNG['sys_moonbuilt_hidden'] 					= "A moon formed at the planet %s !";
 $LNG['sys_attack_title']    				= "The following fleets face each other on: ";
 $LNG['sys_attack_round']					= "Round";
+$LNG['sys_round_damage_att']				= "Attacker damage";
+$LNG['sys_round_damage_def']				= "Defender damage";
+$LNG['sys_attack_after']					= "After the battle";
+$LNG['sys_raport_close']					= "Close";
 $LNG['sys_attack_attacker_pos'] 			= "Attacker";
 $LNG['sys_attack_techologies'] 				= 'Weapons: %d %% Shields: %d %% Armor: %d %% ';
 $LNG['sys_attack_defender_pos'] 			= "Defender";
@@ -62,11 +67,18 @@ $LNG['sys_mess_spy_control'] 				= "Room monitoring";
 $LNG['sys_mess_spy_activity'] 				= "Spying activity";
 $LNG['sys_mess_spy_ennemyfleet'] 			= "A hostile fleet of the planet";
 $LNG['sys_mess_spy_seen_at'] 				= "was sighted near your planet";
-$LNG['sys_mess_spy_seen_at2'] 				= 'sighted';
+$LNG['sys_mess_spy_ennemyfleet_moon'] 		= "A hostile fleet from the moon";
+$LNG['sys_mess_spy_seen_at_moon'] 			= "was sighted near your moon";
+$LNG['sys_mess_spy_seen_at2'] 				= '';
 $LNG['sys_mess_spy_destroyed'] 				= '<font color="red">Your spy probes were destroyed! </font>';
 $LNG['sys_adress_planet'] 					= '[%s:%s:%s]';
 
-$LNG['sys_stat_mess_stay']           		= 'Located fleet';
+$LNG['sys_stat_mess_stay']           		= 'Fleet stationed';
+$LNG['sys_stat_mess_fleet']			= 'fleet';
+$LNG['sys_stat_mess_own']				= 'Your %4$s is now stationed on %2$s %3$s and delivers %5$s %6$s, %7$s %8$s and %9$s %10$s.';
+$LNG['sys_stat_mess_stay_foreign']		= 'Fleet handed over';
+$LNG['sys_stat_mess_foreign']			= 'A fleet of %s is now stationed on your planet %s %s: %s. It delivers %s %s, %s %s and %s %s.';
+$LNG['sys_stat_mess_given']				= 'Your fleet is now stationed with %s, on the planet %s %s: %s. It delivers %s %s, %s %s and %s %s.';
 $LNG['sys_stat_mess'] 		         		= 'Your fleet reaches the planet %s and delivers %s %s, %s %s and %s %s.';
 
 $LNG['sys_colo_mess_from'] 					= "Colonisation";
@@ -87,10 +99,6 @@ $LNG['sys_expe_blackholl_2'] 				= "Your fleet encountered a black hole and was 
 $LNG['sys_expe_found_goods'] 				= "Your researchers have found a planet rich in raw materials! <br>It has %s %s, %s %s and %s %s mined";
 $LNG['sys_expe_found_ships'] 				= "Your researchers have found spaceships which were in perfect condition!.<br>: ";
 $LNG['sys_expe_back_home'] 					= "Your fleet has returned from the expedition. ";
-$LNG['sys_expe_found_ress_1_1']				= 'Your expedition has discovered a small asteroids cluster from which some resources could be won. ';
-$LNG['sys_expe_found_ress_1_2']				= 'Some easily accessible resource fields were found and raw materials were won successfully on the remote planetoid.';
-$LNG['sys_expe_found_ress_1_3']				= 'Some easily accessible resource fields were found and raw materials were won successfully on the remote planetoid.';
-$LNG['sys_expe_found_ress_1_4']				= 'The expedition discovered a planet contaminated by radiation with a highly-poisonous atmosphere. Scans, however, shown that this planet contains alot of raw material. It was mined by automatic drones to win a maximum of raw materials. ';
 $LNG['sys_expe_found_ress_2_1']				= 'Your expedition found an ancient freighter convoy which is fully loaded but deserted. Some resources could be yielded. ';
 $LNG['sys_expe_found_ress_2_2']				= 'Your expedition found great raw material deposits on a little moon with an atmosphere of it`s own. The ships crew is going to yield this treasure.';
 $LNG['sys_expe_found_ress_2_3']				= 'We have met a small convoy of civilian ships which urgently needed food and medicine. In the exchange for it we got a whole set of useful resources.';
@@ -164,7 +172,7 @@ $LNG['sys_mess_transport'] 					= 'Transportmessage';
 $LNG['sys_tran_mess_owner']		 			= 'One of your fleets reaches the planet %s %s and delivers %s %s, %s %s and %s %s.';
 $LNG['sys_tran_mess_user'] 		 			= 'A peaceful fleet of %s %s reached %s %s and delivers %s %s, %s %s and %s %s.';
 $LNG['sys_mess_fleetback'] 					= 'Fleet return';
-$LNG['sys_tran_mess_back'] 					= 'One of your fleets returns from the planet %s %s.';
+$LNG['sys_tran_mess_back'] 					= 'Fleet back on %s %s.';
 $LNG['sys_recy_gotten'] 					= 'Having arrived at there destination your Recyclers collect %s %s and %s %s';
 $LNG['sys_gain'] 				  			= 'Profit';
 $LNG['sys_irak_subject'] 				  	= 'Rocket impact';
@@ -173,7 +181,7 @@ $LNG['sys_irak_no_att'] 				  	= 'All your rockets were intercepted.';
 $LNG['sys_irak_def'] 					  	= '%d Rockets of yours were intercepted.';
 $LNG['sys_irak_mess']						= 'Interplanetary rockets (%d) from %s are on the planet %s <br><br>';
 $LNG['sys_gain'] 				  			= 'Profit';
-$LNG['sys_fleet_won'] 						= 'One of your fleets returns from a attack at the planet %s %s. You have captured %s %s, %s %s and %s %s ';
+$LNG['sys_fleet_won'] 						= 'Fleet back on %s %s, with %s %s, %s %s and %s %s of loot.';
 $LNG['sys_lost'] 							= 'Losses';
 $LNG['sys_debris'] 							= 'Rubblefield';
 $LNG['sys_destruc_title']       		   	= 'The following fleets face each other for a moon destruction:';
@@ -212,3 +220,46 @@ $LNG['type_planet_short_3']  				= 'M';
 $LNG['type_planet_1']  					= 'Planet';
 $LNG['type_planet_2']  					= 'Debris';
 $LNG['type_planet_3']  					= 'Moon';
+// Season 20 expeditions: hourly loop
+$LNG['sys_expe_hour']						= 'Hour %d: %s';
+$LNG['sys_expe_incident_1']					= 'An ion storm cuts the expedition short. The fleet keeps its cargo. The detour adds %s to the return flight.';
+$LNG['sys_expe_incident_2']					= 'A navigation fault ends the expedition. The fleet keeps its cargo. The return flight takes an extra %s.';
+$LNG['sys_expe_incident_3']					= 'Supplies have spoiled. The fleet cuts the expedition short and returns with its cargo without a detour.';
+$LNG['sys_expe_bribe']						= 'Pirates block the way and demand %s resources. You pay the ransom and the expedition carries on.';
+$LNG['sys_expe_robbery']					= 'Raiders slip aboard during the trip and take half the cargo (%s resources).';
+$LNG['sys_expe_fight_continue']				= 'The pirates are driven off and the expedition carries on.';
+$LNG['sys_expe_fight_costly']				= 'A victory, but at too high a cost: the fleet heads home.';
+$LNG['sys_expe_fight_escape']				= 'Escaping transports return with their cargo and any other survivors.';
+$LNG['sys_expe_fight_retreat']				= 'The fleet cannot defeat the pirates and heads home with the survivors.';
+$LNG['sys_expe_breakdown']					= 'Breakdown: without enough escort, the fleet turns back.';
+$LNG['sys_expe_fight_destroyed']			= 'The fleet was wiped out by the pirates.';
+$LNG['sys_expe_found_resources']			= 'Resources loaded into the holds: %s %s, %s %s, %s %s.';
+$LNG['sys_expe_found_ships_total']			= 'Ships recovered:';
+// draft: human review
+// Report opening line: the trip's net balance (value in resources, metal + crystal + deuterium).
+$LNG['sys_expe_balance_gain']				= 'Expedition balance: gain of %s resources (+%s %% of the fleet\'s value), not counting the fuel paid at launch.';
+$LNG['sys_expe_balance_loss']				= 'Expedition balance: loss of %s resources (−%s %% of the fleet\'s value), not counting the fuel paid at launch.';
+$LNG['sys_expe_balance_even']				= 'Expedition balance: no gain, no loss, not counting the fuel paid at launch.';
+$LNG['sys_expe_balance_detail']				= 'Ships: %s · Hold: %s';
+// draft: human review
+// Small find, loaded at once in the free hold (resource name, amount).
+$LNG['sys_expe_minor_find_1']				= 'A drifting container is hauled aboard: %s %s.';
+$LNG['sys_expe_minor_find_2']				= 'Scouts spot a small, rich asteroid. Quick mining: %s %s.';
+$LNG['sys_expe_minor_find_3']				= 'A wrecked freighter gives up what is left in its hold: %s %s.';
+// draft: human review
+// Small find with no free hold.
+$LNG['sys_expe_minor_find_no_room_1']		= 'A drifting container is within reach, but there is no room left aboard. The fleet leaves it behind.';
+$LNG['sys_expe_minor_find_no_room_2']		= 'A small, rich asteroid drifts close by. With no room in the holds, the fleet moves on.';
+// draft: human review
+// Flavour hour: a true near miss, no effect.
+$LNG['sys_expe_flavour_1']					= 'Pirates are spotted in the distance. The fleet cuts its engines and lets them pass.';
+$LNG['sys_expe_flavour_2']					= 'A meteor shower blocks the way. The pilot steers around it unharmed.';
+$LNG['sys_expe_flavour_3']					= 'A distress call turns out to be a pirate trap. The fleet pulls away in time.';
+// draft: human review
+// Big find: spotted during the hold, taken aboard at its end, lost if the expedition stops early.
+$LNG['sys_expe_big_find_spotted_1']			= 'Your scouts spot an abandoned fleet, still intact. Treasure to bring back: it will be taken aboard at the end of the expedition, if the fleet sees it through.';
+$LNG['sys_expe_big_find_spotted_2']			= 'A hidden hangar full of ships is found on a dead moon. Treasure to bring back: it will be taken aboard at the end of the expedition, if the fleet sees it through.';
+$LNG['sys_expe_big_find_lost_1']			= 'The treasure spotted is lost: the expedition did not see it through.';
+$LNG['sys_expe_big_find_lost_2']			= 'The treasure spotted will never be taken aboard: the expedition stopped too soon.';
+// draft: human review
+// Search roll that finds nothing.

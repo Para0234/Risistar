@@ -83,6 +83,32 @@ class FlyingFleetHandler
 	}
 
 	/**
+	 * clearStaleLocks() at most once per $interval seconds for the whole game instead of on every page.
+	 * The time of the last run is the modification time of a marker file in cache/. When the
+	 * marker cannot be read or written, the cleanup runs every time, as before.
+	 *
+	 * @return bool true when the cleanup ran
+	 */
+	public static function clearStaleLocksThrottled($interval = 60, $markerFile = NULL)
+	{
+		if ($markerFile === NULL) {
+			$markerFile = (defined('CACHE_PATH') ? CACHE_PATH : 'cache/').'fleet-stale-locks.marker';
+		}
+
+		clearstatcache(true, $markerFile);
+		$lastRun = @filemtime($markerFile);
+		if ($lastRun !== false && $lastRun <= TIMESTAMP && $lastRun > TIMESTAMP - (int) $interval) {
+			return false;
+		}
+
+		// Claim the slot first so the requests arriving in the same second skip it.
+		@touch($markerFile, TIMESTAMP);
+		static::clearStaleLocks();
+
+		return true;
+	}
+
+	/**
 	 * Run missions for fleets claimed under $token, always releasing the token.
 	 * Uses late static binding so tests can subclass and override run().
 	 */
@@ -114,6 +140,41 @@ class FlyingFleetHandler
 		}
 	}
 		
+	/** Fleets whose step failed in this request: not tried again before the next one. */
+	private static $failedFleets = array();
+	/**
+	 * Seconds one request may spend on due fleets: a third of PHP's time limit, between 5 and 15 s (15 s without a
+	 * limit). After a long time without any visit, the first page view would otherwise play every late fleet and
+	 * fight at once, and a request killed by the time limit loses all of it: past the budget, the rest stays due
+	 * for the next page view. The fleet being played always finishes.
+	 */
+	const TIME_BUDGET_MIN = 5.0;
+	const TIME_BUDGET_MAX = 15.0;
+	const TIME_BUDGET_SHARE = 1 / 3;
+	private static $startedAt = null;
+
+	public static function timeBudget($phpLimit)
+	{
+		$phpLimit	= (float) $phpLimit;
+		if($phpLimit <= 0) {
+			return self::TIME_BUDGET_MAX;
+		}
+		return max(self::TIME_BUDGET_MIN, min(self::TIME_BUDGET_MAX, $phpLimit * self::TIME_BUDGET_SHARE));
+	}
+
+	/** Starts the time budget of this request (includes/FleetHandler.php). Without it there is no limit. */
+	public static function startClock()
+	{
+		self::$startedAt	= microtime(true);
+	}
+
+	/** True once this request has spent its time budget on fleets. */
+	public static function outOfTime()
+	{
+		return self::$startedAt !== null
+			&& microtime(true) - self::$startedAt > self::timeBudget(ini_get('max_execution_time'));
+	}
+
 	function setToken($token)
 	{
 		$this->token	= $token;
@@ -126,25 +187,26 @@ class FlyingFleetHandler
 
 		$db	= Database::get();
 
-		$sql = 'SELECT fleet_id
-		FROM %%FLEETS_EVENT%%
-		INNER JOIN %%FLEETS%% ON fleetID = fleet_id
-		WHERE `lock` = :token;';
-
-		$fleetResult = $db->select($sql, array(
-			':token'	=> $this->token
-		));
-
-		foreach($fleetResult as $fleetRow)
-		{
-			// Read the fleet again: an earlier fleet of this run may have changed or removed it
-			$sql = 'SELECT * FROM %%FLEETS%% WHERE fleet_id = :fleetId;';
-			$fleetRow = $db->selectSingle($sql, array(
-				':fleetId'	=> $fleetRow['fleet_id']
-			));
-			if(empty($fleetRow)) {
+		// SaveFleet changes the event time in place. Re-read the earliest due row after each
+		// step, including changes to other fleets (ACS, recalls and destroyed moons).
+		$played = [];
+		while (!self::outOfTime()) {
+			$skip = self::$failedFleets ? ' AND fleetID NOT IN ('.implode(',', array_map('intval', array_keys(self::$failedFleets))).')' : '';
+			$fleetRow = $db->selectSingle('SELECT f.* FROM %%FLEETS_EVENT%% e
+				JOIN %%FLEETS%% f ON f.fleet_id = e.fleetID
+				WHERE e.`lock` = :token AND e.`time` <= :now'.$skip.'
+				ORDER BY e.`time`, e.fleetID LIMIT 1;', [':token' => $this->token, ':now' => TIMESTAMP]);
+			if (!$fleetRow) {
+				break;
+			}
+			$id = $fleetRow['fleet_id'];
+			$step = $fleetRow['fleet_mess'];
+			if (isset($played[$id][$step])) {
+				// A step that made no progress must not block later events.
+				self::$failedFleets[$id] = true;
 				continue;
 			}
+			$played[$id][$step] = true;
 
 			if(!isset(self::$missionObjPattern[$fleetRow['fleet_mission']])) {
 				$sql = 'DELETE FROM %%FLEETS%% WHERE fleet_id = :fleetId;';
@@ -163,13 +225,14 @@ class FlyingFleetHandler
 			/** @var $missionObj Mission */
 			$missionObj	= new $missionName($fleetRow);
 			
-			// Send the fleet home if its target planet was deleted (attacks check this themselves)
-			$sql	= 'SELECT id FROM %%PLANETS%% WHERE id = :planetId;';
-			if($fleetRow['fleet_mess'] == FLEET_OUTWARD
-				&& in_array($fleetRow['fleet_mission'], array(3, 4, 6, 9, 10))
-				&& !$db->selectSingle($sql, array(
-					':planetId'	=> $fleetRow['fleet_end_id']
-				))) {
+			// Send the fleet home if its target planet was deleted (attacks check this themselves), or if it reaches a
+			// moon that is away (CorsairMoons), attacks included
+			$checked	= in_array($fleetRow['fleet_mission'], array(3, 4, 5, 6, 9, 10));
+			$toMoon		= $fleetRow['fleet_end_type'] == 3 && in_array($fleetRow['fleet_mission'], array(1, 2, 5));
+			$sql		= 'SELECT id, moon_arrival FROM %%PLANETS%% WHERE id = :planetId AND universe = :universe;';
+			if($fleetRow['fleet_mess'] == FLEET_OUTWARD && ($checked || $toMoon)
+				&& (!($target = $db->selectSingle($sql, array(':planetId' => $fleetRow['fleet_end_id'], ':universe' => $fleetRow['fleet_universe']))) && $checked
+					|| CorsairMoons::away($target ?: null, (int) $fleetRow['fleet_start_time']))) {
 				// Missiles do not come back
 				if($fleetRow['fleet_mission'] == 10) {
 					$missionObj->KillFleet();
@@ -180,18 +243,51 @@ class FlyingFleetHandler
 				continue;
 			}
 			
-			switch($fleetRow['fleet_mess'])
-			{
-				case 0:
-					$missionObj->TargetEvent();
-				break;
-				case 1:
-					$missionObj->ReturnEvent();
-				break;
-				case 2:
-					$missionObj->EndStayEvent();
-				break;
+			// One fleet's step is all or nothing, and its failure does not stop the fleets after it: inside the
+			// request's transaction the step runs under a savepoint, undone if it throws.
+			$depth	= $db->getTransactionDepth();
+			if($depth === 0) {
+				$this->playStep($missionObj, $fleetRow['fleet_mess']);
+				continue;
 			}
+			$db->beginTransaction();
+			try
+			{
+				$this->playStep($missionObj, $fleetRow['fleet_mess']);
+				$db->commit();
+			}
+			catch (\Throwable $e)
+			{
+				while($db->getTransactionDepth() > $depth) {
+					$db->rollBack();
+				}
+				self::$failedFleets[$fleetRow['fleet_id']]	= true;
+				error_log(sprintf(
+					"[FLEET ERROR] Fleet %d (mission %d, step %d) failed and was left for the next run: %s in %s:%d",
+					$fleetRow['fleet_id'],
+					$fleetRow['fleet_mission'],
+					$fleetRow['fleet_mess'],
+					$e->getMessage(),
+					$e->getFile(),
+					$e->getLine()
+				));
+			}
+		}
+	}
+
+	private function playStep($missionObj, $step)
+	{
+		switch($step)
+		{
+			case 0:
+				$missionObj->TargetEvent();
+			break;
+			case 1:
+				$missionObj->ReturnEvent();
+			break;
+			case 2:
+				$missionObj->EndStayEvent();
+			break;
 		}
 	}
 }

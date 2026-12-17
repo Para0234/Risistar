@@ -10,7 +10,7 @@ $LNG['ub_researh']							= 'Recherche';
 $LNG['ub_buildings']						= 'Bâtiments';
 $LNG['ub_defenses']							= 'Défense';
 
-$LNG['ub_fights']		= 'Batailles';
-$LNG['ub_quote']		= 'Citer';
-$LNG['ub_rank']			= 'Position';
+$LNG['ub_fights']		= 'Combats';
+$LNG['ub_quote']		= 'Victoires';
+$LNG['ub_rank']			= 'Rang';
 ?>

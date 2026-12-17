@@ -22,10 +22,11 @@ class Cronjob
 		
 	}
 
+	/** Seconds after which a cronjob lock counts as left behind by a run that died. */
+	const LOCK_TIMEOUT = 900;
+
 	static function execute($cronjobID)
 	{
-		self::clearStaleLocks();
-
 		$cronjobID	= (int) $cronjobID;
 		$lockToken	= md5(uniqid(TIMESTAMP.'_'.$cronjobID, true));
 
@@ -122,15 +123,17 @@ class Cronjob
 	
 	static function getDueJobs()
 	{
-		self::clearStaleLocks();
-
+		// Read only: this runs on every game page. A stale lock (see clearStaleLocks) still
+		// counts as free so the page asks for the job and cronjob.php releases the lock.
 		$sql			= 'SELECT cronjobID
 		FROM %%CRONJOBS%%
-		WHERE isActive = :isActive AND nextTime < :time AND `lock` IS NULL;';
+		WHERE isActive = :isActive AND nextTime < :time
+		AND (`lock` IS NULL OR lockedAt IS NULL OR lockedAt < :staleThreshold);';
 
 		$cronjobResult	= Database::get()->select($sql, array(
-			':isActive'	=> 1,
-			':time'		=> TIMESTAMP
+			':isActive'			=> 1,
+			':time'				=> TIMESTAMP,
+			':staleThreshold'	=> TIMESTAMP - self::LOCK_TIMEOUT
  		));
 
 		$cronjobList	= array();
@@ -143,7 +146,7 @@ class Cronjob
 		return $cronjobList;
 	}
 
-	static function clearStaleLocks($lockTimeout = 900)
+	static function clearStaleLocks($lockTimeout = self::LOCK_TIMEOUT)
 	{
 		$db = Database::get();
 		$staleThreshold = TIMESTAMP - (int) $lockTimeout;
@@ -203,6 +206,11 @@ class Cronjob
 		return strtotime($lastTime);
 	}
 	
+	/**
+	 * Sets the next run of one job (after it ran or after its schedule was edited) or of every job (install,
+	 * upgrade, game timezone change). Every job: a job already due keeps its time, so it still runs at the next
+	 * page load instead of being pushed to its next slot (an upgrade at 23:01 would skip the 23:00 round).
+	 */
 	static function reCalculateCronjobs($cronjobID = NULL)
 	{
 		require_once 'includes/libs/tdcron/class.tdcron.php';
@@ -219,21 +227,39 @@ class Cronjob
 		}
 		else
 		{
-			$sql			= 'SELECT cronjobID, min, hours, dom, month, dow FROM %%CRONJOBS%%;';
-			$cronjobResult	= $db->select($sql);
+			$sql			= 'SELECT cronjobID, min, hours, dom, month, dow FROM %%CRONJOBS%% WHERE nextTime > :time;';
+			$cronjobResult	= $db->select($sql, array(
+				':time' => TIMESTAMP
+			));
 		}
 
 		$sql = 'UPDATE %%CRONJOBS%% SET nextTime = :nextTime WHERE cronjobID = :cronjobId;';
 
-		foreach($cronjobResult as $cronjobRow)
+		// Cron hours are game hours. The installer and the upgrade clear the cache before common.php sets the
+		// game's timezone, so read it here: otherwise every job moves to the server clock until it runs again.
+		$serverTimezone	= date_default_timezone_get();
+		$gameTimezone	= Config::get()->timezone;
+		if (in_array($gameTimezone, timezone_identifiers_list(), true))
 		{
-			$cronTabString	= implode(' ', array($cronjobRow['min'], $cronjobRow['hours'], $cronjobRow['dom'], $cronjobRow['month'], $cronjobRow['dow']));
-			$nextTime		= tdCron::getNextOccurrence($cronTabString, TIMESTAMP + 60);
+			date_default_timezone_set($gameTimezone);
+		}
 
-			$db->update($sql, array(
-				':nextTime'		=> $nextTime,
-				':cronjobId'	=> $cronjobRow['cronjobID'],
-			));
+		try
+		{
+			foreach($cronjobResult as $cronjobRow)
+			{
+				$cronTabString	= implode(' ', array($cronjobRow['min'], $cronjobRow['hours'], $cronjobRow['dom'], $cronjobRow['month'], $cronjobRow['dow']));
+				$nextTime		= tdCron::getNextOccurrence($cronTabString, TIMESTAMP + 60);
+
+				$db->update($sql, array(
+					':nextTime'		=> $nextTime,
+					':cronjobId'	=> $cronjobRow['cronjobID'],
+				));
+			}
+		}
+		finally
+		{
+			date_default_timezone_set($serverTimezone);
 		}
 	}
 }

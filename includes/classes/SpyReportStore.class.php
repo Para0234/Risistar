@@ -5,6 +5,34 @@ class SpyReportStore
 	/**
 	 * @param array<string, mixed> $data
 	 */
+	/** Pseudo section of a payload: the target's combat bonuses in %, by tech. Stored only with the research. */
+	public const COMBAT_BONUS = 101;
+	public const COMBAT_FACTORS = array(109 => 'Attack', 110 => 'Defensive', 111 => 'Shield');
+
+	/**
+	 * Combat bonus in % of 109, 110 and 111, or null when the report did not see them.
+	 *
+	 * @param array<int, array<int, int|float>> $payload
+	 * @return array<int, float>|null
+	 */
+	public static function combatBonus(array $payload): ?array
+	{
+		if (!isset($payload[self::COMBAT_BONUS])) {
+			return null;
+		}
+		$bonus = array();
+		foreach (array_keys(self::COMBAT_FACTORS) as $elementId) {
+			$bonus[$elementId] = (float) ($payload[self::COMBAT_BONUS][$elementId] ?? 0);
+		}
+		return $bonus;
+	}
+
+	/** "+30 %", "+2,5 %", or '' for no bonus. */
+	public static function formatBonus(?float $bonus): string
+	{
+		return $bonus ? '+' . str_replace('.', ',', (string) (0 + round($bonus, 2))) . ' %' : '';
+	}
+
 	public static function insert(array $data): int
 	{
 		$db = Database::get();
@@ -45,10 +73,130 @@ class SpyReportStore
 			':payload'			=> self::encodePayload($data['payload'] ?? array()),
 		));
 
-		return (int) $db->lastInsertId();
+		$reportId = (int) $db->lastInsertId();
+		$keep = isset($data['keep']) ? self::normalizeKeep((int) $data['keep']) : self::keepSetting((int) $data['owner_id']);
+		self::pruneBody(
+			(int) $data['owner_id'],
+			(int) $data['galaxy'],
+			(int) $data['system'],
+			(int) $data['planet'],
+			(int) $data['planet_type'],
+			$keep
+		);
+		return $reportId;
+	}
+
+	/** Reports kept per body, chosen in the settings. */
+	public const KEEP_OPTIONS = array(10, 20, 30);
+	public const KEEP_DEFAULT = 10;
+
+	public static function normalizeKeep(int $keep): int
+	{
+		return in_array($keep, self::KEEP_OPTIONS, true) ? $keep : self::KEEP_DEFAULT;
+	}
+
+	public static function keepSetting(int $ownerId): int
+	{
+		$row = Database::get()->selectSingle('SELECT spy_reports_keep FROM %%USERS%% WHERE id = :ownerId;', array(
+			':ownerId' => $ownerId,
+		));
+		return self::normalizeKeep(isset($row['spy_reports_keep']) ? (int) $row['spy_reports_keep'] : self::KEEP_DEFAULT);
 	}
 
 	/**
+	 * Keeps the newest $keep reports of one body and deletes the older ones.
+	 */
+	public static function pruneBody(int $ownerId, int $galaxy, int $system, int $planet, int $planetType, int $keep): void
+	{
+		$rows = self::listHistory($ownerId, $galaxy, $system, $planet, $planetType);
+		$drop = array();
+		foreach (array_slice($rows, max(1, $keep)) as $row) {
+			$drop[] = (int) $row['report_id'];
+		}
+		if ($drop) {
+			self::deleteReports($ownerId, 'AND report_id IN (' . implode(',', $drop) . ')', array());
+		}
+	}
+
+	/**
+	 * Every report of a player, newest first, without its content (payload): the card view groups them by body
+	 * and only reads the content of the newest report of each body (payloadsByIds()).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public static function listAllByOwner(int $ownerId): array
+	{
+		return Database::get()->select('SELECT report_id, message_id, owner_id, universe, report_time, viewed, galaxy,
+				`system`, planet, planet_type, planet_id, planet_name, target_user_id, target_username, target_chance,
+				spy_destroyed
+			FROM %%SPY_REPORTS%%
+			WHERE owner_id = :ownerId
+			ORDER BY report_time DESC, report_id DESC;', array(
+			':ownerId' => $ownerId,
+		));
+	}
+
+	/**
+	 * The content of some reports of a player.
+	 *
+	 * @param list<int> $reportIds
+	 * @return array<int, string> report id => payload
+	 */
+	public static function payloadsByIds(int $ownerId, array $reportIds): array
+	{
+		$payloads = array();
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $reportIds))), 500) as $ids) {
+			$rows = Database::get()->select('SELECT report_id, payload FROM %%SPY_REPORTS%%
+				WHERE owner_id = :ownerId AND report_id IN (' . implode(',', $ids) . ');', array(
+				':ownerId' => $ownerId,
+			));
+			foreach ($rows as $row) {
+				$payloads[(int) $row['report_id']] = (string) $row['payload'];
+			}
+		}
+		return $payloads;
+	}
+
+	public static function deleteBody(int $ownerId, int $galaxy, int $system, int $planet, int $planetType): void
+	{
+		self::deleteReports($ownerId, 'AND galaxy = :galaxy AND `system` = :system AND planet = :planet AND planet_type = :planetType', array(
+			':galaxy'		=> $galaxy,
+			':system'		=> $system,
+			':planet'		=> $planet,
+			':planetType'	=> $planetType,
+		));
+	}
+
+	/**
+	 * Purge that keeps only the newest report of each body.
+	 */
+	public static function deleteAllButLatest(int $ownerId): void
+	{
+		$rows = Database::get()->select('SELECT report_id, galaxy, `system`, planet, planet_type FROM %%SPY_REPORTS%%
+			WHERE owner_id = :ownerId
+			ORDER BY report_time DESC, report_id DESC;', array(
+			':ownerId' => $ownerId,
+		));
+		$seen = array();
+		$drop = array();
+		foreach ($rows as $row) {
+			$key = $row['galaxy'] . ':' . $row['system'] . ':' . $row['planet'] . ':' . $row['planet_type'];
+			if (isset($seen[$key])) {
+				$drop[] = (int) $row['report_id'];
+				continue;
+			}
+			$seen[$key] = true;
+		}
+		foreach (array_chunk($drop, 500) as $chunk) {
+			self::deleteReports($ownerId, 'AND report_id IN (' . implode(',', $chunk) . ')', array());
+		}
+	}
+
+	/**
+	 * Elements at 0 are left out of the fleet, defence, building and research sections: the spy report page and
+	 * its simulator link read a missing element of a section as 0, and a section seen empty stays in the payload
+	 * as an empty list. The resources section (900) keeps every value.
+	 *
 	 * @param array<int|string, array<int|string, int|float>> $payload
 	 */
 	public static function encodePayload(array $payload): string
@@ -58,9 +206,14 @@ class SpyReportStore
 			if (!is_array($elements)) {
 				continue;
 			}
+			$keepZeros = (int) $classId === 900;
 			$row = array();
 			foreach ($elements as $elementId => $amount) {
-				$row[(string) (int) $elementId] = is_numeric($amount) ? 0 + $amount : 0;
+				$amount = is_numeric($amount) ? 0 + $amount : 0;
+				if (!$keepZeros && $amount == 0) {
+					continue;
+				}
+				$row[(string) (int) $elementId] = $amount;
 			}
 			$normalized[(string) (int) $classId] = $row;
 		}
@@ -99,10 +252,8 @@ class SpyReportStore
 	 */
 	public static function metalEquivalent(array $resources): float
 	{
-		$metal = isset($resources[901]) ? (float) $resources[901] : 0.0;
-		$crystal = isset($resources[902]) ? (float) $resources[902] : 0.0;
-		$deuterium = isset($resources[903]) ? (float) $resources[903] : 0.0;
-		return $metal + ($crystal * 2) + ($deuterium * 4);
+		require_once __DIR__.'/ExpeditionLog.class.php';
+		return ExpeditionLog::metalEquivalent($resources);
 	}
 
 	public static function reportMetalEquivalent(string $payload): float
@@ -120,6 +271,25 @@ class SpyReportStore
 		return (int) Database::get()->selectSingle($sql, array(
 			':ownerId' => $ownerId,
 		), 'state');
+	}
+
+	/**
+	 * Return total and unread spy-report counts for a player.
+	 *
+	 * @return array{total: int, unread: int}
+	 */
+	public static function countByOwner(int $ownerId): array
+	{
+		$sql = 'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN viewed = 0 THEN 1 ELSE 0 END), 0) AS unread
+			FROM %%SPY_REPORTS%%
+			WHERE owner_id = :ownerId;';
+		$row = Database::get()->selectSingle($sql, array(
+			':ownerId' => $ownerId,
+		));
+		return array(
+			'total' => isset($row['total']) ? (int) $row['total'] : 0,
+			'unread' => isset($row['unread']) ? (int) $row['unread'] : 0,
+		);
 	}
 
 	/**
@@ -271,6 +441,25 @@ class SpyReportStore
 	}
 
 	/**
+	 * Every report of one body, newest first.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public static function listBodyReports(int $ownerId, int $galaxy, int $system, int $planet, int $planetType): array
+	{
+		$sql = 'SELECT * FROM %%SPY_REPORTS%%
+			WHERE owner_id = :ownerId AND galaxy = :galaxy AND `system` = :system AND planet = :planet AND planet_type = :planetType
+			ORDER BY report_time DESC, report_id DESC;';
+		return Database::get()->select($sql, array(
+			':ownerId'		=> $ownerId,
+			':galaxy'		=> $galaxy,
+			':system'		=> $system,
+			':planet'		=> $planet,
+			':planetType'	=> $planetType,
+		));
+	}
+
+	/**
 	 * @param array<int, int> $amounts
 	 * @param array<int, int> $classIds
 	 * @return array<int, array<int, int|float>>
@@ -351,7 +540,7 @@ class SpyReportStore
 	}
 
 	/**
-	 * Drop the backing inbox row so SpyReportMigrator cannot re-import a deleted report.
+	 * Mark the linked inbox message deleted too, so a deleted report leaves no message behind.
 	 *
 	 * @param array<string, int> $extraParams
 	 */

@@ -17,6 +17,9 @@
 
 class MissionCaseMIP extends MissionFunctions implements Mission
 {
+	/** Missiles each dome stops at full charge. */
+	const DOME_MISSILES = array(407 => 5, 408 => 10, 412 => 50, 409 => 250);
+
 	function __construct($Fleet)
 	{
 		$this->_fleet	= $Fleet;
@@ -48,9 +51,11 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 		if($this->_fleet['fleet_end_type'] == 3)
 		{
-			$sql	= 'SELECT '.$resource[502].' FROM %%PLANETS%% WHERE id_luna = :moonId;';
-			$targetData[$resource[502]]	= $db->selectSingle($sql, array(
-				':moonId'	=> $this->_fleet['fleet_end_id']
+			// The planet under the moon shields it only if it has the same owner (a Corsair moon may sit over another's).
+			$sql	= 'SELECT '.$resource[502].' FROM %%PLANETS%% WHERE id_luna = :moonId AND id_owner = :owner;';
+			$targetData[$resource[502]]	= (int) $db->selectSingle($sql, array(
+				':moonId'	=> $this->_fleet['fleet_end_id'],
+				':owner'	=> $this->_fleet['fleet_target_owner']
 			), $resource[502]);
 		}
 
@@ -152,19 +157,19 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 		
 		if ($smallshield != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 5;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[407];
 		}
 		if ($bigshield != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 10;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[408];
 		}
 		if ($hoash != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 50;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[412];
 		}
 		if ($dome != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 250;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[409];
 		}
 		$shieldCounter = $baseshieldCounter;
 		

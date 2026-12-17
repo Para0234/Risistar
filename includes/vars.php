@@ -20,6 +20,10 @@
 $cache	= Cache::get();
 $cache->add('vars', 'VarsBuildCache');
 extract($cache->getData('vars'));
+// Alternative requirements (one of them is enough); missing from a cache built before they existed.
+if (!isset($requirementsAny)) {
+	$requirementsAny = array();
+}
 
 $resource[901] = 'metal';
 $resource[902] = 'crystal';

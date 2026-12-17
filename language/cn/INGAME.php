@@ -226,6 +226,8 @@ $LNG['gl_yes'] 								= '是';
 $LNG['gl_no'] 								= '否';
 $LNG['gl_points'] 							= '积分';
 $LNG['gl_player']							= '玩家';
+$LNG['gl_moon_arrival']						= '抵达';
+$LNG['gl_moon_arrives_in']					= '距抵达';
 $LNG['gl_to']								= 'to';
 
 //----------------------------------------------------------------------------//
@@ -279,30 +281,25 @@ $LNG['fl_order']							= '命令';
 $LNG['fl_new_mission_title']				= '新任务：选取舰队';
 $LNG['fl_ship_type']						= '飞船类型';
 $LNG['fl_ship_available']					= '飞船可用';
-$LNG['fl_planet_shortcut']					= '(P)';
-$LNG['fl_debris_shortcut']					= '(DF)';
 $LNG['fl_moon_shortcut']					= '(M)';
 $LNG['fl_no_shortcuts']						= 'No shortcuts';
 $LNG['fl_register_shorcut']					= 'Create';
 $LNG['fl_shortcuts']						= 'Shortcuts';
-$LNG['fl_dlte_shortcut']					= 'Delete';
-$LNG['fl_shortcut_add']						= 'Add';
-$LNG['fl_shortcut_edition']					= 'Edit Shortcut';
-$LNG['fl_shortcut_save']					= 'Save Shortcut';
 $LNG['fl_shortcut_saved']					= 'Shortcut saved!';
 $LNG['fl_no_colony']						= 'There is no colony';
 $LNG['fl_send_fleet']						= 'Send fleet';
 $LNG['fl_fleet_speed']						= 'Fleet speed';
 $LNG['fl_distance']							= 'Distance';
-$LNG['fl_shortcut_name']					= 'Name';
 $LNG['fl_flying_time']					    = 'Time of Flying';
 $LNG['fl_flying_arrival']					= 'Arrival';
 $LNG['fl_flying_return']					= 'Return';
 $LNG['fl_fuel_consumption']			        = 'Consumption of deuterium';
 $LNG['fl_max_speed']						= 'Max Speed';
 $LNG['fl_cargo_capacity']				    = 'Cargo capacity';
-$LNG['fl_shortcut']							= 'Shortcuts';
-$LNG['fl_my_planets']					    = 'My planets';
+$LNG['fl_my_planet'] = '我的星球';
+$LNG['fl_my_moon'] = '我的月球';
+$LNG['fl_my_moons'] = '我的月球';
+$LNG['fl_my_planets'] = '我的星球';
 $LNG['fl_acs_title']						= 'Alliance attack';
 $LNG['fl_hold_time']						= 'At Flying';
 $LNG['fl_resources']						= 'Resources';
@@ -336,7 +333,6 @@ $LNG['fl_dont_exist']						= ' does not exist.';
 $LNG['fl_acs_invitation_message']			= ' invited to ACS.';
 $LNG['fl_acs_invitation_title']				= 'ACS';
 $LNG['fl_sac_of_fleet']						= 'ACS fleet';
-$LNG['fl_modify_sac_name']					= 'ACS name';
 $LNG['fl_members_invited']					= 'Guests';
 $LNG['fl_invite_members']					= 'Invite members';
 $LNG['fl_simulate']							= 'Simulate';
@@ -362,6 +358,7 @@ $LNG['fl_bash_protection']					= 'Bash Rule';
 $LNG['fl_admin_attack']						= 'You can attack the administrators';
 $LNG['fl_target_exists']					= 'Target planet';
 $LNG['fl_target_not_exists']				= 'Target planet does not exist!';
+$LNG['fl_expedition_needs_tech']			= 'You need the %s technology to go on expeditions.';
 $LNG['fl_only_planets_colonizable']			= 'Only planets can be colonized.';
 $LNG['fl_player_is_noob']					= 'Player is in the Noob Protection!';
 $LNG['fl_player_is_strong']					= 'Player is too strong!';
@@ -403,6 +400,7 @@ $LNG['bd_price_for_destroy']				= '摧毁代价：';
 $LNG['bd_ready']							= '就绪';
 $LNG['bd_finished']							= '结束';
 $LNG['bd_maxlevel']                         = 'Maximum level reached';
+$LNG['bd_post_mail_round']					= 'Postman: 11 pm';
 $LNG['bd_on']                               = 'connected';
 $LNG['bd_max_builds']                       = 'You will have only max. %d queue building!';
 $LNG['bd_next_level']                       = '下一级别：';
@@ -446,18 +444,10 @@ $LNG['of_active']							= 'active';
 //----------------------------------------------------------------------------//
 // Mercado
 
-$LNG['tr_cost_dm_trader']					= 'The value of the merchant is %s %s!';
 $LNG['tr_not_enought']						= "没有足够的%s。";
 $LNG['tr_exchange_done']					= 'Trade made with success';
 $LNG['tr_exchange_error']					= 'The amount of resources is wrong or are insufficient';
-$LNG['tr_call_trader']						= 'Call a merchant';
-$LNG['tr_call_trader_who_buys']				= 'Call a merchant who purchases';
 $LNG['tr_call_trader_submit']				= 'Call Merchant';
-$LNG['tr_exchange_quota']					= 'The exchange rate is';
-$LNG['tr_sell']								= 'Buying ';
-$LNG['tr_resource']							= 'Resource';
-$LNG['tr_amount']							= 'Amount';
-$LNG['tr_quota_exchange']					= 'Fee';
 $LNG['tr_exchange']							= 'Trade';
 
 //----------------------------------------------------------------------------//
@@ -944,6 +934,9 @@ $LNG['bn_from']								= 'From';
 $LNG['bn_until']							= 'Until';
 $LNG['bn_by']								= 'By';
 $LNG['bn_writemail']						= 'Mail to %s';
+$LNG['bn_staff']							= 'Staff';
+$LNG['bn_staff_role']						= 'Role';
+$LNG['bn_staff_contact']					= 'Message';
 
 //----------------------------------------------------------------------------//
 // Sessões do Jogo
