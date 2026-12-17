@@ -1,10 +1,8 @@
 {include file="overall_header.tpl"}
-<table width="40%">
-<th colspan="9">{$new_creator_title}</th>
-<tr>
-   	<td><a href="?page=create&amp;mode=user"><img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$new_creator_title_u}</a></td>
-   	<td><a href="?page=create&amp;mode=planet"><img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$new_creator_title_p}</a></td>
-   	<td><a href="?page=create&amp;mode=moon"><img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$new_creator_title_l}</a></td>
-</tr>
-</table>
+{include file="EditorAssets.tpl"}
+<nav class="ed-menu">
+<a href="?page=create&amp;mode=user"><img alt="" src="./styles/theme/gow/gebaeude/31.gif">{$new_creator_title_u}</a>
+<a href="?page=create&amp;mode=planet"><img alt="" src="./styles/theme/gow/gebaeude/14.gif">{$new_creator_title_p}</a>
+<a href="?page=create&amp;mode=moon"><img alt="" src="./styles/theme/gow/gebaeude/41.gif">{$new_creator_title_l}</a>
+</nav>
 {include file="overall_footer.tpl"}

@@ -25,9 +25,9 @@
 {foreach item=LogInfo from=$LogArray}
 {if ($LogInfo.old <> $LogInfo.new)}
 <tr>
-	<td>{$LogInfo.Element}</td>
-	<td>{$LogInfo.old}</td>
-	<td>{$LogInfo.new}</td>
+	<td>{$LogInfo.Element|escape}</td>
+	<td>{$LogInfo.old|escape}</td>
+	<td>{$LogInfo.new|escape}</td>
 </tr>
 {/if}
 {/foreach}

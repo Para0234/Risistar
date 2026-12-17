@@ -1,5 +1,6 @@
 {include file="overall_header.tpl"}
 <form method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="action" value="send">
 <!-- Zielplaneten definieren -->
 <table width="760px" style="color:#FFFFFF"><tr>

@@ -1,11 +1,12 @@
 {include file="overall_header.tpl"}
 <center>
 <form action="" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="opt_save" value="1">
-<table width="70%" cellpadding="2" cellspacing="2">
+<table width="100%" cellpadding="2" cellspacing="2">
 <tr>
 	<th colspan="2">{$se_server_parameters}</th>
-	<th colspan="1" width="5%">(?)</th>
+	<th colspan="1" width="34" aria-label="Informations"></th>
 </tr><tr>
 	<td>{$se_uni_name}</td>
 	<td><input name="uni_name" value="{$uni_name}" type="text" maxlength="60"></td>
@@ -27,7 +28,7 @@
 	<td><input name="resource_multiplier" value="{$resource_multiplier}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_normal_speed_resoruces}"></td>
 </tr><tr>
-	<td>{$se_storage_producion_speed}</td>
+	<td>Capacité de stockage</td>
 	<td><input name="storage_multiplier" value="{$storage_multiplier}" type="text"></td>
 	<td>&nbsp;</td>
 </tr><tr>
@@ -61,6 +62,14 @@
 	<td><input name="max_elements_tech" maxlength="3" size="3" value="{$max_elements_tech}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_max_elements_tech_info}"></td>
 </tr><tr>
+	<td>{$se_build_cancel_refund}</td>
+	<td><input name="build_cancel_refund" min="0" max="100" step="1" size="3" value="{$build_cancel_refund}" type="number"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_build_cancel_refund_info}"></td>
+</tr><tr>
+	<td>{$se_research_cancel_refund}</td>
+	<td><input name="research_cancel_refund" min="0" max="100" step="1" size="3" value="{$research_cancel_refund}" type="number"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_research_cancel_refund_info}"></td>
+</tr><tr>
 	<td>{$se_max_elements_ships}</td>
 	<td><input name="max_elements_ships" maxlength="3" size="3" value="{$max_elements_ships}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_max_elements_ships_info}"></td>
@@ -68,24 +77,6 @@
 	<td>{$se_max_fleet_per_build}</td>
 	<td><input name="max_fleet_per_build" maxlength="20" size="15" value="{$max_fleet_per_build}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_max_fleet_per_build_info}"></td>
-</tr><tr>
-	<th colspan="2">{$se_ref}</th><th>&nbsp;</th>
-</tr><tr>
-	<td>{$se_ref_active}</td>
-	<td><input name="ref_active"{if $ref_active} checked="checked"{/if} type="checkbox"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_ref_active_info}"></td>
-</tr><tr>
-	<td>{$se_ref_bonus}</td>
-	<td><input name="ref_bonus" maxlength="6" size="8" value="{$ref_bonus}" type="text"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_ref_bonus_info}"></td>
-</tr><tr>
-	<td>{$se_ref_minpoints}</td>
-	<td><input name="ref_minpoints" maxlength="20" size="25" value="{$ref_minpoints}" type="text"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_ref_minpoints_info}"></td>
-</tr><tr>
-	<td>{$se_ref_max_referals}</td>
-	<td><input name="ref_max_referals" maxlength="6" size="8" value="{$ref_max_referals}" type="text"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_ref_max_referals_info}"></td>
 </tr><tr>
 	<th colspan="2">{$LNG.se_server_colonisation_config}</th><th>&nbsp;</th>
 </tr><tr>
@@ -104,6 +95,36 @@
 	<td>{$LNG.se_planets_per_tech}</td>
 	<td><input name="planets_per_tech" maxlength="11" size="11" value="{$planets_per_tech}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_planets_per_tech_info}"></td>
+</tr><tr>
+	<th colspan="2">{$LNG.se_spawn_config}</th><th>&nbsp;</th>
+</tr><tr>
+	<td>{$LNG.se_spawn_center}</td>
+	<td><input name="spawn_center" type="number" min="1" value="{$spawn_center}"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_center_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_width}</td>
+	<td><input name="spawn_width" type="number" min="0" value="{$spawn_width}"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_width_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_grow}</td>
+	<td><input name="spawn_grow" type="number" min="0" value="{$spawn_grow}"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_grow_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_fill}</td>
+	<td><input name="spawn_fill" type="number" min="1" max="100" value="{$spawn_fill}"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_fill_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_reserved}</td>
+	<td><input name="spawn_reserved" type="number" min="0" value="{$spawn_reserved}"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_reserved_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_neighbours}</td>
+	<td><input name="spawn_neighbours"{if $spawn_neighbours} checked="checked"{/if} type="checkbox"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_neighbours_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_spawn_one_per_system}</td>
+	<td><input name="spawn_one_per_system"{if $spawn_one_per_system} checked="checked"{/if} type="checkbox"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_spawn_one_per_system_info}"></td>
 </tr><tr>
 	<th colspan="2">{$LNG.se_server_planet_parameters}</th><th>&nbsp;</th>
 </tr><tr>
@@ -213,6 +234,10 @@
 	<td><input name="darkmatter_cost_trader" maxlength="11" size="11" value="{$darkmatter_cost_trader}" type="text"> {$Darkmatter}</td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_darkmatter_cost_trader_info}"></td>
 </tr><tr>
+	<td>{$se_trader_fee}</td>
+	<td><input name="trader_fee" maxlength="2" size="3" value="{$trader_fee}" type="text"> %</td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_trader_fee_info}"></td>
+</tr><tr>
 	<td>{$se_factor_university}</td>
 	<td><input name="factor_university" maxlength="3" size="3" value="{$factor_university}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_factor_university_info}"></td>
@@ -234,7 +259,7 @@
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_gate_wait_time_info}"></td>
 </tr><tr>
 	<td>{$se_debris_moon}</td>
-	<td><input name="debris_moon"{if $debris_moon} checked="checked"{/if} type="checkbox"></td>
+	<td><input name="debris_moon" value="{$debris_moon}" type="number" min="0" max="100" step="1" style="width:5em"> %</td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_debris_moon_info}"></td>
 </tr><tr>
 	<td>{$se_noob_protect}</td>
@@ -255,6 +280,14 @@
 </tr><tr>
 	<td>{$se_alliance_create_min_points}</td>
 	<td><input name="alliance_create_min_points" maxlength="20" size="25" value="{$alliance_create_min_points}" type="text"></td>
+	<td>&nbsp;</td>
+</tr><tr>
+	<td>{$se_alliance_max_members}</td>
+	<td><input name="alliance_max_members" min="0" max="65535" value="{$alliance_max_members}" type="number"></td>
+	<td>&nbsp;</td>
+</tr><tr>
+	<td>{$se_alliance_hostile_fleets}</td>
+	<td>{html_options name=alliance_hostile_fleets options=$alliance_hostile_options selected=$alliance_hostile_fleets}</td>
 	<td>&nbsp;</td>
 </tr><tr>
 	<th colspan="2">{$se_trader_head}</th><th>&nbsp;</th>

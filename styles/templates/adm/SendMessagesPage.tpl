@@ -16,6 +16,7 @@ function check(){
 }
 </script>
 <form name="message" id="message" action="admin.php?page=globalmessage&action=send&ajax=1">
+<input type="hidden" name="token" value="{$adm_token}">
 <table class="table569">
 		<tr>
             <th colspan="2">{$LNG.ma_send_global_message}</th>

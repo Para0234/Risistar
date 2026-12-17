@@ -23,6 +23,9 @@ function ShowMultiIPPage()
 	
 	$action = HTTP::_GP('action', '');
 	$id     = HTTP::_GP('id', 0);
+	if (in_array($action, ['known', 'unknown'], true)) {
+		requireAdminToken();
+	}
 	switch($action)
 	{
 		case 'known':

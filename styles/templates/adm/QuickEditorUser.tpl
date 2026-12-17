@@ -1,22 +1,15 @@
 {include file="overall_header.tpl"}
-<script type="text/javascript">
-function check(){
-	$.post('?page=qeditor&edit=player&id={$id}&action=send', $('#userform').serialize(), function(data){
-		Dialog.alert(data, function() {
-			opener.location.reload();
-			window.close();
-		});
-	});
-	return false;
-}
-</script>
-<form method="post" id="userform" action="" onsubmit="return check();">
-<table width="100%" style="color:#FFFFFF"><tr>
-        <th colspan="3">{$LNG.qe_info}</th>
-</tr>
-<tr style="height:26px;"><td width="50%">{$LNG.qe_id}:</td><td width="50%">{$id}</td></tr>
-<tr><td width="50%">{$LNG.qe_username}:</td><td width="50%"><input name="name" type="text" size="15" value="{$name}" autocomplete="off"></td></tr>
-<tr style="height:26px;"><td width="50%">{$LNG.qe_hpcoords}:</td><td width="50%">{$planetname} [{$galaxy}:{$system}:{$planet}] ({$LNG.qe_id}: {$planetid})</td></tr>
+{include file="EditorAssets.tpl"}
+<form class="ed" method="post" id="userform" action="" data-send="?page=qeditor&amp;edit=player&amp;id={$id}&amp;action=send">
+<input type="hidden" name="token" value="{$adm_token}">
+<div class="ed-identity">
+	{if $image}<img alt="" src="./styles/theme/gow/planeten/{$image|escape}.jpg">{/if}
+	<div><strong>{$name|escape} · #{$id}</strong>
+	<small>{$planetname|escape} · #{$planetid} · [{$galaxy}:{$system}:{$planet}] · {$field_min} / {$field_max} cases</small></div>
+</div>
+<table>
+<tr><td width="50%">{$LNG.qe_username}:</td><td width="50%"><input name="name" type="text" size="15" value="{$name|escape}" autocomplete="off"></td></tr>
+
 {if $authlevel != $smarty.const.AUTH_USR}
 <tr style="height:26px;"><td width="50%">{$LNG.qe_authattack}:</td><td width="50%"><input type="checkbox" name="authattack"{if $authattack != 0} checked{/if}></td></tr>
 {/if}
@@ -27,37 +20,22 @@ function check(){
 <tr style="height:26px;"><td width="50%">{$LNG.qe_allowmulti}:</td><td width="50%">{html_options name="multi" options=$yesorno selected=$multi}</td></tr>
 {/if}
 </table>
-<table width="100%" style="color:#FFFFFF">
-<tr>
-        <th colspan="3">{$LNG.qe_resources}</th>
-</tr>
-<tr>
-        <td>{$LNG.qe_name}</td><td>{$LNG.qe_count}</td><td>{$LNG.qe_input}</td>
-</tr>
-<tr><td width="30%">{$LNG.tech.921}:</td><td width="30%">{$darkmatter_c}</td><td width="40%"><input name="darkmatter" type="text" value="{$darkmatter}"></td></tr>
-</table>
-<table width="100%" style="color:#FFFFFF">
-<tr>
-        <th colspan="3">{$LNG.qe_tech}</th>
-</tr>
-<tr>
-        <td>{$LNG.qe_name}</td><td>{$LNG.qe_level}</td><td>{$LNG.qe_input}</td>
-</tr>
-{foreach item=Element from=$tech}
-<tr><td width="30%">{$Element.name}:</td><td width="30%">{$Element.count}</td><td width="40%"><input name="{$Element.type}" type="text" value="{$Element.input}"></td>
-{/foreach}
-<tr>
-        <th colspan="3">{$LNG.qe_officier}</th>
-</tr>
-<tr>
-        <td>{$LNG.qe_name}</td><td>{$LNG.qe_level}</td><td>{$LNG.qe_input}</td>
-</tr>
-{foreach item=Element from=$officier}
-<tr><td width="30%">{$Element.name}:</td><td width="30%">{$Element.count}</td><td width="40%"><input name="{$Element.type}" type="text" value="{$Element.input}"></td>
-{/foreach}
-<tr>
-        <td colspan="3"><input type="submit" value="{$LNG.qe_submit}"> <input type="reset" value="{$LNG.qe_reset}"></td>
-</tr>
-</table>
+<h2>{$LNG.qe_resources}</h2>
+<section class="ed-grid">
+	{include file="EditorItem.tpl" number=921 field="darkmatter" amount=$darkmatter current=$darkmatter_c}
+</section>
+<h2>{$LNG.qe_tech}</h2>
+<section class="ed-grid">
+	{foreach $tech as $number => $element}
+		{include file="EditorItem.tpl" number=$number field=$element.type amount=$element.input current=$element.count}
+	{/foreach}
+</section>
+<h2>{$LNG.qe_officier}</h2>
+<section class="ed-grid">
+	{foreach $officier as $number => $element}
+		{include file="EditorItem.tpl" number=$number field=$element.type amount=$element.input current=$element.count}
+	{/foreach}
+</section>
+{include file="EditorActions.tpl"}
 </form>
 {include file="overall_footer.tpl"}

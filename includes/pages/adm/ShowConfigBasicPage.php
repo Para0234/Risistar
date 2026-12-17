@@ -19,7 +19,11 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 
 function ShowConfigBasicPage()
 {
-	global $LNG;
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
+	global $LNG, $USER;
 	$config = Config::get(Universe::getEmulated());
 
 	if (!empty($_POST))
@@ -36,50 +40,54 @@ function ShowConfigBasicPage()
 			'smtp_pass'				=> $config->smtp_pass,
 			'smtp_ssl'				=> $config->smtp_ssl,
 			'smtp_sendmail'			=> $config->smtp_sendmail,
-			'ga_active'				=> $config->ga_active,
-			'ga_key'				=> $config->ga_key,
 			'capaktiv'				=> $config->capaktiv,
 			'cappublic'				=> $config->cappublic,
 			'capprivate'			=> $config->capprivate,
 			'del_oldstuff'			=> $config->del_oldstuff,
+			'expedition_report_days'	=> $config->expedition_report_days,
+			'hall_combat_days'	=> $config->hall_combat_days,
+			'hall_expedition_days'	=> $config->hall_expedition_days,
 			'del_user_manually'		=> $config->del_user_manually,
 			'del_user_automatic'	=> $config->del_user_automatic,
 			'del_user_sendmail'		=> $config->del_user_sendmail,
 			'sendmail_inactive'		=> $config->sendmail_inactive,
 			'timezone'				=> $config->timezone,
-			'dst'					=> $config->dst,
-			'close_reason'			=> $config->close_reason,
 			'message_delete_behavior' => $config->message_delete_behavior,
 			'message_delete_days'	=> $config->message_delete_days,
 		);
 		
 		$capaktiv 				= isset($_POST['capaktiv']) && $_POST['capaktiv'] == 'on' ? 1 : 0;
-		$ga_active 				= isset($_POST['ga_active']) && $_POST['ga_active'] == 'on' ? 1 : 0;
 		$sendmail_inactive 		= isset($_POST['sendmail_inactive']) && $_POST['sendmail_inactive'] == 'on' ? 1 : 0;
 		$mail_active 			= isset($_POST['mail_active']) && $_POST['mail_active'] == 'on' ? 1 : 0;
 
 		$ttf_file				= HTTP::_GP('ttf_file', '');
-		$close_reason			= HTTP::_GP('close_reason', '', true);
 		$game_name				= HTTP::_GP('game_name', '', true);
 		$capprivate				= HTTP::_GP('capprivate', '');
 		$cappublic				= HTTP::_GP('cappublic', '');
-		$ga_key					= HTTP::_GP('ga_key', '', true);
-		$mail_use				= HTTP::_GP('mail_use', 0);
+		$mail_use = AdminInput::number('mail_use', 2);
+		if (!isset($LNG['se_mail_sel'][$mail_use])) {
+			throw new AdminInputError($LNG['po_complete_invalid']);
+		}
 		$smail_path				= HTTP::_GP('smail_path', '');
 		$smtp_host				= HTTP::_GP('smtp_host', '', true);
-		$smtp_port				= HTTP::_GP('smtp_port', 0);
+		$smtp_port				= AdminInput::number('smtp_port', 32767);
 		$smtp_user				= HTTP::_GP('smtp_user', '', true);
 		$smtp_sendmail			= HTTP::_GP('smtp_sendmail', '', true);
 		$smtp_pass				= HTTP::_GP('smtp_pass', '', true);
 		$smtp_ssl				= HTTP::_GP('smtp_ssl', '');
-		$del_oldstuff			= HTTP::_GP('del_oldstuff', 0);
-		$del_user_manually		= HTTP::_GP('del_user_manually', 0);
-		$del_user_automatic		= HTTP::_GP('del_user_automatic', 0);
-		$del_user_sendmail		= HTTP::_GP('del_user_sendmail', 0);
-		$timezone				= HTTP::_GP('timezone', '');
-		$dst					= HTTP::_GP('dst', 0);
-		$message_delete_behavior = HTTP::_GP('message_delete_behavior', 0);
-		$message_delete_days	= HTTP::_GP('message_delete_days', 0);
+		$del_oldstuff			= AdminInput::number('del_oldstuff', 255);
+		$expedition_report_days	= AdminInput::number('expedition_report_days', 255);
+		$hall_combat_days	= AdminInput::number('hall_combat_days', 3650);
+		$hall_expedition_days	= AdminInput::number('hall_expedition_days', 3650);
+		$del_user_manually		= AdminInput::number('del_user_manually', 255);
+		$del_user_automatic		= AdminInput::number('del_user_automatic', 255);
+		$del_user_sendmail		= AdminInput::number('del_user_sendmail', 255);
+		$timezone = HTTP::_GP('timezone', '');
+		if (!in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+			throw new AdminInputError($LNG['po_complete_invalid']);
+		}
+		$message_delete_behavior = AdminInput::number('message_delete_behavior', 1);
+		$message_delete_days	= AdminInput::number('message_delete_days', 255);
 
 		$config_after = array(
 			'ttf_file'				=> $ttf_file,
@@ -93,19 +101,18 @@ function ShowConfigBasicPage()
 			'smtp_pass'				=> $smtp_pass,
 			'smtp_ssl'				=> $smtp_ssl,
 			'smtp_sendmail'			=> $smtp_sendmail,
-			'ga_active'				=> $ga_active,
-			'ga_key'				=> $ga_key,
 			'capaktiv'				=> $capaktiv,
 			'cappublic'				=> $cappublic,
 			'capprivate'			=> $capprivate,
 			'del_oldstuff'			=> $del_oldstuff,
+			'expedition_report_days'	=> $expedition_report_days,
+			'hall_combat_days'	=> $hall_combat_days,
+			'hall_expedition_days'	=> $hall_expedition_days,
 			'del_user_manually'		=> $del_user_manually,
 			'del_user_automatic'	=> $del_user_automatic,
 			'del_user_sendmail'		=> $del_user_sendmail,
 			'sendmail_inactive'		=> $sendmail_inactive,
 			'timezone'				=> $timezone,
-			'dst'					=> $dst,
-			'close_reason'			=> $close_reason,
 			'message_delete_behavior' => $message_delete_behavior,
 			'message_delete_days'	=> $message_delete_days,
 		);
@@ -116,6 +123,13 @@ function ShowConfigBasicPage()
 		}
 		$config->save();
 
+		// Cron hours are game hours: a new timezone moves every scheduled job.
+		if ($config_before['timezone'] !== $timezone)
+		{
+			require_once 'includes/classes/Cronjob.class.php';
+			Cronjob::reCalculateCronjobs();
+		}
+
 		$LOG = new Log(3);
 		$LOG->target = 0;
 		$LOG->old = $config_before;
@@ -124,11 +138,29 @@ function ShowConfigBasicPage()
 	}
 	
 	$TimeZones		= get_timezone_selector();
+
+	// What the last nightly cleanup deleted (CleanerCronjob writes the counts).
+	$lastRun		= json_decode(isset($config->cleaner_last_run) ? (string) $config->cleaner_last_run : '', true);
+	if (empty($lastRun['time'])) {
+		$cleanerLastRun = $LNG['se_cleaner_never'];
+	} else {
+		$counts = array();
+		foreach ($LNG['se_cleaner_counts'] as $key => $label) {
+			if (!empty($lastRun[$key])) {
+				$counts[] = pretty_number($lastRun[$key]).' '.$label;
+			}
+		}
+		$cleanerLastRun = _date($LNG['php_tdformat'], $lastRun['time'], $USER['timezone']).' : '
+			.(empty($counts) ? $LNG['se_cleaner_nothing'] : implode(', ', $counts));
+	}
 	
 	$template	= new template();
 	
 	$template->assign_vars(array(
 		'del_oldstuff'					=> $config->del_oldstuff,
+		'expedition_report_days'		=> $config->expedition_report_days,
+		'hall_combat_days'		=> $config->hall_combat_days,
+		'hall_expedition_days'		=> $config->hall_expedition_days,
 		'del_user_manually'				=> $config->del_user_manually,
 		'del_user_automatic'			=> $config->del_user_automatic,
 		'del_user_sendmail'				=> $config->del_user_sendmail,
@@ -153,6 +185,7 @@ function ShowConfigBasicPage()
 		'dst'           				=> $config->dst,
 		'message_delete_behavior'  		=> $config->message_delete_behavior,
 		'message_delete_days'         	=> $config->message_delete_days,
+		'cleanerLastRun'				=> $cleanerLastRun,
 		'Selector'						=> array(
 		    'timezone' => $TimeZones,
             'mail' => $LNG['se_mail_sel'],

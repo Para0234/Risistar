@@ -64,6 +64,7 @@ function ShowUniversePage() {
 				$GLOBALS['DATABASE']->query("DELETE FROM ".NOTES." WHERE universe = ".$universe.";");
 				$GLOBALS['DATABASE']->query("DELETE FROM ".PLANETS." WHERE universe = ".$universe.";");
 				$GLOBALS['DATABASE']->query("DELETE FROM ".STATPOINTS." WHERE universe = ".$universe.";");
+				$GLOBALS['DATABASE']->query("DELETE FROM ".RANKING_HOURLY." WHERE universe = ".$universe.";");
 				$GLOBALS['DATABASE']->query("DELETE FROM ".TICKETS.", ".TICKETS_ANSWER."
 				USING ".TICKETS."
 				LEFT JOIN ".TICKETS_ANSWER." ON ".TICKETS.".ticketID = ".TICKETS_ANSWER.".ticketID
@@ -156,6 +157,7 @@ function ShowUniversePage() {
 
 			list($userID, $planetID) = PlayerUtil::createPlayer($newUniverse, $USER['username'], '', $USER['email'], $USER['lang'], 1, 1, 1, NULL, AUTH_ADM);
 			$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET password = '".$USER['password']."' WHERE id = ".$userID.";");
+			Lairs::copyTemplates(Universe::current(), $newUniverse);
 
 			if($universeCount === 1)
 			{

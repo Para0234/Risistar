@@ -17,30 +17,55 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
-function ShowStatsPage() 
+require_once ROOT_PATH . 'includes/classes/RankingDraw.class.php';
+
+function ShowStatsPage()
 {
 	global $LNG;
 
 	$config = Config::get(Universe::getEmulated());
 
-	if ($_POST)
-	{
-		$config_before = array(
-			'stat_settings' 	=> $config->stat_settings, 
-			'stat' 				=> $config->stat,
-			'stat_level' 		=> $config->stat_level
-		);
-		
-		$stat_settings				= HTTP::_GP('stat_settings', 0);
-		$stat 						= HTTP::_GP('stat', 0);
-		$stat_level					= HTTP::_GP('stat_level', 0);
-		
-		$config_after = array(
-			'stat_settings'		=> $stat_settings, 
-			'stat'				=> $stat,
-			'stat_level' 		=> $stat_level
-		);
+	$today = (new DateTimeImmutable('now', new DateTimeZone($config->timezone)))->format('Y-m-d');
+	$notice = '';
+	$error = '';
+	$draw = [
+		'ranking_draw_points' => $config->ranking_draw_points,
+		'ranking_draw_date' => $config->ranking_draw_date,
+	];
+	// Selecting the admin universe already closed session writes. Bind the form to that session and universe.
+	$token = adminToken('statsconf');
 
+	$config_after = [];
+	if ($_POST) {
+		if ($token === '' || !is_string($_POST['token'] ?? null) || !hash_equals($token, $_POST['token'])) {
+			$error = $LNG['cs_form_expired'] ?? 'Please reload the page.';
+		} elseif (isset($_POST['draw'])) {
+			$config_before = $draw;
+			if ($_POST['draw'] === 'disable') {
+				$config_after = ['ranking_draw_points' => 0, 'ranking_draw_date' => ''];
+			} elseif ($_POST['draw'] === 'save') {
+				$points = is_string($_POST['points'] ?? null) ? trim($_POST['points']) : '';
+				$date = is_string($_POST['date'] ?? null) ? $_POST['date'] : '';
+				$config_after = RankingDraw::settings($points, $date, $today);
+				if (!$config_after) {
+					$error = $LNG['cs_draw_invalid'] ?? 'Invalid minimum or date.';
+				}
+			}
+		} elseif (isset($_POST['stat_settings'], $_POST['stat'], $_POST['stat_level'])) {
+			$config_before = [
+				'stat_settings' => $config->stat_settings,
+				'stat' => $config->stat,
+				'stat_level' => $config->stat_level,
+			];
+			$config_after = [
+				'stat_settings' => AdminInput::number('stat_settings', 4294967295, 1),
+				'stat' => AdminInput::number('stat', 2),
+				'stat_level' => AdminInput::number('stat_level', 255),
+			];
+		}
+	}
+
+	if ($config_after) {
 		foreach($config_after as $key => $value)
 		{
 			$config->$key	= $value;
@@ -52,12 +77,20 @@ function ShowStatsPage()
 		$LOG->old = $config_before;
 		$LOG->new = $config_after;
 		$LOG->save();
+		$notice = $LNG['cs_saved'] ?? 'Settings saved.';
 	}
 	
 	$template	= new template();
 
 
 	$template->assign_vars(array(	
+		'statsToken' => $token,
+		'statsNotice' => $notice,
+		'statsError' => $error,
+		'drawPoints' => $config->ranking_draw_points ?: '',
+		'drawDate' => $config->ranking_draw_date,
+		'drawToday' => $today,
+		'drawLimit' => RankingDraw::MAX_POINTS,
 		'stat_level'						=> $config->stat_level,
 		'stat'								=> $config->stat,
 		'stat_settings'						=> $config->stat_settings,

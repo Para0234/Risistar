@@ -17,12 +17,14 @@
 
 if ($USER['authlevel'] == AUTH_USR)
 {
-    throw new PagePermissionException("Permission error!");
+    throw new Exception("Permission error!");
 }
 
 function ShowLogoutPage()
 {
+	requireAdminToken();
 	$session	= Session::create();
 	$session->adminAccess	= 0;
+	HTTP::redirectTo('game.php');
 }
 

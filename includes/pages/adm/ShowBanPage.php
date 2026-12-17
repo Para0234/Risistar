@@ -19,12 +19,20 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 
 function ShowBanPage() 
 {
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
 	global $LNG, $USER;
 	
 	$ORDER = HTTP::_GP('order', '') == 'id' ? "id" : "username";
 	$WHEREBANA = HTTP::_GP('view', '') == 'bana' ? "AND `bana` = '1'" : "";
 
-	$UserList		= $GLOBALS['DATABASE']->query("SELECT `username`, `id`, `bana` FROM ".USERS." WHERE `id` != 1 AND `authlevel` <= '".$USER['authlevel']."' AND `universe` = '".Universe::getEmulated()."' ".$WHEREBANA." ORDER BY ".$ORDER." ASC;");
+	// Moderators can only ban players; administrators can ban anyone but the root account.
+	$isAdmin		= StaffRoles::isAdmin((int) $USER['authlevel']);
+	$WHEREAUTH		= $isAdmin ? "" : "AND `authlevel` = '".AUTH_USR."' ";
+
+	$UserList		= $GLOBALS['DATABASE']->query("SELECT `username`, `id`, `bana` FROM ".USERS." WHERE `id` != 1 ".$WHEREAUTH."AND `universe` = '".Universe::getEmulated()."' ".$WHEREBANA." ORDER BY ".$ORDER." ASC;");
 
 	$UserSelect	= array('List' => '', 'ListBan' => '');
 	
@@ -54,8 +62,11 @@ function ShowBanPage()
 
 
 	$Name					= HTTP::_GP('ban_name', '', true);
-	$BANUSER				= $GLOBALS['DATABASE']->getFirstRow("SELECT b.theme, b.longer, u.id, u.urlaubs_modus, u.banaday FROM ".USERS." as u LEFT JOIN ".BANNED." as b ON u.`username` = b.`who` WHERE u.`username` = '".$GLOBALS['DATABASE']->sql_escape($Name)."' AND u.`universe` = '".Universe::getEmulated()."';");
+	$BANUSER				= $GLOBALS['DATABASE']->getFirstRow("SELECT b.theme, b.longer, u.id, u.authlevel, u.urlaubs_modus, u.banaday FROM ".USERS." as u LEFT JOIN ".BANNED." as b ON u.`username` = b.`who` WHERE u.`username` = '".$GLOBALS['DATABASE']->sql_escape($Name)."' AND u.`universe` = '".Universe::getEmulated()."';");
 
+	if (isset($_POST['panel']) && !$BANUSER) {
+		template::printMessage($LNG['ad_pla_error_user'], true, ['?page=bans', 3]);
+	}
 	if(isset($_POST['panel']))
 	{
 		if ($BANUSER['banaday'] <= TIMESTAMP)
@@ -92,6 +103,9 @@ function ShowBanPage()
 			'timesus'			=> $timesus,
 			'vacation'			=> $vacation,
 		));
+	} elseif ((isset($_POST['bannow']) || isset($_POST['unban_name'])) && !banTargetAllowed($USER, isset($_POST['bannow']) ? $BANUSER : banTargetRow(HTTP::_GP('unban_name', '', true)))) {
+		$template->message($LNG['bo_target_forbidden'], '?page=bans');
+		exit;
 	} elseif (isset($_POST['bannow']) && $BANUSER['id'] != 1) {
 		$Name              = HTTP::_GP('ban_name', '' ,true);
 		$reas              = HTTP::_GP('why', '' ,true);
@@ -147,8 +161,7 @@ function ShowBanPage()
 		exit;
 	} elseif(isset($_POST['unban_name'])) {
 		$Name	= HTTP::_GP('unban_name', '', true);
-		$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET bana = '0', banaday = '0' WHERE username = '".$GLOBALS['DATABASE']->sql_escape($Name)."' AND `universe` = '".Universe::getEmulated()."';");
-		#DELETE FROM ".BANNED." WHERE who = '".$GLOBALS['DATABASE']->sql_escape($Name)."' AND `universe` = '".Universe::getEmulated()."';
+		PlayerUtil::unban(Universe::getEmulated(), $Name);
 		$template->message($LNG['bo_the_player2'].$Name.$LNG['bo_unbanned'], '?page=bans');
 		exit;
 	}
@@ -160,4 +173,18 @@ function ShowBanPage()
 	));
 	
 	$template->show('BanPage.tpl');
+}
+
+function banTargetRow($name)
+{
+	return $GLOBALS['DATABASE']->getFirstRow("SELECT `id`, `authlevel` FROM ".USERS." WHERE `username` = '".$GLOBALS['DATABASE']->sql_escape($name)."' AND `universe` = '".Universe::getEmulated()."';");
+}
+
+/** A moderator may only ban or unban players; nobody may touch the root account or an unknown name. */
+function banTargetAllowed($actor, $target)
+{
+	if (empty($target) || !isset($target['id']) || $target['id'] == ROOT_USER) {
+		return false;
+	}
+	return StaffRoles::canBanTarget((int) $actor['authlevel'], (int) $target['authlevel']);
 }

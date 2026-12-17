@@ -105,8 +105,8 @@
 <details {if $telemetryAccount}open{/if}><summary>{$LNG.telemetry_ui_lookup}</summary>
 <form method="get" action="admin.php">
 <input type="hidden" name="page" value="telemetry">
-<label>{$LNG.telemetry_ui_account_id}<input name="account" type="number" min="1" value="{$telemetryAccount.id|default:''}" required></label>
-<label>{$LNG.telemetry_ui_compare_optional}<input name="other" type="number" min="1" value="{if !empty($telemetryAccount.other)}{$telemetryAccount.other}{/if}"></label>
+<label>{$LNG.telemetry_ui_account_id}<input name="account" type="search" autocomplete="off" placeholder="Pseudo ou ID" value="{$telemetryPick.account|escape}" required></label>
+<label>{$LNG.telemetry_ui_compare_optional}<input name="other" type="search" autocomplete="off" placeholder="Pseudo ou ID" value="{$telemetryPick.other|escape}"></label>
 <label>{$LNG.telemetry_ui_period}<input name="days" type="number" min="1" max="{$telemetryMaxDays}" value="{$telemetryAccount.period|default:7}">{$LNG.telemetry_ui_days}</label>
 <button type="submit">{$LNG.telemetry_ui_show}</button>
 </form></details>
@@ -163,7 +163,7 @@
 {foreach $telemetryAccount.players as $player}
 <h4>{$player.username|escape}</h4>
 <table class="network"><thead><tr><th>IP</th><th>Client</th><th>{$LNG.telemetry_ui_requests}</th><th>{$LNG.telemetry_ui_first_use}</th><th>{$LNG.telemetry_ui_last_use}</th></tr></thead><tbody>
-{foreach $player.network.rows as $network}<tr><td>{$network.ip|default:'—'|escape}</td><td>{$network.client|default:'—'|escape}</td><td>{$network.requests}</td><td>{$network.first_seen|escape}</td><td>{$network.last_seen|escape}</td></tr>
+{foreach $player.network.rows as $network}<tr><td>{$network.ip|default:'—'|escape}{if $network.forwarded_ip}<small title="{$LNG.telemetry_ui_forwarded_ip}"> → {$network.forwarded_ip|escape}</small>{/if}</td><td>{$network.client|default:'—'|escape}</td><td>{$network.requests}</td><td>{$network.first_seen|escape}</td><td>{$network.last_seen|escape}</td></tr>
 {foreachelse}<tr><td colspan="5">{$LNG.telemetry_ui_no_observations}</td></tr>{/foreach}
 </tbody></table>
 {if $player.network.more}<p>{$LNG.telemetry_ui_network_limit}</p>{/if}
@@ -197,7 +197,7 @@
 <input type="hidden" name="sid" value="{$telemetryToken|escape}"><input type="hidden" name="action" value="settings">
 {foreach $telemetryFields as $group=>$fields}<details class="panel" id="telemetry-group-{$group}" {if $group=='collection'}open{/if}><summary>{$telemetryGroups[$group]|escape}</summary>
 {foreach $fields as $field}<div class="setting-row">
-<div><label for="telemetry-{$field.key}">{$field.label|escape}</label>{if $field.help}<small>{$field.help|escape}</small>{/if}</div>
+<div><label for="telemetry-{$field.key}"{if $field.help} title="{$field.help|escape}"{/if}>{$field.label|escape}</label></div>
 <div class="setting-control">
 {if $field.checkbox}
 <input type="hidden" name="settings[{$field.key}]" value="0">

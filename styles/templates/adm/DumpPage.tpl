@@ -1,5 +1,6 @@
 {include file="overall_header.tpl"}
 <form action="admin.php?page=dump" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="action" value="dump">
 <table class="table569">
 	<tr>

@@ -49,11 +49,11 @@ function ShowMessageListPage()
 	}
 	elseif($useDateStart)
 	{
-		$dateWhereSQL	= ' AND message_time > '.mktime(0, 0, 0, (int) $dateStart['month'], (int) $dateStart['day'], (int) $dateStart['year']);
+		$dateWhereSQL	= ' AND message_time >= '.mktime(0, 0, 0, (int) $dateStart['month'], (int) $dateStart['day'], (int) $dateStart['year']);
 	}
-	elseif($useDateStart)
+	elseif($useDateEnd)
 	{
-		$dateWhereSQL	= ' AND message_time < '.mktime(23, 59, 59, (int) $dateEnd['month'], (int) $dateEnd['day'], (int) $dateEnd['year']);
+		$dateWhereSQL	= ' AND message_time <= '.mktime(23, 59, 59, (int) $dateEnd['month'], (int) $dateEnd['day'], (int) $dateEnd['year']);
 	}
 	
 	if(!empty($sender))
@@ -80,7 +80,7 @@ function ShowMessageListPage()
 	$maxPage	= max(1, ceil($MessageCount / $perSide));
 	$page		= max(1, min($page, $maxPage));
 	
-	$sqlLimit	= (($page - 1) * $perSide).", ".($perSide - 1);
+	$sqlLimit	= (($page - 1) * $perSide).", ".$perSide;
 	
 	if ($type == 100)
 	{
@@ -121,6 +121,7 @@ function ShowMessageListPage()
 	$template 	= new template();
 
 	$template->assign_vars(array(
+		'weights'		=> adminMessageWeights($categories),
 		'categories'	=> $categories,
 		'maxPage'		=> $maxPage,
 		'page'			=> $page,
@@ -134,4 +135,46 @@ function ShowMessageListPage()
 	));
 				
 	$template->show('MessageList.tpl');
+}
+
+/**
+ * What each message category and the report tables weigh. A category is estimated from its newest 500 messages,
+ * the tables come from the database's own figures: no full read of a table.
+ */
+function adminMessageWeights(array $categories): array
+{
+	$db		= Database::get();
+	$rows	= array();
+	foreach ($db->select('SELECT message_type, COUNT(*) AS n FROM %%MESSAGES%% WHERE message_universe = :uni
+		GROUP BY message_type', array(':uni' => Universe::getEmulated())) as $row)
+	{
+		$average	= (float) $db->selectSingle('SELECT AVG(LENGTH(IFNULL(message_text, \'\')) + LENGTH(IFNULL(message_subject, \'\'))
+			+ LENGTH(IFNULL(message_from, \'\'))) AS a FROM (SELECT message_text, message_subject, message_from
+			FROM %%MESSAGES%% WHERE message_type = :type ORDER BY message_time DESC LIMIT 500) s',
+			array(':type' => (int) $row['message_type']), 'a');
+		// About 64 bytes of row and index for each message.
+		$rows[]	= array('label' => $categories[(int) $row['message_type']] ?? (string) $row['message_type'],
+			'count' => (int) $row['n'], 'bytes' => (int) $row['n'] * ($average + 64));
+	}
+	$tables	= array(DB_PREFIX.'raports' => 'Rapports de combat complets', DB_PREFIX.'topkb' => 'Hall of Fame',
+		DB_PREFIX.'users_to_topkb' => 'Hall of Fame', DB_PREFIX.'spy_reports' => 'Rapports d\'espionnage stockés');
+	$sizes	= array();
+	foreach ($db->select('SELECT TABLE_NAME AS name, TABLE_ROWS AS n, DATA_LENGTH + INDEX_LENGTH AS bytes
+		FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (\''.implode('\',\'', array_keys($tables)).'\')') as $row)
+	{
+		$label	= $tables[$row['name']];
+		$sizes[$label]['count']	= max((int) ($sizes[$label]['count'] ?? 0), (int) $row['n']);
+		$sizes[$label]['bytes']	= (int) ($sizes[$label]['bytes'] ?? 0) + (int) $row['bytes'];
+	}
+	foreach ($sizes as $label => $size)
+	{
+		$rows[]	= array('label' => $label, 'count' => $size['count'], 'bytes' => $size['bytes'], 'table' => true);
+	}
+	usort($rows, static fn($a, $b) => $b['bytes'] <=> $a['bytes']);
+	foreach ($rows as &$row)
+	{
+		$row['size']	= $row['bytes'] >= 1048576 ? number_format($row['bytes'] / 1048576, 1, ',', ' ').' Mo'
+			: number_format($row['bytes'] / 1024, 0, ',', ' ').' Ko';
+	}
+	return $rows;
 }

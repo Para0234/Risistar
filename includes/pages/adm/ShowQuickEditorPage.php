@@ -17,9 +17,20 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
+// A Corsair cannot gain another main class. Levels it already holds may stay.
+function quickEditorRaisesCorsairClass(array $user, $element, $level): bool
+{
+	global $resource, $locks;
+	return !empty($user['class_corsair']) && isset($locks[667][$element]) && $level > $user[$resource[$element]];
+}
+
 function ShowQuickEditorPage()
 {
-	global $USER, $LNG, $reslist, $resource;
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
+	global $USER, $LNG, $reslist, $resource, $locks;
 	$action	= HTTP::_GP('action', '');
 	$edit	= HTTP::_GP('edit', '');
 	$id 	= HTTP::_GP('id', 0);
@@ -34,13 +45,16 @@ function ShowQuickEditorPage()
 			{
 				$SpecifyItemsPQ	.= "`".$resource[$ID]."`,";
 			}
-			$PlanetData	= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsPQ." `name`, `id_owner`, `planet_type`, `galaxy`, `system`, `planet`, `destruyed`, `diameter`, `field_current`, `field_max`, `temp_min`, `temp_max`, `metal`, `crystal`, `deuterium` FROM ".PLANETS." WHERE `id` = '".$id."';");
+			$PlanetData	= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsPQ." image, `name`, `id_owner`, `planet_type`, `galaxy`, `system`, `planet`, `destruyed`, `diameter`, `field_current`, `field_max`, `temp_min`, `temp_max`, `metal`, `crystal`, `deuterium` FROM ".PLANETS." WHERE `id` = '".$id."';");
 						
 			if($action == 'send'){
 				$SQL	= "UPDATE ".PLANETS." SET ";
 				$Fields	= $PlanetData['field_current'];
 				foreach($DataIDs as $ID)
 				{
+					if (!isset($_POST[$resource[$ID]])) {
+						continue;
+					}
 					$level	= min(max(0, round(HTTP::_GP($resource[$ID], 0.0))), (in_array($ID, $reslist['build']) ? 255: 18446744073709551615));
 				
 					if(in_array($ID, $reslist['allow'][$PlanetData['planet_type']]))
@@ -67,7 +81,7 @@ function ShowQuickEditorPage()
                 foreach(array_merge($DataIDs,$reslist['resstype'][1]) as $IDs)
                 {
                     $old[$IDs]    = $PlanetData[$resource[$IDs]];
-					$new[$IDs]    = max(0, round(HTTP::_GP($resource[$IDs], 0.0)));
+					$new[$IDs]    = isset($_POST[$resource[$IDs]]) ? max(0, round(HTTP::_GP($resource[$IDs], 0.0))) : $old[$IDs];
                 }
 				$old['field_max'] = $PlanetData['field_max'];
 				$new['field_max'] = HTTP::_GP('field_max', 0);
@@ -85,7 +99,7 @@ function ShowQuickEditorPage()
 			
 			foreach($reslist['allow'][$PlanetData['planet_type']] as $ID)
 			{
-				$build[]	= array(
+				$build[$ID]	= array(
 					'type'	=> $resource[$ID],
 					'name'	=> $LNG['tech'][$ID],
 					'count'	=> pretty_number($PlanetData[$resource[$ID]]),
@@ -95,7 +109,7 @@ function ShowQuickEditorPage()
 			
 			foreach($reslist['fleet'] as $ID)
 			{
-				$fleet[]	= array(
+				$fleet[$ID]	= array(
 					'type'	=> $resource[$ID],
 					'name'	=> $LNG['tech'][$ID],
 					'count'	=> pretty_number($PlanetData[$resource[$ID]]),
@@ -105,7 +119,7 @@ function ShowQuickEditorPage()
 			
 			foreach($reslist['defense'] as $ID)
 			{
-				$defense[]	= array(
+				$defense[$ID]	= array(
 					'type'	=> $resource[$ID],
 					'name'	=> $LNG['tech'][$ID],
 					'count'	=> pretty_number($PlanetData[$resource[$ID]]),
@@ -114,11 +128,13 @@ function ShowQuickEditorPage()
 			}
 
 			$template	= new template();
-			$template->assign_vars(array(	
+			$template->assign_vars(array(
+				'bodyclass'	=> 'standalone',	
 				'build'			=> $build,
 				'fleet'			=> $fleet,
 				'defense'		=> $defense,
 				'id'			=> $id,
+				'image' => $PlanetData['image'],
 				'ownerid'		=> $PlanetData['id_owner'],
 				'ownername'		=> $UserInfo['username'],
 				'name'			=> $PlanetData['name'],
@@ -139,21 +155,38 @@ function ShowQuickEditorPage()
 			$template->show('QuickEditorPlanet.tpl');
 		break;
 		case 'player':
-			$DataIDs	= array_merge($reslist['tech'], $reslist['officier']);
+			$officers = array_diff($reslist['officier'], array(667));
+			$DataIDs	= array_merge($reslist['tech'], $officers);
 			$SpecifyItemsPQ	= "";
 
 			foreach($DataIDs as $ID)
 			{
 				$SpecifyItemsPQ	.= "`".$resource[$ID]."`,";
 			}
-			$UserData	= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsPQ." `username`, `authlevel`, `galaxy`, `system`, `planet`, `id_planet`, `darkmatter`, `authattack`, `authlevel` FROM ".USERS." WHERE `id` = '".$id."';");
+			$db = $GLOBALS['DATABASE'];
+			if ($action == 'send') {
+				$db->begin_transaction();
+			}
+			$lock = $action == 'send' ? ' FOR UPDATE' : '';
+			$UserData	= $db->getFirstRow("SELECT ".$SpecifyItemsPQ." `class_corsair`, `username`, `authlevel`, `galaxy`, `system`, `planet`, `id_planet`, `darkmatter`, `authattack`, `authlevel` FROM ".USERS." WHERE `id` = '".$id."' AND `universe` = ".(int) Universe::getEmulated().$lock);
+			if (!$UserData) {
+				if ($action == 'send') {
+					$db->rollback();
+				}
+				exit($LNG['ad_pla_error_user']);
+			}
 			$ChangePW	= $USER['id'] == ROOT_USER || ($id != ROOT_USER && $USER['authlevel'] > $UserData['authlevel']);
 		
 			if($action == 'send'){
 				$SQL	= "UPDATE ".USERS." SET ";
 				foreach($DataIDs as $ID)
 				{
-					$SQL	.= "`".$resource[$ID]."` = ".min(abs(HTTP::_GP($resource[$ID], 0)), 255).", ";
+					$level = min(abs(HTTP::_GP($resource[$ID], 0)), 255);
+					if (quickEditorRaisesCorsairClass($UserData, $ID, $level)) {
+						$db->rollback();
+						exit(sprintf($LNG['ad_offi_class_conflict'], $LNG['tech'][667]));
+					}
+					$SQL	.= "`".$resource[$ID]."` = ".$level.", ";
 				}
 				$SQL	.= "`darkmatter` = '".max(HTTP::_GP('darkmatter', 0), 0)."', ";
 				if(!empty($_POST['password']) && $ChangePW)
@@ -162,7 +195,7 @@ function ShowQuickEditorPage()
 				$SQL	.= "`username` = '".$GLOBALS['DATABASE']->sql_escape(HTTP::_GP('name', '', UTF8_SUPPORT))."', ";
 				$SQL	.= "`authattack` = '".($UserData['authlevel'] != AUTH_USR && HTTP::_GP('authattack', '') == 'on' ? $UserData['authlevel'] : 0)."' ";
 				$SQL	.= "WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';";
-				$GLOBALS['DATABASE']->query($SQL);
+				$db->query($SQL);
 				
 				$old = array();
 				$new = array();
@@ -198,26 +231,27 @@ function ShowQuickEditorPage()
 				$LOG->old = $old;
 				$LOG->new = $new;
 				$LOG->save();
+				$db->commit();
 				
 				exit(sprintf($LNG['qe_edit_player_sucess'], $UserData['username'], $id));
 			}
-			$PlanetInfo				= $GLOBALS['DATABASE']->getFirstRow("SELECT `name` FROM ".PLANETS." WHERE `id` = '".$UserData['id_planet']."' AND `universe` = '".Universe::getEmulated()."';");
+			$PlanetInfo				= $GLOBALS['DATABASE']->getFirstRow("SELECT name, image, field_current, field_max FROM ".PLANETS." WHERE `id` = '".$UserData['id_planet']."' AND `universe` = '".Universe::getEmulated()."';");
 
 			$tech		= array();
 			$officier	= array();
 			
 			foreach($reslist['tech'] as $ID)
 			{
-				$tech[]	= array(
+				$tech[$ID]	= array(
 					'type'	=> $resource[$ID],
 					'name'	=> $LNG['tech'][$ID],
 					'count'	=> pretty_number($UserData[$resource[$ID]]),
 					'input'	=> $UserData[$resource[$ID]]
 				);
 			}
-			foreach($reslist['officier'] as $ID)
+			foreach($officers as $ID)
 			{
-				$officier[]	= array(
+				$officier[$ID]	= array(
 					'type'	=> $resource[$ID],
 					'name'	=> $LNG['tech'][$ID],
 					'count'	=> pretty_number($UserData[$resource[$ID]]),
@@ -226,10 +260,14 @@ function ShowQuickEditorPage()
 			}
 
 			$template	= new template();
-			$template->assign_vars(array(	
+			$template->assign_vars(array(
+				'bodyclass'	=> 'standalone',	
 				'tech'			=> $tech,
 				'officier'		=> $officier,
 				'id'			=> $id,
+				'image' => $PlanetInfo['image'] ?? '',
+				'field_min' => $PlanetInfo['field_current'] ?? '',
+				'field_max' => $PlanetInfo['field_max'] ?? '',
 				'planetid'		=> $UserData['id_planet'],
 				'planetname'	=> $PlanetInfo['name'],
 				'name'			=> $UserData['username'],

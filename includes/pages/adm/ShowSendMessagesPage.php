@@ -24,6 +24,7 @@ function ShowSendMessagesPage() {
 	$ACTION	= HTTP::_GP('action', '');
 	if ($ACTION == 'send')
 	{
+		requireAdminToken(true);
 		switch($USER['authlevel'])
 		{
 			case AUTH_MOD:
@@ -47,7 +48,7 @@ function ShowSendMessagesPage() {
 
 		if (!empty($Message) && !empty($Subject))
 		{
-			require 'includes/classes/BBCode.class.php';
+			require_once 'includes/classes/BBCode.class.php';
 			if($Mode == 0 || $Mode == 2) {
 				$From    	= '<span class="'.$class.'">'.$LNG['user_level_'.$USER['authlevel']].' '.$USER['username'].'</span>';
 				$pmSubject 	= '<span class="'.$class.'">'.$Subject.'</span>';

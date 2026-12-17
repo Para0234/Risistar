@@ -125,6 +125,9 @@ $LNG['ad_offi_title'] = 'Offiziere bearbeiten';
 $LNG['ad_offi'] = 'Offiziere';
 $LNG['ad_add_offi_success'] = 'Hinzufügen der Offiziere war erfolgreich!';
 $LNG['ad_delete_offi_success'] = 'Löschen der Offiziere war erfolgreich!';
+$LNG['ad_offi_class_conflict'] = 'Zuerst %s entfernen.';
+$LNG['ad_offi_select_one_class'] = 'Wähle nur eine Hauptklasse aus.';
+$LNG['ad_corsairs_disabled'] = 'Das Korsaren-Modul ist deaktiviert.';
 
 //	RECURSOS - RESOURCES - ROHSTOFFE
 $LNG['ad_add_res_sucess'] = 'Hinzufügen der Rohstoffe war erfolgreich!';
@@ -309,7 +312,6 @@ $LNG['ma_modes'] = array('INGAME Nachricht', 'EMail Nachricht', 'INGAME &amp; EM
 
 //---------------	PÁGINA DE INICIO - OVERVIEW	------------------------//
 $LNG['ow_title'] = 'Willkommen zu 2Moons';
-$LNG['ow_donate'] = 'Spende';
 $LNG['ow_welcome_text'] = 'Herzlich Willkommen zum allseits beliebten 2Moons. (:';
 $LNG['ow_overview'] = 'Kontrollzentrum';
 $LNG['ow_support'] = 'Support';
@@ -544,7 +546,6 @@ $LNG['ad_authlevel_succes'] = 'Rank wurde erfolgreich geändert';
 $LNG['ad_authlevel_error'] = 'Du hast bereits den Rank!';
 $LNG['ad_authlevel_error_2'] = 'Wähle nur einen Spieler aus!';
 $LNG['ad_authlevel_error_3'] = 'Du kannst nicht den Rank vom Ersteller ändern!';
-$LNG['ad_authlevel_insert_id'] = 'Gebe ID ein (Optional):';
 $LNG['ad_authlevel_aa'] = '[Zeige Administratoren]';
 $LNG['ad_authlevel_oo'] = '[Zeige Operatoren]';
 $LNG['ad_authlevel_mm'] = '[Zeige Moderratoren]';
@@ -622,6 +623,7 @@ $LNG['mu_planets_options'] = 'Options Planets';
 $LNG['mu_user_logs'] = 'Log';
 $LNG['mu_support'] = 'Support-Tickets';
 $LNG['mu_module'] = 'Module';
+$LNG['mu_lairs'] = 'Piratenverstecke';
 $LNG['mu_mod_update'] = 'Mod Versions Control';
 $LNG['mu_fb_options'] = 'Facebook Connect';
 $LNG['mu_ts_options'] = 'Teamspeak Optionen';
@@ -630,7 +632,6 @@ $LNG['mu_vaild_users'] = 'Aktive User';
 $LNG['mu_news'] = 'News';
 $LNG['mu_multiip_page'] = 'MultiIP';
 $LNG['mu_clear_cache'] = 'Lösche Cache';
-$LNG['mu_vertify'] = 'Vertify Game Content';
 $LNG['mu_cronjob'] = 'Cronjobs';
 $LNG['mu_logs'] = 'Admin-Log';
 $LNG['mu_giveaway'] = 'Giveaways';
@@ -638,22 +639,6 @@ $LNG['mu_disclaimer'] = 'Impressum-Einstellungen';
 $LNG['mu_dump'] = 'Datenbank-Backup';
 
 
-$LNG['vt_error'] = 'HashFile ist nicht verfügbar! - Update durchführen!';
-$LNG['vt_fail'] = 'Geänderte Dateien';
-$LNG['vt_info'] = 'Diese Liste enthält die Dateien, die modifziert wurden und nicht dem orginal entsprechen.<br>Wenn Sie selbst nichts am Spiel geändert haben, sollte Sie die Dateien mit dem Orginalen ersetzten.';
-$LNG['vt_head'] = 'Überprüfe Spieldateien';
-$LNG['vt_filephp'] = 'PHP-Dateien';
-$LNG['vt_filetpl'] = 'Template-Dateien';
-$LNG['vt_filecss'] = 'Style-Dateien';
-$LNG['vt_filejs'] = 'Javascript-Dateien';
-$LNG['vt_fileimg'] = 'Bild-Dateien';
-$LNG['vt_filehtaccess'] = 'htaccess-Dateien';
-$LNG['vt_all'] = 'Überprüfe Alle Dateien';
-$LNG['vt_fileok'] = 'Dateien OK';
-$LNG['vt_filefail'] = 'geänderte Dateien ';
-$LNG['vt_filenew'] = 'neue Dateien';
-$LNG['vt_fileerror'] = 'Fehler';
-$LNG['vt_loadfile'] = 'Lade Dateiliste';
 
 //###########################################################//
 
@@ -971,58 +956,39 @@ $LNG['sp_admin_open'] = '%s (Admin) hat das Ticket am %s geöffnet!';
 // QuickEditor
 
 $LNG['qe_send'] = 'Absenden';
-$LNG['qe_reset'] = 'Zurücksetzten';
 $LNG['qe_build'] = 'Gebäude';
 $LNG['qe_tech'] = 'Forschung';
 $LNG['qe_officier'] = 'Offiziere';
 $LNG['qe_fleet'] = 'Flotte';
 $LNG['qe_defensive'] = 'Verteigung';
 $LNG['qe_resources'] = 'Rohstoffe';
-$LNG['qe_id'] = 'ID';
 $LNG['qe_username'] = 'Spielername';
 $LNG['qe_planetname'] = 'Planetenname';
-$LNG['qe_level'] = 'Stufe';
-$LNG['qe_count'] = 'Vorhanden';
-$LNG['qe_input'] = 'Eingabe';
 $LNG['qe_edit_planet_sucess'] = 'Planet %s [%d:%d:%d] erfolgreich bearbeitet!';
 $LNG['qe_edit_player_sucess'] = 'User %s (ID: %d) erfolgreich bearbeitet!';
-$LNG['qe_info'] = 'Informationen';
-$LNG['qe_owner'] = 'Besitzter';
 $LNG['qe_fields'] = 'Felder';
 $LNG['qe_password'] = 'Passwort';
-$LNG['qe_coords'] = 'Koordinaten';
-$LNG['qe_hpcoords'] = 'HP-Koordinaten';
 $LNG['qe_temp'] = 'Temperatur';
 $LNG['qe_change'] = 'Ändern';
 $LNG['qe_authattack'] = 'Admin Angriffschutz';
-$LNG['qe_submit'] = 'Absenden';
 $LNG['qe_resetr'] = 'Zurücksetzten';
 $LNG['qe_allowmulti'] = 'Erlaube Multi';
 $LNG['qe_name'] = 'Name';
 
 //----------------------------------------------------------------------------//
 //TeamSpeakSettingPage.php
-$LNG['ts_settings'] = 'Teamspeak Einstellungen';
 $LNG['ts_active'] = 'Teamspeak-Mod aktivieren?';
 $LNG['ts_version'] = 'Server-Version:';
 $LNG['ts_udpport'] = 'TCP Port';
 $LNG['ts_tcpport'] = 'UDP Port';
 $LNG['ts_serverip'] = 'Server-IP';
 $LNG['ts_timeout'] = 'Timeout';
-$LNG['ts_server_query'] = 'ServerQuery Port';
 $LNG['ts_login'] = 'ServerQuery Login';
 $LNG['ts_pass'] = 'ServerQuery Password';
 $LNG['ts_cron'] = 'Update Rate';
 
 //----------------------------------------------------------------------------//
 //FacebookSettingPage.php
-$LNG['fb_settings'] = 'Facebook Connect Einstellungen';
-$LNG['fb_active'] = 'Facebook Connect aktivieren?';
-$LNG['fb_api_key'] = 'Facebook App ID';
-$LNG['fb_secrectkey'] = 'Facebook Geheim Key';
-$LNG['fb_info'] = 'Mit Facebook Connect können User, die bei Facebook angemeldet sind, mit meinem Klick sich einloggen bzw. sich registrieren.<br><br>Um diese Funktion zu nutzen, musst du selbst bei Faceebok registriert sein. Zudem musst du eine Application erstellen. Dies kannst du auf <a href="http://www.facebook.com/developers/">http://www.facebook.com/developers/</a> erledigen. Als Connect URL musst du den URL zum Game eingeben. Dann trägst du hier die Keys ein und dein Game sollte Facebook bereit sein.<br><br><span style="color:red">Für FB Connect muss der Mail Versand verfügbar sein! (SMTP Settings)</span>';
-$LNG['fb_curl_yes'] = '<span style="color:green">Auf dem Server ist cURL installiert!</span>';
-$LNG['fb_curl_no'] = '<span style="color:red">Auf dem Server ist cURL nicht installiert! Facebook benötigt cURL Extension, damit es funktioniert!</span>';
 
 //----------------------------------------------------------------------------//
 //GameModule.php
@@ -1070,6 +1036,84 @@ $LNG['modul_37'] = 'Statistiken Banner';
 $LNG['modul_26'] = 'Suche';
 $LNG['modul_27'] = 'Support Tickets';
 $LNG['modul_28'] = 'Techtree';
+$LNG['modul_44'] = 'Korsaren';
+$LNG['lairs_module_off'] = 'Das Korsaren-Modul ist deaktiviert. Verstecke können nicht geändert werden.';
+$LNG['lairs_no_template'] = 'Keine Versteckvorlage für dieses Universum.';
+$LNG['lairs_season'] = 'Saison und NPC-Konto';
+$LNG['lairs_name'] = 'Name des Kontos und der Verstecke';
+$LNG['lairs_account_missing'] = 'Kein NPC-Konto: Ein anderes Konto nutzt diesen Namen bereits.';
+$LNG['lairs_start'] = 'Tag 1 der Saison';
+$LNG['lairs_start_auto'] = 'Leer: Datum der ersten Spieleranmeldung';
+$LNG['lairs_today'] = 'Heute: Tag %d · Nächste Erneuerung: %s';
+$LNG['lairs_save_season'] = 'Speichern';
+$LNG['lairs_season_saved'] = 'Name und Tag 1 gespeichert.';
+$LNG['lairs_scaling'] = 'Stärkeverlauf';
+$LNG['lairs_scaling_mode'] = 'Modus';
+$LNG['lairs_scaling_auto'] = 'Auto: Wert und Garnison folgen der Kurve nach Saisontag';
+$LNG['lairs_scaling_fixed'] = 'Fest: fester Wert, Garnisonen der Doktrinen wie eingegeben';
+$LNG['lairs_fixed_value'] = 'Fester Wert pro Raid';
+$LNG['lairs_leaning'] = 'Schwerpunktanteil';
+$LNG['lairs_milestones'] = 'Kurvenpunkte';
+$LNG['lairs_day'] = 'Tag';
+$LNG['lairs_value'] = 'Wert';
+$LNG['lairs_force'] = 'Garnisonsstärke (×)';
+$LNG['lairs_bonus'] = 'Kampfbonus (%)';
+$LNG['lairs_add_milestone'] = 'Punkt hinzufügen';
+$LNG['lairs_remove_milestone'] = 'Entfernen';
+$LNG['lairs_preview'] = 'Vorschau';
+$LNG['lairs_preview_today'] = 'Heute (Tag %d)';
+$LNG['lairs_preview_day'] = 'Tag %d';
+$LNG['lairs_depot'] = 'Lager (1,2×)';
+$LNG['lairs_garrison_target'] = 'Zielgarnison';
+$LNG['lairs_save_scaling'] = 'Stärkeverlauf speichern';
+$LNG['lairs_scaling_saved'] = 'Stärkeverlauf gespeichert. Bestehende Verstecke sind aktualisiert.';
+$LNG['lairs_doctrines'] = 'Doktrinen (eine pro Versteck und Tag)';
+$LNG['lairs_doctrine'] = 'Doktrin';
+$LNG['lairs_min_day'] = 'Ab Tag';
+$LNG['lairs_active_today'] = 'Heute im Wechsel';
+$LNG['lairs_yes'] = 'ja';
+$LNG['lairs_no'] = 'nein';
+$LNG['lairs_ship'] = 'Schiff';
+$LNG['lairs_entered'] = 'eingegeben';
+$LNG['lairs_today_short'] = 'heute';
+$LNG['lairs_today_counts'] = 'Heute gesetzte Schiffe, nach den gespeicherten Einstellungen';
+$LNG['lairs_garrison_value_today'] = 'Garnisonswert heute';
+$LNG['lairs_save_doctrines'] = 'Doktrinen speichern';
+$LNG['lairs_doctrines_saved'] = 'Doktrinen gespeichert. Bestehende Verstecke sind aktualisiert.';
+$LNG['lairs_universe'] = 'Verstecke im Universum';
+$LNG['lairs_target'] = 'Anzahl der Verstecke';
+$LNG['lairs_count'] = 'Vorhanden';
+$LNG['lairs_save_targets'] = 'Anwenden';
+$LNG['lairs_add'] = 'Versteck hinzufügen';
+$LNG['lairs_galaxy'] = 'Galaxie';
+$LNG['lairs_system'] = 'System';
+$LNG['lairs_position'] = 'Position';
+$LNG['lairs_add_button'] = 'Hinzufügen';
+$LNG['lairs_coords'] = 'Koordinaten';
+$LNG['lairs_leaning_resource'] = 'Schwerpunkt';
+$LNG['lairs_doctrine_now'] = 'Aktuelle Doktrin';
+$LNG['lairs_fleets'] = 'Belegt';
+$LNG['lairs_busy_short'] = 'ja';
+$LNG['lairs_remove'] = 'Entfernen';
+$LNG['lairs_none'] = 'Keine Verstecke.';
+$LNG['lairs_synced'] = '%d Verstecke erstellt und %d entfernt. %d überzählige Verstecke behalten, weil sie belegt sind. %d Verstecke fanden kein freies System.';
+$LNG['lairs_added'] = 'Versteck hinzugefügt.';
+$LNG['lairs_removed'] = 'Versteck entfernt.';
+$LNG['lairs_unknown_lair'] = 'Unbekanntes Versteck.';
+$LNG['lairs_bad_position'] = 'Ungültige Koordinaten. Verstecke nutzen die Positionen 1 bis 15.';
+$LNG['lairs_position_taken'] = 'Diese Position ist belegt, oder ihr System hat bereits ein Versteck oder einen Planeten eines Kontos der Korsaren-Klasse.';
+$LNG['lairs_busy'] = 'Dieses Versteck ist belegt: Eine fremde Flotte fliegt dorthin oder hält dort, oder Trümmer liegen in seinem Feld.';
+$LNG['lairs_name_taken'] = 'Ein anderes Konto des Universums nutzt diesen Namen bereits.';
+$LNG['lairs_bad_name'] = 'Ungültiger Name: 1 bis 20 Zeichen, Buchstaben, Ziffern, Leerzeichen, - _ und Punkt.';
+$LNG['lairs_bad_date'] = 'Ungültiges Datum.';
+$LNG['lairs_bad_scaling'] = 'Ungültige Werte: positiver fester Wert und Schwerpunktanteil zwischen 0 und 1.';
+$LNG['lairs_bad_curve'] = 'Ungültige Kurvenpunkte: Tage 1 bis 65535 ohne Doppelte, Wert mindestens 1, Stärke zwischen 0 und 1000, Kampfbonus zwischen 0 und 1000 %, höchstens 12 Punkte und mindestens einer im Auto-Modus.';
+$LNG['lairs_bad_doctrines'] = 'Ungültige Doktrinen: 1 bis 8 Doktrinen mit Namen, einem Tag von mindestens 1, einem Stärkefaktor von 0,01 bis 100 und mindestens einem Schiff, eine davon ab Tag 1, ohne Korsaren-Korvette.';
+$LNG['lairs_renewal_hour'] = 'Erneuerungsstunde';
+$LNG['lairs_bad_hour'] = 'Ungültige Erneuerungsstunde: ganze Zahl von 0 bis 23.';
+$LNG['lairs_doctrine_force'] = 'Stärkefaktor (×)';
+$LNG['lairs_max_raid'] = 'Max. Gewinn pro Raid (× Wert)';
+$LNG['lairs_cargo_today'] = 'Heute fügt jedes Versteck mindestens %d %s hinzu, um sein Lager zu tragen.';
 
 $LNG['mod_module'] = 'Module';
 $LNG['mod_info'] = 'Module im Game<br><font color="red">Admins können weiterhin die Bereiche betreten!</font>';
@@ -1096,17 +1140,8 @@ $LNG['nws_content'] = 'Inhalt';
 
 //Mod Versions Control
 
-$LNG['mvc_title'] = 'Titel';
-$LNG['mvc_author'] = 'Author';
-$LNG['mvc_version'] = 'Version';
-$LNG['mvc_link'] = 'Link';
 $LNG['mvc_update_yes'] = 'Ein Update ist verfügbar!';
 $LNG['mvc_update_no'] = 'Aktuellste Version ist installiert!';
-$LNG['mvc_update_version'] = 'Aktuellste Version';
-$LNG['mvc_update_date'] = 'Released';
-$LNG['mvc_announcement'] = 'Ankündigung';
-$LNG['mvc_download'] = 'Download';
-$LNG['mvc_desc'] = 'Beschreibung';
 
 //Universe Page
 $LNG['uvs_id'] = 'Universum ID';
@@ -1316,3 +1351,32 @@ $LNG['du_select_all_tables'] = 'Alle Tabellen';
 $LNG['du_choose_tables'] = 'Tabellen auswählen';
 $LNG['du_success'] = 'Backup erfolgreich erstellt! Datei: %s';
 $LNG['du_not_tables_selected'] = 'Du hast keine Tabellen zum sichern ausgewählt!';
+
+// Corsair moons and the Corsair account of the creator.
+$LNG['cm_admin'] = 'Korsarenmonde';
+$LNG['cm_mobile_moons'] = 'Mobile Monde pro Korsar';
+$LNG['cm_mobile_chance'] = 'Zerstörung der mobilen Monde (% der normalen Chance)';
+$LNG['cm_bastion_chance'] = 'Zerstörung der Bastion (% der normalen Chance)';
+$LNG['cm_respawns'] = 'kehrt zurück';
+$LNG['cm_respawn_hours'] = 'Rückkehr nach';
+$LNG['cm_trip_hours'] = 'Reisedauer';
+$LNG['cm_add'] = 'Mobilen Mond hinzufügen';
+$LNG['cm_added'] = 'Mobiler Mond hinzugefügt.';
+$LNG['cm_not_corsair'] = 'Dieses Konto ist kein Korsar.';
+$LNG['cm_no_stop'] = 'Kein freier Halt für einen neuen Mond.';
+$LNG['cm_save'] = 'Speichern';
+$LNG['cm_saved'] = 'Einstellung gespeichert.';
+$LNG['cm_bad_number'] = 'Ungültiger Wert: ganze Zahl innerhalb der Feldgrenzen.';
+$LNG['cm_stops'] = 'Halte des mobilen Mondes';
+$LNG['cm_stops_lairs'] = 'Piratennester';
+$LNG['cm_stops_players'] = 'Piratennester und Spielerplaneten';
+$LNG['cm_bad_stops'] = 'Ungültige Wahl der Halte.';
+$LNG['cm_moon'] = 'Mond';
+$LNG['cm_owner'] = 'Konto';
+$LNG['cm_none'] = 'Kein Korsarenmond.';
+$LNG['cs_name'] = 'Name des Korsaren';
+$LNG['cs_create'] = 'Korsarenkonto erstellen';
+$LNG['cs_created'] = 'Konto %s erstellt bei [%d:%d:%d]. Sein Passwort wird im Konteneditor gesetzt.';
+$LNG['cs_bad_name'] = 'Ungültiger Name.';
+$LNG['cs_name_taken'] = 'Dieser Name ist bereits vergeben.';
+$LNG['cs_no_position'] = 'Keine freie Position in den reservierten Systemen.';

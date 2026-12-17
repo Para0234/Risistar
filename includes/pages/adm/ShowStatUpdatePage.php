@@ -19,6 +19,7 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 
 function ShowStatUpdatePage() {
 	global $LNG;
+	requireAdminToken();
 	require_once('includes/classes/class.statbuilder.php');
 	$stat			= new statbuilder();
 	$result			= $stat->MakeStats();

@@ -1,5 +1,6 @@
 {include file="overall_header.tpl"}
 <form action="" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="opt_save" value="1">
 <table width="70%" cellpadding="2" cellspacing="2">
 <tr>

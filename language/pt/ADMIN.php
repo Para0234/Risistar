@@ -143,6 +143,9 @@ $LNG['ad_offi_title']			= 'Oficiais';
 $LNG['ad_offi']					= 'Oficiais';
 $LNG['ad_add_offi_success']		= 'Os oficiais foram inseridos com sucesso!';
 $LNG['ad_delete_offi_success']	= 'Os oficiais foram removidos com sucesso!';
+$LNG['ad_offi_class_conflict'] = 'Remova primeiro a classe %s.';
+$LNG['ad_offi_select_one_class'] = 'Selecione apenas uma classe principal.';
+$LNG['ad_corsairs_disabled'] = 'O módulo Corsários está desativado.';
 
 //	Recursos
 $LNG['ad_add_res_sucess']		= 'Os recursos foram inseridos com sucesso!';
@@ -323,7 +326,6 @@ $LNG['ma_modes']                = array('Mensagem no jogo', 'Mensagem pelo mail'
 
 //---------------	Pagina Inicial	------------------------//
 $LNG['ow_title']					= 'Bem vindo ao 2Moons!';
-$LNG['ow_donate']					= 'Doar';
 $LNG['ow_welcome_text']				= 'Bem vindo ao popular 2Moons! (:';
 $LNG['ow_overview']					= 'Controlo';
 $LNG['ow_support']					= 'Suporte';
@@ -552,7 +554,6 @@ $LNG['ad_authlevel_succes']             = 'Status alterado com sucesso';
 $LNG['ad_authlevel_error']              = 'Já tens essa autoridade!';
 $LNG['ad_authlevel_error_2']            = 'Insira um único usuário!';
 $LNG['ad_authlevel_error_3']            = 'Não podes alterar a posição ao criador do jogo!';
-$LNG['ad_authlevel_insert_id']          = 'Inserir ID manualmente (opcional)';
 $LNG['ad_authlevel_aa']                 = '[Ver Administradores]';
 $LNG['ad_authlevel_oo']                 = '[Ver Operadores]';
 $LNG['ad_authlevel_mm']                 = '[Ver Moderadores]';
@@ -630,6 +631,7 @@ $LNG['mu_user_logs']				    = 'Log de Registo';
 $LNG['mu_support']                      = 'Tickets de Suporte';
 $LNG['mu_chat']                         = 'Configurações de Chat';
 $LNG['mu_module']                       = 'Modulos';
+$LNG['mu_lairs'] = 'Covis piratas';
 $LNG['mu_mod_update']              		= 'Controlo de Versão do MOD';
 $LNG['mu_fb_options'] 					= 'Registo pelo Facebook';
 $LNG['mu_ts_options']                   = 'Opções Teamspeak';
@@ -638,30 +640,13 @@ $LNG['mu_vaild_users']				    = 'Atividade de Usuário';
 $LNG['mu_news']					        = 'Noticias';
 $LNG['mu_multiip_page']					= 'Múltiplos IPs'; 
 $LNG['mu_clear_cache']					= 'Limpar Cache'; 
-$LNG['mu_vertify']				     	= 'Verificar Conteúdo do Jogo'; 
 $LNG['mu_logs']				     		= 'Atividade de Administrador'; 
 $LNG['mu_giveaway']				     	= 'Sistema Giveaway'; 
 $LNG['mu_cronjob']					= 'Cronjobs'; 
 $LNG['mu_disclaimer']				= 'Configurações de contato';
 $LNG['mu_dump']						= 'Backup da Base de Dados';
 
-$LNG['vt_error']					= 'Hashfile não está disponível! - Executar Atualização!';
-$LNG['vt_fail']						= 'Arquivos Alterados';
-$LNG['vt_info']						= 'Esta lista contém os arquivos que foram modificados e não corresponde ao original.<br>Se não mudaste mesmo o jogo, deves substituir os arquivos com os originais.';
 
-$LNG['vt_head']						= 'Verificar os ficheiros do jogo';
-$LNG['vt_filephp']					= 'Ficheiro PHP';
-$LNG['vt_filetpl']					= 'Ficheiro Template';
-$LNG['vt_filecss']					= 'Ficheiro CSS';
-$LNG['vt_filejs']					= 'Ficheiro Java Script';
-$LNG['vt_fileimg']					= 'Ficheiro de Imagens';
-$LNG['vt_filehtaccess']				= 'Ficheiro HTACESS';
-$LNG['vt_all']						= 'Todos os Ficheiros';
-$LNG['vt_fileok']					= 'Ficheiro Ok';
-$LNG['vt_filefail']					= 'Ficheiro Alterado';
-$LNG['vt_filenew']					= 'Novo Ficheiro';
-$LNG['vt_fileerror']				= 'Erro';
-$LNG['vt_loadfile']					= 'Carregar lista de ficheiros';
 
 //###########################################################//
 
@@ -974,58 +959,39 @@ $LNG['sp_admin_open']                   = 'O %s reabriu o Ticket a %s';
 
 $LNG['qe_name']							= 'Nome';
 $LNG['qe_send']							= 'Enviar';
-$LNG['qe_reset']						= 'Reiniciar';
 $LNG['qe_build']						= 'Edificios';
 $LNG['qe_tech']							= 'Pesquisas';
 $LNG['qe_officier']						= 'Oficiais';
 $LNG['qe_fleet']						= 'Frota';
 $LNG['qe_defensive']					= 'Defesas';
 $LNG['qe_resources']					= 'Recursos';
-$LNG['qe_id']							= 'ID';
 $LNG['qe_username']						= 'Username';
 $LNG['qe_planetname']					= 'Planeta';
-$LNG['qe_level']						= 'Nivel';
-$LNG['qe_count']						= 'Disponivel';
-$LNG['qe_input']						= 'Editar';
 $LNG['qe_edit_planet_sucess']			= 'Planeta %s [%d:%d:%d] editado com sucesso!';
 $LNG['qe_edit_player_sucess']			= 'Jogador %s (ID: %d) editado com sucesso!';
-$LNG['qe_info']							= 'Informação';
-$LNG['qe_owner']						= 'Dono';
 $LNG['qe_fields']						= 'Campos';
 $LNG['qe_password']						= 'Password';
-$LNG['qe_coords']						= 'Coordenadas';
-$LNG['qe_hpcoords']						= 'HP-Coordenadas';
 $LNG['qe_temp']							= 'Temperatura';
 $LNG['qe_change']						= 'Mudar';
 $LNG['qe_authattack']					= 'Proteção de Administrador';
-$LNG['qe_submit']						= 'Enviar';
 $LNG['qe_resetr']						= 'Redefinir';
 $LNG['qe_allowmulti']					= 'Permitir Multi IPs';
 
 	
 //----------------------------------------------------------------------------//
 // Configuração do TeamSpeak
-$LNG['ts_settings']                     = 'Teamspeak';
 $LNG['ts_active']                       = 'Ativar o Mod TeamSpeak?';
 $LNG['ts_version']                      = 'Versão do Servidor:';
 $LNG['ts_udpport']                      = 'Porta TCP';
 $LNG['ts_tcpport']                      = 'Porta UDP';
 $LNG['ts_serverip']                     = 'IP do Servidor';
 $LNG['ts_timeout']                      = 'Timeout'; 
-$LNG['ts_server_query']                 = 'Porta do Servidor de Querys'; 
 $LNG['ts_login']						= 'Usuario ServerQuery';
 $LNG['ts_pass']							= 'Senha ServerQuery';
 $LNG['ts_cron']							= 'Atualizar taxa';
 
 //----------------------------------------------------------------------------//
 // Facebook App
-$LNG['fb_settings']                     = 'Configurações da conexão pelo Facebook';
-$LNG['fb_active']                       = 'Facebook Connect ativo?';
-$LNG['fb_api_key']                      = 'Chave do Facebook API';
-$LNG['fb_secrectkey']                   = 'Chave do Facebook Secret';
-$LNG['fb_info']                         = 'Com o Facebook Connect os usuários podem que estão conectados ao Facebook, com o meu log in, clique ou registre-se. <br><br>Para usar este sistema, deves ser registrado com Faceebok. Além disso, você deve criar um aplicativo. Registar <a href="http://www.facebook.com/developers/">http://www.facebook.com/developers/</a> Como conectar URL tens de ativar o sistema e por as duas chaves.<br><br><font color="red">Para o envio de E-Mails deves ter o sistema de envio ativo! (SMTP Settings)</font>';
-$LNG['fb_curl_yes']						= '<span style="color:green">O cURL esta instalado no Servidor!</span>';
-$LNG['fb_curl_no']						= '<span style="color:red">Extenção cURL não esta instalado!, o FaceBook requer que você instale para que ele funcione!</span>';
 
 //----------------------------------------------------------------------------//
 //GameModule.php
@@ -1069,6 +1035,84 @@ $LNG['modul_37']                       = 'Banner';
 $LNG['modul_26']                       = 'Procura';
 $LNG['modul_27']                       = 'Sistema de Suporte';
 $LNG['modul_28']                       = 'Tecnologias';
+$LNG['modul_44'] = 'Corsários';
+$LNG['lairs_module_off'] = 'O módulo Corsários está desativado. Os covis não podem ser alterados.';
+$LNG['lairs_no_template'] = 'Nenhum modelo de covil para este universo.';
+$LNG['lairs_season'] = 'Temporada e conta PNJ';
+$LNG['lairs_name'] = 'Nome da conta e dos covis';
+$LNG['lairs_account_missing'] = 'Sem conta PNJ: outra conta já usa este nome.';
+$LNG['lairs_start'] = 'Dia 1 da temporada';
+$LNG['lairs_start_auto'] = 'Vazio: data do primeiro registo de um jogador';
+$LNG['lairs_today'] = 'Hoje: dia %d · Próxima renovação: %s';
+$LNG['lairs_save_season'] = 'Guardar';
+$LNG['lairs_season_saved'] = 'Nome e dia 1 guardados.';
+$LNG['lairs_scaling'] = 'Escalada de força';
+$LNG['lairs_scaling_mode'] = 'Modo';
+$LNG['lairs_scaling_auto'] = 'Auto: valor e guarnição seguem a curva conforme o dia da temporada';
+$LNG['lairs_scaling_fixed'] = 'Fixo: valor fixo, guarnições das doutrinas tal como introduzidas';
+$LNG['lairs_fixed_value'] = 'Valor fixo por saque';
+$LNG['lairs_leaning'] = 'Parte de orientação';
+$LNG['lairs_milestones'] = 'Marcos da curva';
+$LNG['lairs_day'] = 'Dia';
+$LNG['lairs_value'] = 'Valor';
+$LNG['lairs_force'] = 'Força da guarnição (×)';
+$LNG['lairs_bonus'] = 'Bónus de combate (%)';
+$LNG['lairs_add_milestone'] = 'Adicionar um marco';
+$LNG['lairs_remove_milestone'] = 'Remover';
+$LNG['lairs_preview'] = 'Pré-visualização';
+$LNG['lairs_preview_today'] = 'Hoje (dia %d)';
+$LNG['lairs_preview_day'] = 'Dia %d';
+$LNG['lairs_depot'] = 'Depósito (1,2×)';
+$LNG['lairs_garrison_target'] = 'Guarnição alvo';
+$LNG['lairs_save_scaling'] = 'Guardar a escalada';
+$LNG['lairs_scaling_saved'] = 'Escalada guardada. Os covis existentes estão atualizados.';
+$LNG['lairs_doctrines'] = 'Doutrinas (uma por covil e por dia)';
+$LNG['lairs_doctrine'] = 'Doutrina';
+$LNG['lairs_min_day'] = 'Desde o dia';
+$LNG['lairs_active_today'] = 'Em rotação hoje';
+$LNG['lairs_yes'] = 'sim';
+$LNG['lairs_no'] = 'não';
+$LNG['lairs_ship'] = 'Nave';
+$LNG['lairs_entered'] = 'introduzido';
+$LNG['lairs_today_short'] = 'hoje';
+$LNG['lairs_today_counts'] = 'Naves colocadas hoje, segundo as definições guardadas';
+$LNG['lairs_garrison_value_today'] = 'Valor da guarnição hoje';
+$LNG['lairs_save_doctrines'] = 'Guardar as doutrinas';
+$LNG['lairs_doctrines_saved'] = 'Doutrinas guardadas. Os covis existentes estão atualizados.';
+$LNG['lairs_universe'] = 'Covis no universo';
+$LNG['lairs_target'] = 'Número de covis';
+$LNG['lairs_count'] = 'Existentes';
+$LNG['lairs_save_targets'] = 'Aplicar';
+$LNG['lairs_add'] = 'Adicionar um covil';
+$LNG['lairs_galaxy'] = 'Galáxia';
+$LNG['lairs_system'] = 'Sistema';
+$LNG['lairs_position'] = 'Posição';
+$LNG['lairs_add_button'] = 'Adicionar';
+$LNG['lairs_coords'] = 'Coordenadas';
+$LNG['lairs_leaning_resource'] = 'Orientação';
+$LNG['lairs_doctrine_now'] = 'Doutrina atual';
+$LNG['lairs_fleets'] = 'Ocupado';
+$LNG['lairs_busy_short'] = 'sim';
+$LNG['lairs_remove'] = 'Remover';
+$LNG['lairs_none'] = 'Nenhum covil.';
+$LNG['lairs_synced'] = '%d covis criados e %d removidos. %d covis a mais mantidos por estarem ocupados. %d covis não encontraram nenhum sistema livre.';
+$LNG['lairs_added'] = 'Covil adicionado.';
+$LNG['lairs_removed'] = 'Covil removido.';
+$LNG['lairs_unknown_lair'] = 'Covil desconhecido.';
+$LNG['lairs_bad_position'] = 'Coordenadas inválidas. Os covis usam as posições 1 a 15.';
+$LNG['lairs_position_taken'] = 'Esta posição está ocupada, ou o seu sistema já tem um covil ou um planeta de uma conta de classe Corsário.';
+$LNG['lairs_busy'] = 'Este covil está ocupado: uma frota alheia voa para ele ou lá estaciona, ou há destroços no seu campo.';
+$LNG['lairs_name_taken'] = 'Outra conta do universo já usa este nome.';
+$LNG['lairs_bad_name'] = 'Nome inválido: 1 a 20 caracteres, letras, algarismos, espaços, - _ e ponto.';
+$LNG['lairs_bad_date'] = 'Data inválida.';
+$LNG['lairs_bad_scaling'] = 'Valores inválidos: valor fixo positivo e parte de orientação entre 0 e 1.';
+$LNG['lairs_bad_curve'] = 'Marcos inválidos: dias de 1 a 65535 sem duplicados, valor de pelo menos 1, força entre 0 e 1000, bónus de combate entre 0 e 1000 %, no máximo 12 marcos e pelo menos um no modo auto.';
+$LNG['lairs_bad_doctrines'] = 'Doutrinas inválidas: de 1 a 8 doutrinas com nome, um dia de pelo menos 1, um fator de força de 0,01 a 100 e pelo menos uma nave, uma delas desde o dia 1, sem Corveta corsária.';
+$LNG['lairs_renewal_hour'] = 'Hora de renovação';
+$LNG['lairs_bad_hour'] = 'Hora de renovação inválida: número inteiro de 0 a 23.';
+$LNG['lairs_doctrine_force'] = 'Fator de força (×)';
+$LNG['lairs_max_raid'] = 'Ganho máx. por ataque (× valor)';
+$LNG['lairs_cargo_today'] = 'Hoje cada covil acrescenta pelo menos %d %s para levar o seu depósito.';
 $LNG['modul_38']						= 'Sucateiros : Comprador de Frota';
 $LNG['modul_39']						= 'Simulador de batalha';
 $LNG['modul_40']						= 'Atalhos de Frotas';
@@ -1097,17 +1141,8 @@ $LNG['nws_content']						= 'Conteudo';
 
 // Controlo de MOD's
 
-$LNG['mvc_title']						= 'Titulo';
-$LNG['mvc_author']						= 'Autor';
-$LNG['mvc_version']						= 'Versão';
-$LNG['mvc_link']						= 'Link';
 $LNG['mvc_update_yes']					= 'Uma atualização esta disponivel!';
 $LNG['mvc_update_no']					= 'Ultima versão instalada!';
-$LNG['mvc_update_version']				= 'Versão Atual';
-$LNG['mvc_update_date']					= 'Lançado';
-$LNG['mvc_announcement']				= 'Anuncio';
-$LNG['mvc_download']					= 'Download';
-$LNG['mvc_desc']						= 'Descrição';
 
 // Página de Universo
 $LNG['uvs_id']							= 'ID do Universo';
@@ -1315,3 +1350,32 @@ $LNG['du_select_all_tables']		= 'Todas as tabelas';
 $LNG['du_choose_tables']			= 'Selecionar tabelas';
 $LNG['du_success']					= 'Backup criado com sucesso! Ficheiros: %s';
 $LNG['du_not_tables_selected']		= 'Não selecionaste tabelas para fazer backup!';
+
+// Corsair moons and the Corsair account of the creator.
+$LNG['cm_admin'] = 'Luas do Corsário';
+$LNG['cm_mobile_moons'] = 'Luas móveis por Corsário';
+$LNG['cm_mobile_chance'] = 'Destruição das luas móveis (% da probabilidade normal)';
+$LNG['cm_bastion_chance'] = 'Destruição do Bastião (% da probabilidade normal)';
+$LNG['cm_respawns'] = 'reaparece';
+$LNG['cm_respawn_hours'] = 'Reaparece após';
+$LNG['cm_trip_hours'] = 'Duração da viagem';
+$LNG['cm_add'] = 'Adicionar uma lua móvel';
+$LNG['cm_added'] = 'Lua móvel adicionada.';
+$LNG['cm_not_corsair'] = 'Esta conta não é Corsário.';
+$LNG['cm_no_stop'] = 'Nenhuma paragem livre para uma lua nova.';
+$LNG['cm_save'] = 'Guardar';
+$LNG['cm_saved'] = 'Definição guardada.';
+$LNG['cm_bad_number'] = 'Valor inválido: número inteiro dentro dos limites do campo.';
+$LNG['cm_stops'] = 'Paragens da lua móvel';
+$LNG['cm_stops_lairs'] = 'Covis';
+$LNG['cm_stops_players'] = 'Covis e planetas dos jogadores';
+$LNG['cm_bad_stops'] = 'Escolha de paragens inválida.';
+$LNG['cm_moon'] = 'Lua';
+$LNG['cm_owner'] = 'Conta';
+$LNG['cm_none'] = 'Nenhuma lua de Corsário.';
+$LNG['cs_name'] = 'Nome do Corsário';
+$LNG['cs_create'] = 'Criar a conta Corsário';
+$LNG['cs_created'] = 'Conta %s criada em [%d:%d:%d]. A palavra-passe define-se no editor de contas.';
+$LNG['cs_bad_name'] = 'Nome inválido.';
+$LNG['cs_name_taken'] = 'Este nome já está em uso.';
+$LNG['cs_no_position'] = 'Nenhuma posição livre nos sistemas reservados.';

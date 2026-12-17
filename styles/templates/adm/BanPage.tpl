@@ -1,6 +1,7 @@
 {include file="overall_header.tpl"}
 {nocache}{if isset($name)}
 <form action="" method="post" name="countt">
+<input type="hidden" name="token" value="{$adm_token}">
 <table width="50%">
 <tr>
 	<th colspan="3">{$bantitle}</th>
@@ -42,14 +43,15 @@
 	<td colspan="2"><input name="vacat" type="checkbox"{if $vacation} checked = "checked"{/if}></td>
 </tr><tr>
 	<td colspan="3">
-	<input type="submit" value="{$LNG.button_submit}" name="bannow" style="width:20%;"/>
+	<input type="submit" value="{$LNG.button_submit}" name="bannow" style="min-width:20%;"/>
 </tr>
 </table>
 </form>
 {/if}{/nocache}
-<form action="" method="POST" name="users">
 <table width="100%" border="0px">
 <td style="border:0px;width:50%" class="transparent">
+<form action="" method="POST" name="users">
+<input type="hidden" name="token" value="{$adm_token}">
 <table align="center" width="90%">
 <tr>
 	<th>{$LNG.bo_ban_player}</th>
@@ -103,7 +105,7 @@
 </td>
 </tr><tr>
 	<td>
-	<input type="submit" value="{$LNG.bo_ban}" name="panel" style="width:20%;">&nbsp;
+	<input type="submit" value="{$LNG.bo_ban}" name="panel" style="min-width:20%;">&nbsp;
 	<input TYPE="button" onClick="UserList.reset();this.form.regexp.value=''" value="{$LNG.button_reset}">
 	</td>
 </tr><tr>
@@ -117,6 +119,7 @@
 <td style="border:0px;width:50%;" class="transparent">
 <br>
 <form action="" method="POST" name="userban">
+<input type="hidden" name="token" value="{$adm_token}">
 <table align="center" width="90%">
 <tr>
 	<th>{$LNG.bo_unban_player}</th>
@@ -170,7 +173,7 @@
 </td>
 </tr>
 <tr>
-	<td><input value="{$LNG.bo_unban}" type="submit" style="width:20%;">&nbsp;
+	<td><input value="{$LNG.bo_unban}" type="submit" style="min-width:20%;">&nbsp;
 	<input TYPE="button" onClick="UsersBan.reset();this.form.regexp.value=''" value="{$LNG.button_reset}"></td>
 </tr><tr>
 	<td align="left">

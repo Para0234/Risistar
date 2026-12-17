@@ -35,8 +35,9 @@ class template extends Smarty
 		$this->setForceCompile(false);
 		$this->setMergeCompiledIncludes(true);
 		$this->setCompileCheck(true);#Set false for production!
-		$this->setCacheLifetime(604800);
-		$this->setCaching(Smarty::CACHING_LIFETIME_CURRENT);
+		// Templates are only compiled. A second, cached copy of a page broke it ("Unable to find template function")
+		// as soon as its compiled file was removed on its own.
+		$this->setCaching(Smarty::CACHING_OFF);
 		$this->setCompileDir(is_writable(CACHE_PATH) ? CACHE_PATH : $this->getTempPath());
 		$this->setCacheDir($this->getCompileDir().'templates');
 		$this->setTemplateDir('styles/templates/');
@@ -133,6 +134,7 @@ class template extends Smarty
 			'adm_page'			=> $admPage,
 			'adm_search'		=> HTTP::_GP('search', ''),
 			'adm_mode'			=> HTTP::_GP('mode', ''),
+			'adm_token'         => adminToken(),
 			'adm_sid'			=> session_id(),
 			'adm_user_id'		=> (int) ($USER['id'] ?? 0),
 			'adm_username'		=> (string) ($USER['username'] ?? ''),

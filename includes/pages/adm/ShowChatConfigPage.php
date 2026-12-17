@@ -19,6 +19,10 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 
 function ShowChatConfigPage()
 {
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
 	global $LNG;
 
 	$config = Config::get(Universe::getEmulated());
@@ -29,7 +33,6 @@ function ShowChatConfigPage()
 			'chat_closed'			=> $config->chat_closed,
 			'chat_allowchan'		=> $config->chat_allowchan,
 			'chat_allowmes'			=> $config->chat_allowmes,
-			'chat_allowdelmes'		=> $config->chat_allowdelmes,
 			'chat_logmessage'		=> $config->chat_logmessage,
 			'chat_nickchange'		=> $config->chat_nickchange,
 			'chat_botname'			=> $config->chat_botname,
@@ -38,19 +41,17 @@ function ShowChatConfigPage()
 		
 		$chat_allowchan			= isset($_POST['chat_allowchan']) && $_POST['chat_allowchan'] == 'on' ? 1 : 0;
 		$chat_allowmes			= isset($_POST['chat_allowmes']) && $_POST['chat_allowmes'] == 'on' ? 1 : 0;
-		$chat_allowdelmes		= isset($_POST['chat_allowdelmes']) && $_POST['chat_allowdelmes'] == 'on' ? 1 : 0;
 		$chat_logmessage		= isset($_POST['chat_logmessage']) && $_POST['chat_logmessage'] == 'on' ? 1 : 0;
 		$chat_nickchange		= isset($_POST['chat_nickchange']) && $_POST['chat_nickchange'] == 'on' ? 1 : 0;
 		$chat_closed			= isset($_POST['chat_closed']) && $_POST['chat_closed'] == 'on' ? 1 : 0;
 		
-		$chat_channelname		= HTTP::_GP('chat_channelname', '', true);
-		$chat_botname			= HTTP::_GP('chat_botname', '', true);
+		$chat_channelname		= AdminInput::name('chat_channelname', 15);
+		$chat_botname			= AdminInput::name('chat_botname', 15);
 		
 		$config_after = array(	
 			'chat_closed'			=> $chat_closed,
 			'chat_allowchan'		=> $chat_allowchan,
 			'chat_allowmes'			=> $chat_allowmes,
-			'chat_allowdelmes'		=> $chat_allowdelmes,
 			'chat_logmessage'		=> $chat_logmessage,
 			'chat_nickchange'		=> $chat_nickchange,
 			'chat_botname'			=> $chat_botname,

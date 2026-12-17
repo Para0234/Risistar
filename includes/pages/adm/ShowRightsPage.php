@@ -15,159 +15,103 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__)) || HTTP::_GP('sid', '') != session_id()) exit;
+// Staff roles are reserved to administrators. Access follows the role only (see StaffRoles).
+if (!StaffRoles::isAdmin((int) $USER['authlevel'])) throw new Exception("Permission error!");
+
 function ShowRightsPage()
 {
 	global $LNG, $USER;
-	$mode	= HTTP::_GP('mode', '');
-	switch($mode)
-	{
-		case 'rights':
 
-			$template	= new template();
-			$template->loadscript('filterlist.js');
-			
-			if ($_POST)
-			{
-				$id			= HTTP::_GP('id_1', 0);
-				
-				if($USER['id'] != ROOT_USER && $id == ROOT_USER) {
-					$template->message($LNG['ad_authlevel_error_3'], '?page=rights&mode=rights&sid='.session_id());
-					exit;
-				}
-				
-				$rights = HTTP::_GP('rights', array());
-				$action = HTTP::_GP('action', '');
-				
-				if($action == 'send') {
-					$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET `rights` = '".serialize(array_map('intval', $rights))."' WHERE `id` = '".$id."';");
-				}
-				
-				$Rights	= $GLOBALS['DATABASE']->getFirstRow("SELECT username, authlevel, rights FROM ".USERS." WHERE `id` = '".$id."';");
-				if(empty($Rights) || ($Rights['rights'] = unserialize($Rights['rights'])) === false) {
-					$Rights['rights']	= array();
-				}
-				
-				$Files	= array_map('prepare', array_diff(scandir('includes/pages/adm/'), array('.', '..', '.svn', 'index.html', '.htaccess', 'ShowIndexPage.php', 'ShowOverviewPage.php', 'ShowMenuPage.php', 'ShowTopnavPage.php')));
-				
-				$template->assign_vars(array(	
-					'Files'						=> $Files, 
-					'Rights'					=> $Rights['rights'], 
-					'User'						=> isset($Rights['username']) ? $Rights['username'] : '', 
-					'authlevel'					=> isset($Rights['authlevel']) ? $Rights['authlevel'] : 0, 
-					'id'						=> $id, 
-					'yesorno'					=> array(1 => $LNG['one_is_yes_1'], 0 => $LNG['one_is_yes_0']),
-					'ad_authlevel_title'		=> $LNG['ad_authlevel_title'], 
-					'button_submit'				=> $LNG['button_submit'],  
-					'sid'						=> session_id(), 
-				));
-				
-				$template->show('ModerrationRightsPostPage.tpl');		
-				exit;
-			}
-							
-			$getMode = HTTP::_GP('get', '');
-			$WHEREUSERS = "";
-			if ($getMode == 'adm')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_ADM."'";
-			elseif ($getMode == 'ope')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_OPS."'";
-			elseif ($getMode == 'mod')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_MOD."'";
-			elseif ($getMode == 'pla')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_USR."'";			
-				
-			$QueryUsers	=	$GLOBALS['DATABASE']->query("SELECT `id`, `username`, `authlevel` FROM ".USERS." WHERE `universe` = '".Universe::getEmulated()."'".$WHEREUSERS.";");
-				
-			$UserList	= "";
-			while ($List = $GLOBALS['DATABASE']->fetch_array($QueryUsers)) {
-				$UserList	.=	'<option value="'.$List['id'].'">'.$List['username'].'&nbsp;&nbsp;('.$LNG['rank_'.$List['authlevel']].')</option>';
-			}	
-
-			$template->assign_vars(array(	
-				'Selector'					=> array(0 => $LNG['rank_0'], 1 => $LNG['rank_1'], 2 => $LNG['rank_2'], 3 => $LNG['rank_3']),
-				'UserList'					=> $UserList, 
-				'ad_authlevel_title'		=> $LNG['ad_authlevel_title'], 
-				'bo_select_title'			=> $LNG['bo_select_title'], 
-				'button_submit'				=> $LNG['button_submit'], 
-				'button_deselect'			=> $LNG['button_deselect'], 
-				'button_filter'				=> $LNG['button_filter'], 
-				'ad_authlevel_insert_id'	=> $LNG['ad_authlevel_insert_id'], 
-				'ad_authlevel_auth'			=> $LNG['ad_authlevel_auth'], 
-				'ad_authlevel_aa'			=> $LNG['ad_authlevel_aa'], 
-				'ad_authlevel_oo'			=> $LNG['ad_authlevel_oo'], 
-				'ad_authlevel_mm'			=> $LNG['ad_authlevel_mm'], 
-				'ad_authlevel_jj'			=> $LNG['ad_authlevel_jj'], 
-				'ad_authlevel_tt'			=> $LNG['ad_authlevel_tt'], 
-				'sid'						=> session_id(), 
-			));
-	
-			$template->show('ModerrationRightsPage.tpl');
-		break;
-		case 'users':
-			$template	= new template();
-			$template->loadscript('filterlist.js');
-			
-			if ($_POST)
-			{
-				$id			= HTTP::_GP('id_1', 0);
-				$authlevel	= HTTP::_GP('authlevel', 0);
-				
-				if($id == 0)
-					$id	= HTTP::_GP('id_2', 0);
-					
-				if($USER['id'] != ROOT_USER && $id == ROOT_USER) {
-					$template->message($LNG['ad_authlevel_error_3'], '?page=rights&mode=users&sid='.session_id());
-					exit;
-				}	
-				
-				$GLOBALS['DATABASE']->multi_query("UPDATE ".USERS." SET `authlevel` = '".HTTP::_GP('authlevel', 0)."' WHERE `id` = '".$id."';");
-				$template->message($LNG['ad_authlevel_succes'], '?page=rights&mode=users&sid='.session_id());
-				exit;
-			}
-							
-			$getMode = HTTP::_GP('get', '');
-			$WHEREUSERS = "";
-			if ($getMode == 'adm')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_ADM."'";
-			elseif ($getMode == 'ope')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_OPS."'";
-			elseif ($getMode == 'mod')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_MOD."'";
-			elseif ($getMode == 'pla')
-				$WHEREUSERS	=	" AND `authlevel` = '".AUTH_USR."'";			
-				
-			$QueryUsers	=	$GLOBALS['DATABASE']->query("SELECT `id`, `username`, `authlevel` FROM ".USERS." WHERE `universe` = '".Universe::getEmulated()."'".$WHEREUSERS.";");
-				
-			$UserList	= "";
-			while ($List = $GLOBALS['DATABASE']->fetch_array($QueryUsers)) {
-				$UserList	.=	'<option value="'.$List['id'].'">'.$List['username'].'&nbsp;&nbsp;('.$LNG['rank_'.$List['authlevel']].')</option>';
-			}	
-
-			$template->assign_vars(array(	
-				'Selector'					=> array(0 => $LNG['rank_0'], 1 => $LNG['rank_1'], 2 => $LNG['rank_2'], 3 => $LNG['rank_3']),
-				'UserList'					=> $UserList, 
-				'ad_authlevel_title'		=> $LNG['ad_authlevel_title'], 
-				'bo_select_title'			=> $LNG['bo_select_title'], 
-				'button_submit'				=> $LNG['button_submit'], 
-				'button_deselect'			=> $LNG['button_deselect'], 
-				'button_filter'				=> $LNG['button_filter'], 
-				'ad_authlevel_insert_id'	=> $LNG['ad_authlevel_insert_id'], 
-				'ad_authlevel_auth'			=> $LNG['ad_authlevel_auth'], 
-				'ad_authlevel_aa'			=> $LNG['ad_authlevel_aa'], 
-				'ad_authlevel_oo'			=> $LNG['ad_authlevel_oo'], 
-				'ad_authlevel_mm'			=> $LNG['ad_authlevel_mm'], 
-				'ad_authlevel_jj'			=> $LNG['ad_authlevel_jj'], 
-				'ad_authlevel_tt'			=> $LNG['ad_authlevel_tt'], 
-				'sid'						=> session_id(), 
-			));
-	
-			$template->show('ModerrationUsersPage.tpl');
-		break;
+	// The old per-page rights grid (mode=rights) is retired: every link lands on the roles screen.
+	if (HTTP::_GP('mode', '') !== 'users' || HTTP::_GP('sid', '') !== session_id()) {
+		HTTP::redirectTo('admin.php?page=rights&mode=users&sid='.session_id());
 	}
-}
 
-function prepare($val)
-{
-	return str_replace('.php', '', $val);
+	$template	= new template();
+	$template->loadscript('filterlist.js');
+	$backUrl	= '?page=rights&mode=users&sid='.session_id();
+
+	if ($_POST)
+	{
+		$id			= HTTP::_GP('id_1', 0);
+		$authlevel	= HTTP::_GP('authlevel', -1);
+
+		if (!StaffRoles::isAssignable($authlevel)) {
+			$template->message($LNG['ad_authlevel_error_invalid'], $backUrl);
+			exit;
+		}
+
+		if ($id == ROOT_USER) {
+			$template->message($LNG['ad_authlevel_error_3'], $backUrl);
+			exit;
+		}
+
+		if ($id == $USER['id']) {
+			$template->message($LNG['ad_authlevel_error_self'], $backUrl);
+			exit;
+		}
+
+		$target	= $GLOBALS['DATABASE']->getFirstRow("SELECT `id`, `authlevel` FROM ".USERS." WHERE `id` = ".((int) $id)." AND `universe` = ".((int) Universe::getEmulated()).";");
+		if (empty($target)) {
+			$template->message($LNG['ad_authlevel_error_notfound'], $backUrl);
+			exit;
+		}
+
+		$GLOBALS['DATABASE']->query("UPDATE ".USERS." SET `authlevel` = ".((int) $authlevel).", `rights` = NULL WHERE `id` = ".((int) $id).";");
+
+		$LOG = new Log(1);
+		$LOG->target = (int) $id;
+		$LOG->old = array('ad_authlevel_auth' => $LNG['rank_'.StaffRoles::normalize((int) $target['authlevel'])]);
+		$LOG->new = array('ad_authlevel_auth' => $LNG['rank_'.$authlevel]);
+		$LOG->save();
+
+		$template->message($LNG['ad_authlevel_succes'], $backUrl);
+		exit;
+	}
+
+	$universe	= (int) Universe::getEmulated();
+	$getMode	= HTTP::_GP('get', '');
+	$filters	= array('' => $LNG['ad_authlevel_tt'], 'mod' => $LNG['ad_authlevel_mm'], 'adm' => $LNG['ad_authlevel_aa'], 'pla' => $LNG['ad_authlevel_jj']);
+	$where		= array('adm' => ' AND `authlevel` >= '.AUTH_ADM, 'mod' => ' AND `authlevel` IN ('.AUTH_MOD.', '.AUTH_OPS.')',
+		'pla' => ' AND `authlevel` = '.AUTH_USR)[$getMode] ?? '';
+
+	$users	= $GLOBALS['DATABASE']->query("SELECT `id`, `username`, `authlevel` FROM ".USERS." WHERE `universe` = ".$universe.$where." ORDER BY `username` ASC;");
+	$UserList	= '';
+	$team		= array();
+	while ($row = $GLOBALS['DATABASE']->fetch_array($users)) {
+		$role		= $LNG['rank_'.StaffRoles::normalize((int) $row['authlevel'])];
+		$UserList	.= '<option value="'.((int) $row['id']).'">'.htmlspecialchars($row['username'], ENT_QUOTES, 'UTF-8').'&nbsp;&nbsp;('.$role.')</option>';
+	}
+	foreach (Database::get()->select('SELECT username, authlevel FROM %%USERS%% WHERE universe = :universe AND authlevel > :player
+		ORDER BY authlevel DESC, username ASC;', [':universe' => $universe, ':player' => AUTH_USR]) as $row) {
+		$team[] = array('name' => $row['username'], 'role' => $LNG['rank_'.StaffRoles::normalize((int) $row['authlevel'])]);
+	}
+
+	// What each grade may open, from the sidebar and StaffRoles; what a page keeps from the Staff grade (roles_limits).
+	require_once 'includes/classes/AdminNav.class.php';
+	$grid = AdminNav::grid(session_id());
+	foreach ($grid as &$group) {
+		foreach ($group['rows'] as &$row) {
+			$row['staffLimit']	= $row['staff'] ? ($LNG['roles_limits'][$row['page']] ?? '') : '';
+			$row['adminLimit']	= $row['founder'] ? $LNG['roles_founder'] : '';
+		}
+	}
+	unset($group, $row);
+
+	$Selector	= array();
+	foreach (StaffRoles::ASSIGNABLE as $rank) {
+		$Selector[$rank]	= $LNG['rank_'.$rank];
+	}
+
+	$template->assign_vars(array(
+		'Selector'	=> $Selector,
+		'UserList'	=> $UserList,
+		'filters'	=> $filters,
+		'filter'	=> $getMode,
+		'team'		=> $team,
+		'grid'		=> $grid,
+		'sid'		=> session_id(),
+	));
+
+	$template->show('ModerrationUsersPage.tpl');
 }

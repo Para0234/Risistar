@@ -15,7 +15,7 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-if ($USER['id'] != ROOT_USER || HTTP::_GP('sid', '') != session_id()) exit;
+if ($USER['id'] != ROOT_USER || HTTP::_GP('sid', '') != session_id()) throw new Exception("Permission error!");
 
 function ShowResetPage()
 {
@@ -73,8 +73,15 @@ function ShowResetPage()
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".USERS." WHERE `universe` = ".Universe::getEmulated()." AND `id` != '".$ID."';DELETE FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `id_owner` != '".$ID."';");
 		}
 		
-		if ($_POST['planets'] == 'on')
+		if ($_POST['planets'] == 'on') {
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `id` NOT IN (SELECT id_planet FROM ".USERS." WHERE `universe` = ".Universe::getEmulated().");UPDATE ".PLANETS." SET `id_luna` = '0' WHERE `universe` = ".Universe::getEmulated().";");
+			$homePlanets = $GLOBALS['DATABASE']->query("SELECT `id` FROM ".PLANETS." WHERE `universe` = ".Universe::getEmulated()." AND `planet_type` = '1';");
+			while ($hp = $GLOBALS['DATABASE']->fetch_array($homePlanets)) {
+				$img = $GLOBALS['DATABASE']->sql_escape(PlayerUtil::pickHomePlanetImage());
+				$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `image` = '".$img."' WHERE `id` = ".((int) $hp['id']).";");
+			}
+			$GLOBALS['DATABASE']->free_result($homePlanets);
+		}
 			
 		if ($_POST['moons']	== 'on'){
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".PLANETS." WHERE `planet_type` = '3' AND `universe` = ".Universe::getEmulated().";UPDATE ".PLANETS." SET `id_luna` = '0' WHERE `universe` = ".Universe::getEmulated().";");}
@@ -141,8 +148,10 @@ function ShowResetPage()
 		if ($_POST['messages']	==	'on')
 			$GLOBALS['DATABASE']->multi_query("DELETE FROM ".MESSAGES." WHERE `message_universe` = '".Universe::getEmulated()."';");
 
-		if ($_POST['statpoints']	==	'on')
+		if ($_POST['statpoints'] == 'on') {
 			$GLOBALS['DATABASE']->query("DELETE FROM ".STATPOINTS." WHERE `universe` = ".Universe::getEmulated().";");
+			$GLOBALS['DATABASE']->query("DELETE FROM ".RANKING_HOURLY." WHERE `universe` = ".Universe::getEmulated().";");
+		}
 
 		$template->message($LNG['re_reset_excess'], '?page=reset&sid='.session_id(), 3);
 		exit;

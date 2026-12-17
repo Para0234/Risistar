@@ -3,6 +3,7 @@
 require_once ROOT_PATH . 'includes/classes/TelemetryDetectors.class.php';
 require_once ROOT_PATH . 'includes/classes/TelemetryReview.class.php';
 require_once ROOT_PATH . 'includes/classes/TelemetryPresentation.class.php';
+require_once ROOT_PATH . 'includes/classes/AdminPickers.class.php';
 
 function ShowTelemetryPage()
 {
@@ -29,11 +30,14 @@ function ShowTelemetryPage()
 	if (!in_array($status, ['open', 'follow_up', 'dismissed'], true)) {
 		$status = 'open';
 	}
-	$actor = max(0, (int) ($_GET['account'] ?? 0));
+	$actor = AdminPickers::playerId((string) ($_GET['account'] ?? ''), $universe);
 	$id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
 	$before = max(1, (int) ($_GET['before'] ?? PHP_INT_MAX));
 	$message = '';
 	$error = '';
+	if (!$actor && trim((string) ($_GET['account'] ?? '')) !== '') {
+		$error = $LNG['telemetry_unknown_player'];
+	}
 	$case = null;
 	$account = [];
 	$warnings = [];
@@ -85,8 +89,16 @@ function ShowTelemetryPage()
 	} elseif (count($accounts) > $pageSize) {
 		$next = $accounts[$pageSize - 1]['account'];
 	}
+	$usernames = [];
+	foreach ($account['players'] ?? [] as $player) {
+		if ($player['username'] !== $LNG['telemetry_deleted_account']) {
+			$usernames[$player['id']] = $player['username'];
+		}
+	}
+	$pick = fn(int $player): string => $player ? (string) ($usernames[$player] ?? $player) : '';
 	$template = new template();
 	$template->assign_vars([
+		'telemetryPick' => ['account' => $pick($actor), 'other' => $pick((int) ($account['other'] ?? 0))],
 		'telemetryMessage' => $message,
 		'telemetryError' => $error,
 		'telemetryWarnings' => array_slice($warnings, 0, $pageSize),
@@ -220,7 +232,7 @@ function telemetryAccount(
 	int $now
 ): array {
 	global $LNG;
-	$other = max(0, (int) ($_GET['other'] ?? 0));
+	$other = AdminPickers::playerId((string) ($_GET['other'] ?? ''), $universe);
 	if ($other === $actor) {
 		$other = 0;
 	}

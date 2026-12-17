@@ -30,7 +30,7 @@ function ShowAccountDataPage()
 
 		if(!isset($OnlyQueryLogin))
 		{
-			$template->message($LNG['ac_username_doesnt'], '?page=accoutdata');
+			$template->message($LNG['ac_username_doesnt'], '?page=accountdata');
 		}
 		else
 		{
@@ -144,7 +144,6 @@ function ShowAccountDataPage()
 			$ali_cant = 0;
 			$ally_register_time = '';
 			$ali_lider = '';
-			$ali_web = '';
 			$ali_ext = '';
 			$ali_ext2 = '';
 			$ali_int = '';
@@ -184,7 +183,7 @@ function ShowAccountDataPage()
 							
 				
 				$SpecifyItemsA	= 
-				"ally_owner,id,ally_tag,ally_name,ally_web,ally_description,ally_text,ally_request,ally_image,ally_members,ally_register_time";
+				"ally_owner,id,ally_tag,ally_name,ally_description,ally_text,ally_request,ally_image,ally_members,ally_register_time";
 				
 				$AllianceQuery		= $GLOBALS['DATABASE']->getFirstRow("SELECT ".$SpecifyItemsA." FROM ".ALLIANCE." WHERE `ally_name` = '".$alianza."';");
 				
@@ -197,12 +196,11 @@ function ShowAccountDataPage()
 					$ali_cant				= $AllianceQuery['ally_members'];
 					$ally_register_time		= _date($LNG['php_tdformat'], $AllianceQuery['ally_register_time'], $USER['timezone']);
 					$ali_lider				= $AllianceQuery['ally_owner'];
-					$ali_web				= $AllianceQuery['ally_web'] != NULL ? "<a href=".$AllianceQuery['ally_web']." target=_blank>".$AllianceQuery['ally_web']."</a>" : $LNG['ac_no_web'];
 											
 						
 					if($AllianceQuery['ally_description'] != NULL)
 					{
-						$ali_ext2 = BBCode::parse($AllianceQuery['ally_description']);
+						$ali_ext2 = BBCode::parse($AllianceQuery['ally_description'], false);
 						$ali_ext  = "<a href=\"#\" rel=\"toggle[externo]\">".$LNG['ac_view_text_ext']."</a>";
 					}
 					else
@@ -213,7 +211,7 @@ function ShowAccountDataPage()
 						
 					if($AllianceQuery['ally_text'] != NULL)
 					{
-						$ali_int2 = BBCode::parse($AllianceQuery['ally_text']);
+						$ali_int2 = BBCode::parse($AllianceQuery['ally_text'], false);
 						$ali_int  = "<a href=\"#\" rel=\"toggle[interno]\">".$LNG['ac_view_text_int']."</a>";
 					}
 					else
@@ -224,7 +222,7 @@ function ShowAccountDataPage()
 						
 					if($AllianceQuery['ally_request'] != NULL)
 					{
-						$ali_sol2 = BBCode::parse($AllianceQuery['ally_request']);
+						$ali_sol2 = BBCode::parse($AllianceQuery['ally_request'], false);
 						$ali_sol  = "<a href=\"#\" rel=\"toggle[solicitud]\">".$LNG['ac_view_text_sol']."</a>";
 					}
 					else
@@ -438,7 +436,6 @@ function ShowAccountDataPage()
 				'ali_sol'						=> $ali_sol,
 				'ali_logo'						=> $ali_logo,
 				'ali_logo2'						=> $ali_logo2,
-				'ali_web'						=> $ali_web,
 				'ally_register_time'			=> $ally_register_time,
 				'ali_cant'						=> $ali_cant,
 				'alianza'						=> $alianza,
@@ -511,7 +508,6 @@ function ShowAccountDataPage()
 				'ac_int_text'					=> $LNG['ac_int_text'],
 				'ac_sol_text'					=> $LNG['ac_sol_text'],
 				'ac_image'						=> $LNG['ac_image'],
-				'ac_ally_web'					=> $LNG['ac_ally_web'],
 				'ac_total_members'				=> $LNG['ac_total_members'],
 				'ac_view_image'					=> $LNG['ac_view_image'],
 				'ac_urlnow'						=> $LNG['ac_urlnow'],

@@ -15,7 +15,7 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) exit;
+if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
 function getCronjobTimes($row,$max)
 {
@@ -58,8 +58,13 @@ function ShowCronjob()
 {
     $cronId = HTTP::_GP('id', 0);
 
-    switch (HTTP::_GP('action', 'overview')) {
+	$action = HTTP::_GP('action', 'overview');
+	if (in_array($action, ['delete', 'lock', 'unlock', 'enable'], true)) {
+		requireAdminToken();
+	}
+    switch ($action) {
         case 'edit':
+			requireAdminToken(true);
 		    ShowCronjobEdit($cronId);
         break;
         case 'delete':
@@ -88,7 +93,7 @@ function ShowCronjobEdit($post_id)
 {
 	global $LNG;
 
-	$post_name 		= 	HTTP::_GP('name', '');
+	$post_name 		= 	HTTP::_GP('name', '', true);
 	$post_min 		= 	checkPostData('min', 59);
 	$post_hours 	= 	checkPostData('hours', 23);
 	$post_month 	= 	checkPostData('month', 12);
@@ -120,6 +125,10 @@ function ShowCronjobEdit($post_id)
 			$GLOBALS['DATABASE']->query("UPDATE ".CRONJOBS." SET name = '".$GLOBALS['DATABASE']->sql_escape($post_name)."', min = '".$post_min."', hours = '".$post_hours."', month = '".$post_month."', dow = '".$post_dow."', dom = '".$post_dom."', class = '".$GLOBALS['DATABASE']->sql_escape($post_class)."' WHERE cronjobID = $post_id;");
 		else
 			$GLOBALS['DATABASE']->query("INSERT INTO ".CRONJOBS." SET name = '".$GLOBALS['DATABASE']->sql_escape($post_name)."', min = '".$post_min."', hours = '".$post_hours."', month = '".$post_month."', dow = '".$post_dow."', dom = '".$post_dom."', class = '".$GLOBALS['DATABASE']->sql_escape($post_class)."';");
+
+		// The new schedule applies now, not after the job next runs.
+		require_once 'includes/classes/Cronjob.class.php';
+		Cronjob::reCalculateCronjobs($post_id != 0 ? $post_id : $GLOBALS['DATABASE']->GetInsertID());
 
 		HTTP::redirectTo('admin.php?page=cronjob');
 	} else {
@@ -201,9 +210,12 @@ function ShowCronjobDetail($detail,$error_msg=NULL)
 	if ($detail != 0)
 	{
 		$CronjobRow   	= $GLOBALS['DATABASE']->uniquequery("SELECT * FROM ".CRONJOBS." WHERE cronjobID = ".$detail."");
+		if (!$CronjobRow) {
+			template::printMessage($GLOBALS['LNG']['cronjob_no_data'], true, ['?page=cronjob', 3]);
+		}
 		$template->assign_vars(array(	
 			'id'			=> $CronjobRow['cronjobID'],
-			'name'			=> isset($_POST['name'])?HTTP::_GP('name', ''):$CronjobRow['name'],
+			'name'			=> isset($_POST['name'])?HTTP::_GP('name', '', true):$CronjobRow['name'],
 			'min'			=> isset($_POST['min_all'])?array(0 => '*'):(isset($_POST['min'])?HTTP::_GP('min', array()):getCronjobTimes($CronjobRow['min'],59)),
 			'hours'			=> isset($_POST['hours_all'])?array(0 => '*'):(isset($_POST['hours'])?HTTP::_GP('hours', array()):getCronjobTimes($CronjobRow['hours'],23)),
 			'dom'			=> isset($_POST['dom_all'])?array(0 => '*'):(isset($_POST['dom'])?HTTP::_GP('dom', array()):getCronjobTimes($CronjobRow['dom'],31)),
@@ -214,8 +226,8 @@ function ShowCronjobDetail($detail,$error_msg=NULL)
 		));
 	} else {
 		$template->assign_vars(array(	
-			'id'			=> 'add',
-			'name'			=> HTTP::_GP('name', ''),
+			'id'			=> 0,
+			'name'			=> HTTP::_GP('name', '', true),
 			'min'			=> isset($_POST['min_all'])?array(0 => '*'):HTTP::_GP('min', array()),
 			'hours'			=> isset($_POST['hours_all'])?array(0 => '*'):HTTP::_GP('hours', array()),
 			'dom'			=> isset($_POST['dom_all'])?array(0 => '*'):HTTP::_GP('dom', array()),

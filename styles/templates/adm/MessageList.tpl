@@ -1,4 +1,16 @@
 {include file="overall_header.tpl"}
+{if $weights}
+<div class="adm-split adm-full">
+<section>
+<h2>Poids en base</h2>
+<table class="adm-data">
+{foreach $weights as $w}
+<tr><td>{$w.label|escape}</td><td{if !empty($w.table)} title="Lignes estimées par la base"{/if}>{$w.count|number}</td><td>{if empty($w.table)}≈ {/if}{$w.size}</td></tr>
+{/foreach}
+</table>
+</section>
+</div>
+{/if}
 <form action="admin.php?page=messagelist" method="post" id="form">
 <input type="hidden" name="side" value="{$page}" id="side">
 <table width="90%">   
@@ -54,5 +66,5 @@
 	{/foreach}
 </table>
 </form>
-<script src="scripts/admin/messageList.js"></script>
+<script src="scripts/admin/messageList.js?v={$REV}"></script>
 {include file="overall_footer.tpl"}

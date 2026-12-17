@@ -1,5 +1,6 @@
 {include file="overall_header.tpl"}
 <form action="admin.php?page=support&mode=send" method="post" id="form">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="id" value="{$ticketID}">
 <table width="70%" cellpadding="2" cellspacing="2">
 	{foreach $answerList as $answerID => $answerRow}	
@@ -41,7 +42,7 @@
 		<td style="width:70%"><input type="checkbox" name="change_status" value="1"></td>
 	</tr>	
 	<tr>
-		<td colspan="2"><input type="submit" value="{$LNG.ti_submit}" onclick="parent.rightFrame.document.location.reload();"></td>
+		<td colspan="2"><input type="submit" value="{$LNG.ti_submit}"></td>
 	</tr>
 </table>
 </form>

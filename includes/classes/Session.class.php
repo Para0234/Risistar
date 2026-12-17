@@ -51,6 +51,7 @@ class Session
 		@ini_set('session.bug_compat_warn', '0');
 		@ini_set('session.bug_compat_42', '0');
 		@ini_set('session.cookie_httponly', true);
+		@ini_set('session.cookie_samesite', 'Lax');
 		@ini_set('session.save_path', CACHE_PATH.'sessions');
 		@ini_set('upload_tmp_dir', CACHE_PATH.'sessions');
 		

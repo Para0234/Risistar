@@ -421,6 +421,21 @@ function ClearCache()
  * Admin page access follows the staff role (see StaffRoles): Administrateur gets every page,
  * Modérateur (and legacy Opérateur) the moderator pages, players nothing. users.rights is no longer read.
  */
+function adminToken(string $scope = 'admin'): string
+{
+	$id = session_id();
+	return $id === '' ? '' : hash_hmac('sha256', $scope.'.'.Universe::getEmulated(), $id);
+}
+
+function requireAdminToken(bool $postOnly = false): void
+{
+	$token = adminToken();
+	$submitted = $postOnly ? ($_POST['token'] ?? null) : ($_GET['token'] ?? null);
+	if ($token === '' || !is_string($submitted) || !hash_equals($token, $submitted)) {
+		throw new Exception('Permission error!');
+	}
+}
+
 function allowedTo($side)
 {
 	global $USER;

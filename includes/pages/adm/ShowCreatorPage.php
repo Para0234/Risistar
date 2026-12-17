@@ -17,9 +17,15 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
+// Account, planet and moon creation is reserved to administrators.
+if (!StaffRoles::isAdmin((int) $USER['authlevel'])) throw new Exception("Permission error!");
 
 function ShowCreatorPage()
 {
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
 	global $LNG, $USER;
 
 	$template	= new template();
@@ -81,6 +87,9 @@ function ShowCreatorPage()
 					$errors .= $LNG['po_complete_all2'];
 				}
 
+				if (!StaffRoles::isAssignable($UserAuth))
+					$errors .= $LNG['ad_authlevel_error_invalid'];
+
 				if (!empty($errors)) {
 					$template->message($errors, '?page=create&mode=user', 10, true);
 					exit;
@@ -96,17 +105,11 @@ function ShowCreatorPage()
 				exit;
 			}
 
+			// Joueur / Modérateur / Administrateur only (legacy Opérateur is no longer offered).
 			$AUTH			= array();
-			$AUTH[AUTH_USR]	= $LNG['user_level_'.AUTH_USR];
-			
-			if($USER['authlevel'] >= AUTH_OPS)
-				$AUTH[AUTH_OPS]	= $LNG['user_level_'.AUTH_OPS];
-				
-			if($USER['authlevel'] >= AUTH_MOD)
-				$AUTH[AUTH_MOD]	= $LNG['user_level_'.AUTH_MOD];
-				
-			if($USER['authlevel'] >= AUTH_ADM)
-				$AUTH[AUTH_ADM]	= $LNG['user_level_'.AUTH_ADM];
+			foreach (StaffRoles::ASSIGNABLE as $rank) {
+				$AUTH[$rank]	= $LNG['user_level_'.$rank];
+			}
 				
 			
 			$template->assign_vars(array(	
@@ -200,6 +203,10 @@ function ShowCreatorPage()
 				}
 
 				$planetId	= PlayerUtil::createPlanet($Galaxy, $System, $Planet, Universe::getEmulated(), $id, NULL, false, $ISUser['authlevel']);
+				if ($planetId === false) {
+					$template->message($LNG['planet_already_exists'], '?page=create&mode=planet', 3, true);
+					exit;
+				}
 						
 				$SQL  = "UPDATE ".PLANETS." SET ";
 				
