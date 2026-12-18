@@ -450,3 +450,4 @@ table.tablesorter thead tr .headerSortDown {
 .planet-sphere.sphere-v1 { transform: rotate(30deg); }
 .planet-sphere.sphere-v2 { transform: rotate(-30deg) matrix(0, 1, 1, 0, 0, 0); }
 .planet-sphere.sphere-v3 { transform: rotate(30deg) matrix(0, 1, 1, 0, 0, 0); }
+.planet-sphere[src*="/s_onchbot"] { transform: none; }

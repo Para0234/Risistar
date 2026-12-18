@@ -138,14 +138,8 @@ class ShowOverviewPage extends AbstractGamePage
 			);
 		}
 		
-		if ($PLANET['id_luna'] != 0) {
-			// The mobile moon of a Corsair can stop over a planet of someone else.
-			$sql = "SELECT id, name, image FROM %%PLANETS%% WHERE id = :lunaID AND id_owner = :userID;";
-            $Moon = $db->selectSingle($sql, array(
-                ':lunaID'   => $PLANET['id_luna'],
-                ':userID'   => $USER['id']
-            ));
-        }
+		// Only the owner's moons appear in this list, even when a visiting moon is overhead.
+		$Moon = $USER['PLANETS'][$PLANET['id_luna']] ?? [];
 
 		$moonMove = false;
 		if ($PLANET['moon_role'] == CorsairMoons::MOBILE && Corsairs::hasClass($USER)) {
@@ -256,7 +250,7 @@ class ShowOverviewPage extends AbstractGamePage
 			'news'						=> makebr($config->OverviewNewsText),
 			'planetname'				=> $PLANET['name'],
 			'defaultName'				=> PlayerUtil::hasDefaultName($PLANET['name'], $LNG),
-			'planetimage'				=> $PLANET['image'],
+			'planetimage'				=> $USER['PLANETS'][$PLANET['id']]['image'] ?? $PLANET['image'],
 			'galaxy'					=> $PLANET['galaxy'],
 			'system'					=> $PLANET['system'],
 			'planet'					=> $PLANET['planet'],

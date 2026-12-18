@@ -129,7 +129,12 @@ class GalaxyRows
 	{
 		global $LNG;
 		
-		$lastActivity	= floor((TIMESTAMP - max($this->galaxyRow['last_update'], $this->galaxyRow['m_last_update'])) / 60);
+		// A visiting moon must not signal activity for the planet's owner.
+		$last = $this->galaxyRow['last_update'];
+		if ($this->galaxyRow['m_owner'] == $this->galaxyRow['id_owner']) {
+			$last = max($last, $this->galaxyRow['m_last_update']);
+		}
+		$lastActivity = floor((TIMESTAMP - $last) / 60);
 		
 		if ($lastActivity < 15) {
 			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= $LNG['gl_activity'];

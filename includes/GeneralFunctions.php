@@ -67,7 +67,7 @@ function getPlanets($USER)
 
 	$order = $USER['planet_sort_order'] == 1 ? "DESC" : "ASC" ;
 
-	$sql = "SELECT id, name, galaxy, `system`, planet, planet_type, image, b_building, b_building_id
+	$sql = "SELECT id, name, galaxy, `system`, planet, planet_type, image, moon_role, b_building, b_building_id
 			FROM %%PLANETS%% WHERE id_owner = :userId AND destruyed = :destruyed ORDER BY ";
 
 	switch($USER['planet_sort'])
@@ -91,6 +91,15 @@ function getPlanets($USER)
 	$planetsList = array();
 
 	foreach($planetsResult as $planetRow) {
+		if (!empty($USER['class_corsair'])) {
+			if ($planetRow['id'] == $USER['id_planet']) {
+				$planetRow['image'] = CorsairMoons::SPHERE_HOME;
+			} elseif ($planetRow['moon_role'] == CorsairMoons::BASTION) {
+				$planetRow['image'] = CorsairMoons::SPHERE_BASTION;
+			} elseif ($planetRow['moon_role'] == CorsairMoons::MOBILE) {
+				$planetRow['image'] = CorsairMoons::SPHERE;
+			}
+		}
 		$planetsList[$planetRow['id']]	= $planetRow;
 	}
 
