@@ -136,7 +136,7 @@ $LNG['tt_effect'] = array(
 666 => '+2 cases / niv. de base lunaire<br>Tout constructible sur les lunes<br>+1 vaisseau MN débloqué',
 617 => 'Prix doublé à chaque niveau de Magnat ou de Stratège',
 618 => 'Prix doublé à chaque niveau de Magnat ou de Stratège',
-667 => 'Débloque les Corvettes corsaires<br>Débloque la Lune mobile',
+667 => 'Débloque les Corvettes corsaires',
 );
 
 $LNG['tech'] = array(
@@ -566,7 +566,7 @@ $LNG['shortDescription'] = array(
 664 => 'Maximisez vos ressources avec cette capacité de classe.<br><br>Mutuellement exclusif avec les autres capacités Empire.',
 665 => 'Bâtissez plus grand et plus vite.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+15 cases par planète par niveau, +1 planète aux niveaux 3 et 5.',
 666 => 'Prenez le contrôle de la lune et de la Matière Noire.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+2 cases par niveau de base lunaire, tout est constructible sur les lunes sauf le Terraformeur, +1 vaisseau MN par niveau.',
-667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune mobile le suit d\'un secteur à l\'autre et lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
+667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
 
 701 => 'Augmente la valeur d\'attaque des vaisseaux et des moyens de défense de %s%%. Le bonus n\'est que temporaire.',
 702 => 'Augmente la valeur des boucliers des vaisseaux et des moyens de défense de %s%%. Le bonus n\'est que temporaire.',
@@ -777,7 +777,7 @@ $LNG['longDescription'] = array(
 664 => 'Maximisez vos ressources avec cette capacité de classe.<br><br>Mutuellement exclusif avec les autres capacités Empire.',
 665 => 'Bâtissez plus grand et plus vite.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+15 cases par planète par niveau, +1 planète aux niveaux 3 et 5.',
 666 => 'Prenez le contrôle de la lune et de la Matière Noire.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+2 cases par niveau de base lunaire, tout est constructible sur les lunes sauf le Terraformeur, +1 vaisseau MN par niveau.<br><br>Vaisseaux MN débloqués : Nv 1 Epinglaj\', Nv 2 Hunter, Nv 3 Enforcer, Nv 4 Demolisher, Nv 5 Hoarder.',
-667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune mobile le suit d\'un secteur à l\'autre et lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
+667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
 
 701 => 'Augmente la valeur d\'attaque des vaisseaux et défenses.',
 702 => 'Augmente la valeur des vaisseaux et des boucliers et des défenses',

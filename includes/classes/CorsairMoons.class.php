@@ -303,7 +303,7 @@ class CorsairMoons
 				$db->update('UPDATE %%PLANETS%% SET moon_role = :role WHERE id = :id AND id_owner = :owner AND moon_role = 0;',
 					[':role' => self::BASTION, ':id' => $moonId, ':owner' => $user['id']]);
 				if ($db->rowCount() > 0) {
-					self::equip((int) $moonId, self::BASTION_CORVETTES);
+					self::equip((int) $moonId, self::BASTION);
 				}
 			}
 		}
@@ -330,12 +330,12 @@ class CorsairMoons
 			return false;
 		}
 		Database::get()->update('UPDATE %%PLANETS%% SET moon_role = :role WHERE id = :id;', [':role' => self::MOBILE, ':id' => $moonId]);
-		self::equip((int) $moonId, 0);
+		self::equip((int) $moonId, self::MOBILE);
 		return true;
 	}
 
-	// Raises the BUILDINGS of moon $moonId to their levels (never lowers one) and adds $corvettes Corsair Corvettes.
-	private static function equip(int $moonId, int $corvettes): void
+	// Raises the BUILDINGS of moon $moonId to their levels (never lowers one) and grants starting supplies.
+	private static function equip(int $moonId, int $role): void
 	{
 		global $resource;
 		$db = Database::get();
@@ -348,7 +348,13 @@ class CorsairMoons
 			$fields[] = '`'.$resource[$element].'` = '.max($level, $current);
 		}
 		$fields[] = 'field_current = field_current + '.$added;
-		$fields[] = '`'.$resource[280].'` = `'.$resource[280].'` + '.$corvettes;
+		$fields[] = 'deuterium = deuterium + '.($role === self::BASTION ? 1000000 : 200000);
+		if ($role === self::BASTION) {
+			foreach ([280 => self::BASTION_CORVETTES, 210 => 100, 209 => 100] as $id => $count) {
+				$column = $resource[$id];
+				$fields[] = "$column = $column + $count";
+			}
+		}
 		$db->update('UPDATE %%PLANETS%% SET '.implode(', ', $fields).' WHERE id = :id;', [':id' => $moonId]);
 	}
 
