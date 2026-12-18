@@ -1,33 +1,75 @@
-<ul id="rules">
+<ol class="rules">
 	<li>
-		<h1>1. Comptes</h1>
-		<p>Chaque joueur est autorisé à contrôler un seul compte. Chaque compte est en droit d'être joué par un seul joueur à la fois. Les dons de compte sont interdits, sauf autorisation d'un Administrateur AVANT qu'ait lieu la transmission du compte</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path fill="currentColor" fill-opacity=".16" d="M3.8 21v-1.2a6.8 6.8 0 0 1 4.4-4.8h7.6a6.8 6.8 0 0 1 4.4 4.8V21Z"/>
+			<path d="M6 10.6V9a6 6 0 0 1 12 0v1.6a6 6 0 0 1-12 0Z"/>
+			<path fill="currentColor" fill-opacity=".22" d="M8 8.6a7.6 7.6 0 0 1 8 0l-.6 3.2a7.6 7.6 0 0 1-6.8 0Z"/>
+			<path d="M4.2 8.8v2.6M19.8 8.8v2.6M9.8 9.2l2-.5"/>
+		</svg></i>
+		<h2>Comptes</h2>
+		<p><strong>Un seul compte par joueur.</strong> Le partage de compte est interdit.</p>
+		<p>Donner son compte est interdit, sauf accord d'un administrateur avant la transmission.</p>
 	</li>
 	<li>
-		<h1>2. Règle de Grogir</h1>
-		<p>L'usage de tout logiciel tiers est totalement Interdit. Y compris les macros sur le navigateur ou toute autre méthode d'automatisation. Et juste au cas où certains veulent faire les malins, l'usage d'un navigateur est autorisé.</p>
-		<p>La seule exception à cette règle est Onchbot, qui est un "joueur" entièrement joué par une IA.</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path fill="currentColor" fill-opacity=".24" d="M1.5 20.5h6.2l-1.2-3.2H2.7Z"/>
+			<path d="M4.6 17.3 8 4.5h2.6c4.5 0 5.4 2.5 5.2 6.8"/>
+			<path fill="currentColor" fill-opacity=".16" d="M12.5 20.5h-2v-3.2a6 6 0 0 1 6-6c3.5 0 6 2.5 6 6v3.2h-1.8"/>
+			<circle cx="16.8" cy="18.3" r="3.1" fill="currentColor" fill-opacity=".18"/>
+			<circle cx="16.8" cy="18.3" r=".7" fill="currentColor"/>
+		</svg></i>
+		<h2>Règle de Grogir</h2>
+		<p><strong>Aucun logiciel tiers</strong>, macros de navigateur et toute autre forme d'automatisation comprises.</p>
+		<p>Et pour ceux qui voudraient faire les malins : oui, le navigateur est autorisé.</p>
 	</li>
 	<li>
-				<h1>3. Bashing</h1>
-		<p>Il est interdit d`attaquer les lunes ou les planètes d`un joueur actif plus de 6 fois en 24 heures. Cette règle est aussi valable pour les missions de destruction de lune. Les attaques avec des sondes d`espionnage et des missiles interplanétaires ne sont pas concernées par cette règle concernant l`acharnement ("bashing").
-Le bashing d`un joueur n`est autorisé que dans le cadre de guerres entre alliances.</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path fill="currentColor" fill-opacity=".16" d="M16.5 13.7a7.2 7.2 0 1 1-7.4-7.4"/>
+			<path d="M4.8 16.4a6.6 6.6 0 0 1 3.8-4.2"/>
+			<path fill="currentColor" fill-opacity=".28" d="m12.8 11.2 1.7-4 1.2 2.5 3.6-.6-2.5 2.5 1.7 3-3.3-1.3-2.3 2.1.7-3-2.8-1.2Z"/>
+			<path d="m17.1 6.9 4.4-4.4M13.5 5 15.2 2.6M19 10.5 21.4 8.8"/>
+		</svg></i>
+		<h2>Bashing</h2>
+		<p><strong>{BASH_COUNT} attaques maximum en {BASH_HOURS} heures</strong> contre un même joueur actif, sauf entre alliances en guerre.</p>
 	</li>
 	<li>
-		<h1>4. Bugusing</h1>
-		<p>Utiliser un bug ou une erreur de programmation de façon intentionnelle afin d`en tirer un profit personnel, ou ne pas signaler un bug est strictement interdit.</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M8.8 5.2 6.8 2.6M15.2 5.2 17.2 2.6"/>
+			<path d="M8.3 8.3a3.7 3.7 0 0 1 7.4 0"/>
+			<rect x="6.7" y="8.3" width="10.6" height="12.2" rx="5.3" fill="currentColor" fill-opacity=".18"/>
+			<path d="M12 8.3v12.2M7.2 12h9.6M2.4 8.2h2.4l1.9 2.2M21.6 8.2h-2.4l-1.9 2.2M2 14h4.7M17.3 14H22M3 20l2.2-2 1.8-.8M21 20l-2.2-2-1.8-.8"/>
+		</svg></i>
+		<h2>Bugusing</h2>
+		<p><strong>Un bug se signale, il ne s'exploite pas.</strong> En profiter volontairement ou le garder pour soi est strictement interdit.</p>
 	</li>
 	<li>
-		<h1>5. Contenu interdit</h1>
-		<p>Toutes sortes de menaces IRL envers un joueur, un membre de l`équipe, un administrateur, sont interdites..
-<br />De plus, Envoyer des message spam ou faire de la publicité pour votre jeu est interdit aussi.</p><p>Et évitez d'envoyer du contenu +18, il y a potentiellement des mineurs.</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path fill="currentColor" fill-opacity=".16" d="M19.2 16.8H9.8L5 20.5v-3.7h-.4a2.1 2.1 0 0 1-2.1-2.1V6.3a2.1 2.1 0 0 1 2.1-2.1h14.8a2.1 2.1 0 0 1 2.1 2.1v8.4a2.1 2.1 0 0 1-2.3 2.1Z"/>
+			<path d="M6.3 10.5h1.6l1.3-2.5 2 5 1.8-5 1.5 2.5h3.2" stroke-opacity=".68"/>
+			<path d="M3.8 20.2 20.2 3.8" stroke-width="1.95"/>
+		</svg></i>
+		<h2>Contenu interdit</h2>
+		<p><strong>Aucune menace IRL</strong>, que ce soit envers un joueur, un membre de l'équipe ou un administrateur.</p>
+		<p>Pas de spam ni de publicité pour votre jeu. Évitez aussi le contenu +18 : il y a potentiellement des mineurs.</p>
 	</li>
 	<li>
-		<h1>6. Les alliances</h1>
-		<p>PAS PLUS DE 10 MEMBRES PAR ALLIANCE! ça sera modifiable si besoin, avec un envoi de mp global pour prévenir tout le monde. En cas d'alliance trop puissante, des règles spécifiques peuvent s'appliquer</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M8 8.2 1.8 5.5l1.9 3.9 3.6 1.4M2.8 11l2 3.2 3.3.9M16 8.2l6.2-2.7-1.9 3.9-3.6 1.4M21.2 11l-2 3.2-3.3.9"/>
+			<path fill="currentColor" fill-opacity=".2" d="M12 3.8 17.4 6.5v5.6c0 4-2.4 6.6-5.4 8.3-3-1.7-5.4-4.3-5.4-8.3V6.5Z"/>
+			<path fill="currentColor" stroke="none" d="m12 7.8 1.1 2.3 2.5.3-1.9 1.7.5 2.5-2.2-1.3-2.2 1.3.5-2.5-1.9-1.7 2.5-.3Z"/>
+		</svg></i>
+		<h2>Alliances</h2>
+		<p><strong>{ALLIANCE_MAX} membres maximum.</strong> Des règles spécifiques peuvent s'appliquer à une alliance trop puissante.</p>
 	</li>
 	<li>
-		<h1>7. Push/Pull</h1>
-		<p>Bien que le commerce soit autorisé (et même encouragé), le don de ressources sans contrepartie (ou avec une contrepartie symbolique) est interdit. Cela inclut les ressources comme les flottes. Bien que certaines tolérances puissent s'appliquer, ces tolérances seront décidées au cas par cas.</p>
+		<i class="fa" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M2.8 11.4A9.2 9.2 0 0 1 17.5 4.2M15.8 2.4l2 1.9-2.5 1.5"/>
+			<path d="M21.2 12.6A9.2 9.2 0 0 1 6.5 19.8M8.2 21.6l-2-1.9 2.5-1.5"/>
+			<path fill="currentColor" fill-opacity=".18" d="m12 7.3 4.6 2.6v5L12 17.5l-4.6-2.6v-5Z"/>
+			<path d="m7.4 9.9 4.6 2.6 4.6-2.6M12 12.5v5"/>
+		</svg></i>
+		<h2>Push / Pull</h2>
+		<p><strong>Le commerce est encouragé, les cadeaux sont interdits</strong> : ni ressources ni flottes sans contrepartie, ou contre une contrepartie symbolique.</p>
+		<p>Les éventuelles tolérances se décident au cas par cas.</p>
 	</li>
-</ul>
+</ol>
