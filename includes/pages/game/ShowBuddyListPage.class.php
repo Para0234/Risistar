@@ -51,10 +51,7 @@ class ShowBuddyListPage extends AbstractGamePage
 			$this->printMessage($LNG['bu_request_exists']);
 		}
 		
-		$sql = "SELECT username, galaxy, `system`, planet FROM %%USERS%% WHERE id = :friendID;";
-        $userData = $db->selectSingle($sql, array(
-            ':friendID'  => $id
-        ));
+		$userData = $this->friend($id);
 
 		$this->assign(array(
 			'username'	=> $userData['username'],
@@ -67,6 +64,21 @@ class ShowBuddyListPage extends AbstractGamePage
 		$this->display('page.buddyList.request.tpl');
 	}
 	
+	/** The player asked as a friend, in the current universe; the game's message when there is none. */
+	private function friend(int $id): array
+	{
+		global $LNG;
+		$row = Database::get()->selectSingle("SELECT username, galaxy, `system`, planet, lang FROM %%USERS%%
+			WHERE id = :friendID AND universe = :universe;", array(
+			':friendID'	=> $id,
+			':universe'	=> Universe::current(),
+		));
+		if (empty($row)) {
+			$this->printMessage($LNG['pl_not_exists']);
+		}
+		return $row;
+	}
+
 	function send()
 	{
 		global $USER, $LNG;
@@ -84,6 +96,7 @@ class ShowBuddyListPage extends AbstractGamePage
 		}
 
         $db = Database::get();
+        $row = $this->friend($id);
 
         $sql = "SELECT COUNT(*) as count FROM %%BUDDY%% WHERE (sender = :userID AND owner = :friendID) OR (owner = :userID AND sender = :friendID);";
         $exists = $db->selectSingle($sql, array(
@@ -111,10 +124,7 @@ class ShowBuddyListPage extends AbstractGamePage
             ':text' => $text
         ));
 
-        $sql = "SELECT username, lang FROM %%USERS%% WHERE id = :friendID;";
-        $row = $db->selectSingle($sql, array(
-            ':friendID'  => $id
-        ));
+		PlayerTelemetry::action('buddy.request', target: $id, ref: $buddyID);
 		
 		$Friend_LNG = $LNG;
 		
@@ -123,7 +133,7 @@ class ShowBuddyListPage extends AbstractGamePage
 			$Friend_LNG->includeData(array('INGAME'));
 		}
 		
-        PlayerUtil::sendMessage($id, $USER['id'], $USER['username'], 4, $Friend_LNG['bu_new_request_title'], sprintf($Friend_LNG['bu_new_request_body'], $row['username'], $USER['username']), TIMESTAMP);
+        PlayerUtil::sendMessage($id, $USER['id'], $USER['username'], 1, $Friend_LNG['bu_new_request_title'], sprintf($Friend_LNG['bu_new_request_body'], $row['username'], $USER['username']), TIMESTAMP);
 
 		$this->printMessage($LNG['bu_request_send']);
 	}
@@ -135,13 +145,13 @@ class ShowBuddyListPage extends AbstractGamePage
 		$id	= HTTP::_GP('id', 0);
 		$db = Database::get();
 
-        $sql = "SELECT COUNT(*) as count FROM %%BUDDY%% WHERE id = :id AND (sender = :userID OR owner = :userID);";
-        $isAllowed = $db->selectSingle($sql, array(
+        $sql = "SELECT IF(sender = :userID, owner, sender) AS friend FROM %%BUDDY%% WHERE id = :id AND (sender = :userID OR owner = :userID);";
+        $friend = $db->selectSingle($sql, array(
             ':id'  => $id,
             ':userID' => $USER['id']
-        ), 'count');
+        ), 'friend');
 
-		if($isAllowed)
+        if($friend)
 		{
 			$sql = "SELECT COUNT(*) as count FROM %%BUDDY_REQUEST%% WHERE id = :id;";
             $isRequest = $db->selectSingle($sql, array(
@@ -163,13 +173,16 @@ class ShowBuddyListPage extends AbstractGamePage
 					$Enemy_LNG->includeData(array('INGAME'));
 				}
 
-				PlayerUtil::sendMessage($requestData['id'], $USER['id'], $USER['username'], 4, $Enemy_LNG['bu_rejected_request_title'], sprintf($Enemy_LNG['bu_rejected_request_body'], $requestData['username'], $USER['username']), TIMESTAMP);
+				PlayerUtil::sendMessage($requestData['id'], $USER['id'], $USER['username'], 1, $Enemy_LNG['bu_rejected_request_title'], sprintf($Enemy_LNG['bu_rejected_request_body'], $requestData['username'], $USER['username']), TIMESTAMP);
 			}
 
             $sql = "DELETE b.*, r.* FROM %%BUDDY%% b LEFT JOIN %%BUDDY_REQUEST%% r USING (id) WHERE b.id = :id;";
             $db->delete($sql, array(
                 ':id'       => $id,
             ));
+			if ($db->rowCount()) {
+				PlayerTelemetry::action('buddy.delete', target: $friend, ref: $id);
+			}
         }
 		$this->redirectTo("game.php?page=buddyList");
 	}
@@ -196,6 +209,7 @@ class ShowBuddyListPage extends AbstractGamePage
         $sender = $db->selectSingle($sql, array(
             ':id'       => $id
         ));
+		PlayerTelemetry::action('buddy.accept', target: $sender['sender'], ref: $id);
 		
 		$Friend_LNG = $LNG;
 		
@@ -204,7 +218,7 @@ class ShowBuddyListPage extends AbstractGamePage
 			$Friend_LNG->includeData(array('INGAME'));
 		}
 
-		PlayerUtil::sendMessage($sender['sender'], $USER['id'], $USER['username'], 4, $Friend_LNG['bu_accepted_request_title'], sprintf($Friend_LNG['bu_accepted_request_body'], $sender['username'], $USER['username']), TIMESTAMP);
+		PlayerUtil::sendMessage($sender['sender'], $USER['id'], $USER['username'], 1, $Friend_LNG['bu_accepted_request_title'], sprintf($Friend_LNG['bu_accepted_request_body'], $sender['username'], $USER['username']), TIMESTAMP);
 
 		$this->redirectTo("game.php?page=buddyList");
 	}
@@ -247,6 +261,7 @@ class ShowBuddyListPage extends AbstractGamePage
 			'otherRequestList'	=> $otherRequestList,
 		));
 		
+		$this->tplObj->loadscript('buddySearch.js');
 		$this->display('page.buddyList.default.tpl');
 	}
 }

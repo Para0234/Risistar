@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  2Moons 
+ *  2Moons
  *   by Jan-Otto Kröpke 2009-2016
  *
  * For the full copyright and license information, please view the LICENSE
@@ -15,74 +15,51 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
+require_once 'includes/classes/BattleHall.class.php';
+
 class ShowBattleHallPage extends AbstractGamePage
 {
 	public static $requireModule = MODULE_BATTLEHALL;
 
 	function __construct()
-    {
+	{
 		parent::__construct();
 	}
 
 	function show()
 	{
 		global $USER, $LNG;
-		$order  = HTTP::_GP('order', 'units');
-		$sort   = HTTP::_GP('sort', 'desc');
-		$sort   = strtoupper($sort) === "DESC" ? "DESC" : "ASC";
-		if ($order !== 'date' && $order !== 'units') {
-			$order = 'units';
+
+		$list = BattleHall::listName((string) HTTP::_GP('list', 'players'));
+		$order = HTTP::_GP('order', 'units') === 'date' ? 'date' : 'units';
+		// Medals and the podium belong to the ranking: the most destroyed units first.
+		$ranking = $order === 'units';
+
+		// The biggest or the newest fights, first.
+		$here = 'game.php?page=battleHall&list='.$list;
+		$sortLinks = array();
+		foreach (array_keys(BattleHall::ORDERS) as $key) {
+			$sortLinks[$key] = $here.'&order='.$key;
 		}
 
-		switch($order)
-		{
-			case 'date':
-				$key = '%%TOPKB%%.time '.$sort;
-				break;
-			case 'units':
-			default:
-				$key = '%%TOPKB%%.units '.$sort;
-				break;
+		$rows = BattleHall::fights(Universe::current(), TIMESTAMP, (int) $USER['id'], $list, $order);
+		foreach ($rows as &$row) {
+			$row['date']	= _date($LNG['php_tdformat'], $row['time'], $USER['timezone']);
+			$row['ago']		= BattleHall::age($row['age']);
+			// Short form from 10 000 on, one decimal at most: 64,5 K, 261,1 M.
+			$row['compact']	= BattleHall::compactUnits($row['units'], 10000, 1);
+			$row['exact']	= preg_replace('/(?<=\d)(?=(?:\d{3})+$)/', '.', $row['units']);
 		}
-
-		$db = Database::get();
-		$sql = "SELECT *, (
-			SELECT DISTINCT
-			IF(%%TOPKB_USERS%%.username = '', GROUP_CONCAT(%%USERS%%.username SEPARATOR ' & '), GROUP_CONCAT(%%TOPKB_USERS%%.username SEPARATOR ' & '))
-			FROM %%TOPKB_USERS%%
-			LEFT JOIN %%USERS%% ON uid = %%USERS%%.id
-			WHERE %%TOPKB_USERS%%.rid = %%TOPKB%%.rid AND role = 1
-		) as attacker,
-		(
-			SELECT DISTINCT
-			IF(%%TOPKB_USERS%%.username = '', GROUP_CONCAT(%%USERS%%.username SEPARATOR ' & '), GROUP_CONCAT(%%TOPKB_USERS%%.username SEPARATOR ' & '))
-			FROM %%TOPKB_USERS%% INNER JOIN %%USERS%% ON uid = id
-			WHERE %%TOPKB_USERS%%.rid = %%TOPKB%%.`rid` AND `role` = 2
-		) as defender
-		FROM %%TOPKB%% WHERE universe = :universe ORDER BY ".$key." LIMIT 100;";
-
-		$top = $db->select($sql, array(
-			':universe' => Universe::current()
-		));
-
-		$TopKBList	= array();
-		foreach($top as $data)
-		{
-			$TopKBList[]	= array(
-				'result'	=> $data['result'],
-				'date'		=> _date($LNG['php_tdformat'], $data['time'], $USER['timezone']),
-				'time'		=> TIMESTAMP - $data['time'],
-				'units'		=> $data['units'],
-				'rid'		=> $data['rid'],
-				'attacker'	=> $data['attacker'],
-				'defender'	=> $data['defender'],
-			);
-		}
+		unset($row);
 
 		$this->assign(array(
-			'TopKBList'		=> $TopKBList,
-			'sort'			=> $sort,
-			'order'			=> $order,
+			'rows'		=> $rows,
+			'list'		=> $list,
+			'order'		=> $order,
+			'ranking'	=> $ranking,
+			'sortLinks'	=> $sortLinks,
+			'lists'		=> array_keys(BattleHall::LISTS),
+			'delayHours'=> BattleHall::LIST_DELAY / 3600,
 		));
 
 		$this->display('page.battleHall.default.tpl');

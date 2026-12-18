@@ -22,9 +22,20 @@ function ShowSearchPage()
 	global $LNG, $USER;
 	
 	$deleteMode = HTTP::_GP('delete', '');
-	if ($deleteMode === 'user') {
-        PlayerUtil::deletePlayer((int) HTTP::_GP('user', 0));
-        message($LNG['se_delete_succes_p'], '?page=search&search=users&minimize=on', 2);
+	if ($deleteMode !== '') {
+		requireAdminToken();
+	}
+	if ($deleteMode !== '' && !StaffRoles::isAdmin((int) $USER['authlevel'])) {
+		// Deleting players, planets or moons is reserved to administrators (the buttons are hidden too).
+		message($LNG['se_delete_forbidden'], '?page=search', 3);
+	} elseif ($deleteMode === 'user') {
+		$deleteUserId = (int) HTTP::_GP('user', 0);
+		if ($deleteUserId <= 0 || $deleteUserId == ROOT_USER || $deleteUserId == $USER['id']) {
+			message($LNG['se_delete_forbidden'], '?page=search&search=users&minimize=on', 3);
+		} else {
+			PlayerUtil::deletePlayer($deleteUserId);
+			message($LNG['se_delete_succes_p'], '?page=search&search=users&minimize=on', 2);
+		}
 	} elseif ($deleteMode === 'planet'){
 		PlayerUtil::deletePlanet((int) HTTP::_GP('planet', 0));
         message($LNG['se_delete_succes_p'], '?page=search&search=planet&minimize=on', 2);
@@ -432,7 +443,7 @@ function MyCrazyLittleSearch($SpecifyItems, $WhereItem, $SpecifyWhere, $SpecialS
 				if ($USER['authlevel'] == AUTH_ADM)
 				{
 					$deleteQuestion = htmlspecialchars($LNG['ul_sure_you_want_dlte'].' '.$WhileResult[1].'?', ENT_QUOTES, 'UTF-8');
-					$DELETEBUTTON = $WhileResult[0] != $USER['id'] || $WhileResult[0] != ROOT_USER ? '<a href="?page=search&amp;delete=user&amp;user='.$WhileResult[0].'" border="0" data-rs-confirm="'.$deleteQuestion.'"><img src="./styles/resource/images/alliance/CLOSE.png" width="16" height="16" title='.$WhileResult[1].'></a>' : '-';
+					$DELETEBUTTON = $WhileResult[0] != $USER['id'] && $WhileResult[0] != ROOT_USER ? '<a href="?page=search&amp;token='.adminToken().'&amp;delete=user&amp;user='.$WhileResult[0].'" border="0" data-rs-confirm="'.$deleteQuestion.'"><img src="./styles/resource/images/alliance/CLOSE.png" width="16" height="16" title='.$WhileResult[1].'></a>' : '-';
 					
 					$Search['LIST']	.= "<td>".$DELETEBUTTON."</td>";
 				}
@@ -444,7 +455,7 @@ function MyCrazyLittleSearch($SpecifyItems, $WhereItem, $SpecifyWhere, $SpecialS
 					$Search['LIST']	.= "<td><a href=\"javascript:openEdit('".$WhileResult[0]."', 'planet');\" border=\"0\"><img src=\"./styles/resource/images/admin/GO.png\" title=".$LNG['se_search_edit']."></a></td>";
 					
 				if ($USER['authlevel'] == AUTH_ADM)
-					$Search['LIST']	.= '<td><a href="?page=search&amp;delete=planet&amp;planet='.$WhileResult[0].'" border="0" data-rs-confirm="'.htmlspecialchars($LNG['se_confirm_planet'].' '.$WhileResult[1], ENT_QUOTES, 'UTF-8').'"><img src="./styles/resource/images/alliance/CLOSE.png" width="16" height="16" title='.$LNG['button_delete'].'></a></td>';
+					$Search['LIST']	.= '<td><a href="?page=search&amp;token='.adminToken().'&amp;delete=planet&amp;planet='.$WhileResult[0].'" border="0" data-rs-confirm="'.htmlspecialchars($LNG['se_confirm_planet'].' '.$WhileResult[1], ENT_QUOTES, 'UTF-8').'"><img src="./styles/resource/images/alliance/CLOSE.png" width="16" height="16" title='.$LNG['button_delete'].'></a></td>';
 			}
 			
 			$Search['LIST']	.= "</tr>";
@@ -459,8 +470,8 @@ function MyCrazyLittleSearch($SpecifyItems, $WhereItem, $SpecifyWhere, $SpecialS
 	}
 	else
 	{
-		$Result['LIST']	 = "<br><table border='0px' style='background:url(images/Adm/blank.gif);' width='90%'>";
-		$Result['LIST']	.= "<tr><td style='color:#00CC33;border: 2px red solid;' height='25px'><font color=red>".$LNG['se_no_data']."</font></td></tr>";
+		$Result['LIST']	 = "<br><table class='adm-empty' width='90%'>";
+		$Result['LIST']	.= "<tr><td class='adm-empty-cell'>".$LNG['se_no_data']."</td></tr>";
 		$Result['LIST']	.= "</table>";
 		return $Result;
 	}

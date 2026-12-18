@@ -15,9 +15,10 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-if ($USER['authlevel'] == AUTH_USR)
+// Database backups are reserved to administrators.
+if ($USER['authlevel'] != AUTH_ADM || !allowedTo('ShowDumpPage'))
 {
-	throw new PagePermissionException("Permission error!");
+	throw new Exception("Permission error!");
 }
 
 function ShowDumpPage()
@@ -27,6 +28,7 @@ function ShowDumpPage()
 	switch($action)
 	{
 		case 'dump':
+		requireAdminToken(true);
 			$dbTables	= HTTP::_GP('dbtables', array());
 			if(empty($dbTables)) {
 				$template	= new template();

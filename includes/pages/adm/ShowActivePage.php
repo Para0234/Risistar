@@ -22,6 +22,9 @@ function ShowActivePage()
 	global $LNG, $USER;
 	$id = HTTP::_GP('id', 0);
 	$action = HTTP::_GP('action', '');
+	if ($action === 'delete') {
+		requireAdminToken();
+	}
 	if($action == 'delete' && !empty($id))
 		$GLOBALS['DATABASE']->query("DELETE FROM ".USERS_VALID." WHERE `validationID` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
 

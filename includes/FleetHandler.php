@@ -17,17 +17,18 @@
 
 require_once 'includes/classes/class.FlyingFleetHandler.php';
 
-FlyingFleetHandler::clearStaleLocks();
+FlyingFleetHandler::clearStaleLocksThrottled();
 
-$token	= getRandomString();
 $db		= Database::get();
+FlyingFleetHandler::startClock();
 
+// The handler keeps the token across overdue steps and always takes the earliest event.
+$token = getRandomString();
 $db->update("UPDATE %%FLEETS_EVENT%% SET `lock` = :token, lockedAt = :lockedAt WHERE `lock` IS NULL AND `time` <= :time;", array(
-	':time'		=> TIMESTAMP,
-	':token'	=> $token,
-	':lockedAt'	=> TIMESTAMP,
+	':time' => TIMESTAMP,
+	':token' => $token,
+	':lockedAt' => TIMESTAMP,
 ));
-
-if($db->rowCount() !== 0) {
+if ($db->rowCount() > 0) {
 	FlyingFleetHandler::processDueEvents($token);
 }

@@ -1,5 +1,7 @@
 {include file="overall_header.tpl"}
-<form action="" method="post">
+{include file="EditorAssets.tpl"}
+<form class="ed ed-create" action="" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <table width="45%">
 <tr><th colspan="2">{$new_title}</th></tr>
 <tr><td>{$user_reg}</td><td><input type="text" name="name"></td></tr>

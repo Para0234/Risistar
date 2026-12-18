@@ -11,6 +11,22 @@ CREATE TABLE IF NOT EXISTS telemetry_daily (
     KEY cleanup (day)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS telemetry_actions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    universe TINYINT UNSIGNED NOT NULL,
+    actor INT UNSIGNED NOT NULL,
+    at INT UNSIGNED NOT NULL,
+    kind TINYINT UNSIGNED NOT NULL,
+    planet INT UNSIGNED NOT NULL DEFAULT 0,
+    target INT UNSIGNED NOT NULL DEFAULT 0,
+    ref BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    element SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    amount DOUBLE NOT NULL DEFAULT 0,
+    data VARCHAR(128) DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY actor_actions (universe,actor,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS telemetry_events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     universe INT UNSIGNED NOT NULL,
@@ -32,11 +48,12 @@ CREATE TABLE IF NOT EXISTS telemetry_network (
     actor INT UNSIGNED NOT NULL,
     day DATE NOT NULL,
     ip VARCHAR(45) CHARACTER SET ascii NOT NULL,
+    forwarded_ip VARCHAR(45) CHARACTER SET ascii NOT NULL DEFAULT '',
     client VARCHAR(64) NOT NULL,
     requests INT UNSIGNED NOT NULL,
     first_at INT UNSIGNED NOT NULL,
     last_at INT UNSIGNED NOT NULL,
-    PRIMARY KEY (universe,actor,day,ip,client),
+    PRIMARY KEY (universe,actor,day,ip,forwarded_ip,client),
     KEY cleanup (last_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

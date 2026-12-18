@@ -33,7 +33,7 @@ $LNG['type_planet_2']	  					= 'Champ de débris';
 $LNG['type_planet_3']  						= 'Lune';
 
 $LNG['user_level_0']                        = 'Joueur';
-$LNG['user_level_1']                        = 'Modérateur';
+$LNG['user_level_1']                        = 'Staff';
 $LNG['user_level_2']                        = 'Opérateur';
 $LNG['user_level_3']                        = 'Administrateur';
 
@@ -55,6 +55,67 @@ $LNG['lm_changelog']						= 'Changelog';
 $LNG['lm_overview']							= 'Vue Générale';
 $LNG['lm_galaxy']							= 'Galaxie';
 $LNG['lm_empire']							= 'Empire';
+$LNG['lm_expeditions'] = 'Expéditions';
+$LNG['xp'] = [
+	'active' => 'Expéditions en cours',
+	'slots' => 'emplacements',
+	'fleet' => 'Flotte',
+	'sector' => 'Secteur',
+	'progress' => 'Progression',
+	'cargo' => 'Soutes',
+	'last' => 'Dernier événement',
+	'next' => 'Échéance',
+	'journal' => 'Journal',
+	'point' => 'Prochain point dans',
+	'out' => 'Trajet aller',
+	'hold' => 'Sur place · heure %d / %d',
+	'back' => 'Retour · arrivée %s',
+	'returning' => 'Retour',
+	'empty' => 'Aucune expédition en cours.',
+	'launch' => 'Envoyer une flotte',
+	'summary' => 'Bilan',
+	'fuel' => 'sans compter le carburant',
+	'period7' => '7 jours',
+	'period30' => '30 jours',
+	'period0' => 'Saison',
+	'metal' => 'Équivalent métal',
+	'points' => 'Points',
+	'trips' => 'Expéditions',
+	'gain' => 'Gain net',
+	'found' => 'Vaisseaux trouvés',
+	'loss' => 'Pertes',
+	'treasures' => 'Trésors embarqués / repérés',
+	'rate' => 'Rentabilité',
+	'daily' => 'Gain net par jour',
+	'reports' => 'Rapports d’expédition',
+	'mark' => 'Tout marquer comme lu',
+	'delete_read' => 'Supprimer les rapports lus',
+	'delete_read_short' => 'Effacer les lus',
+	'mark_short' => 'Tout lu',
+	'reports_short' => 'Rapports',
+	'delete' => 'Supprimer ce rapport (l\'expédition reste dans le bilan)',
+	'date' => 'Date',
+	'outcome' => 'Issue',
+	'ships' => 'Vaisseaux',
+	'read' => 'Lire',
+	'purged' => 'Expiré',
+	'none' => 'Aucune expédition terminée.',
+	'error' => 'Impossible de lire le rapport. Actualisez la page.',
+	'goal' => 'Fin prévue',
+	'goal_text' => 'La flotte a exploré le secteur jusqu’au bout.',
+	'black_hole' => 'Trou noir',
+	'black_hole_text' => 'La flotte a disparu dans un trou noir.',
+	'incident' => 'Incident',
+	'incident_text' => 'Un incident a interrompu l’exploration.',
+	'home' => 'Repli',
+	'home_text' => 'La flotte a fait demi-tour après un combat contre des pirates.',
+	'destroyed' => 'Destruction',
+	'destroyed_text' => 'Les pirates ont détruit la flotte.',
+	'breakdown' => 'Panne',
+	'breakdown_text' => 'Une panne a forcé la flotte à rentrer.',
+	'recalled' => 'Rappel',
+	'recalled_text' => 'La flotte a été rappelée avant la fin.',
+];
 $LNG['lm_spy_reports']						= 'Espionnage';
 $LNG['lm_fleet']							= 'Flotte';
 $LNG['lm_buildings']						= 'Bâtiments';
@@ -104,15 +165,33 @@ $LNG['nav_favorites_empty']				= 'Ajoutez des pages avec l’étoile du menu.';
 $LNG['zero_show']							= 'Afficher les lignes à 0';
 $LNG['zero_hide']							= 'Masquer les lignes à 0';
 $LNG['empire_settings']						= 'Options d\'affichage';
+$LNG['empire_page_prev']					= 'Colonnes précédentes';
+$LNG['empire_page_next']					= 'Colonnes suivantes';
 $LNG['compact_option']						= 'Nombres compactés';
+$LNG['empire_hide_moons']					= 'Cacher les lunes';
 
 //----------------------------------------------------------------------------//
 //OVERVIEW
 
-$LNG['ov_newname_specialchar']				= 'Le nom de planètes doit être constitué exclusivement de chiffres, de lettres, d\'espaces ou , _, -,..';
+$LNG['ov_newname_specialchar']				= 'Le nom de la planète peut contenir des lettres, des chiffres, des espaces et les signes « _ », « - » et « . ».';
 $LNG['ov_newname_done']						= 'Le nouveau nom a été entré!';
 $LNG['ov_planet_abandoned']					= 'La planète a été détruite!';
-$LNG['ov_principal_planet_cant_abanone']	= 'Vous ne pouvez pas abandonner votre Planète Mère !';
+// Moons of the Corsair class (CorsairMoons)
+$LNG['cm_mobile']							= 'Lune mobile';
+$LNG['cm_bastion']							= 'Bastion';
+$LNG['cm_move']								= 'Déplacer la lune';
+$LNG['cm_move_button']						= 'Déplacer';
+$LNG['cm_no_target']						= 'Aucune escale libre';
+$LNG['cm_moved']							= 'La lune est en route.';
+$LNG['cm_away']								= 'Cette lune est en route.';
+$LNG['cm_fleets']							= 'Une flotte vole vers cette lune ou en revient.';
+$LNG['cm_bad_target']						= 'Cette escale n\'est pas libre.';
+$LNG['cm_not_allowed']						= 'Cette lune ne se déplace pas.';
+$LNG['cm_event_own']						= 'Votre lune mobile arrive au-dessus de %s %s.';
+$LNG['cm_event_coming']					= 'La lune mobile de %s arrive au-dessus de votre planète %s %s.';
+$LNG['cm_event_over']						= 'La lune mobile de %s est au-dessus de votre planète %s %s depuis le %s.';
+$LNG['cm_message']						= 'La lune mobile de %s arrive au-dessus de votre planète %s [%d:%d:%d] le %s.';
+$LNG['ov_principal_planet_cant_abanone']	= 'Vous ne pouvez pas abandonner votre planète mère !';
 $LNG['ov_abandon_planet_not_possible']		= 'Une Colonie ne peut être abandonnée si il y a des mouvements de flotte depuis ou vers elle !';
 $LNG['ov_wrong_pass']						= 'Mot de passe incorrect. Essayez à nouveau !';
 $LNG['ov_have_new_message']					= 'Vous avez un nouveau message';
@@ -123,7 +202,7 @@ $LNG['ov_news']								= 'Actualités';
 $LNG['ov_place']							= 'Rang';
 $LNG['ov_of']								= 'de';
 $LNG['ov_planet']							= 'Planète';
-$LNG['ov_server_time']						= 'Heure du Serveur ';
+$LNG['ov_server_time']						= 'Date';
 $LNG['ov_events']							= 'Evènements';
 $LNG['ov_diameter']							= 'Diamètre';
 $LNG['ov_distance_unit']					= 'km';
@@ -134,15 +213,16 @@ $LNG['ov_to']								= 'à';
 $LNG['ov_position']							= 'Position';
 $LNG['ov_points']							= 'Points';
 $LNG['ov_security_request']					= 'Question de sécurité';
-$LNG['ov_security_confirm']					= 'S\'il vous plaît confirmer que la planète';
+$LNG['ov_security_confirm']					= 'Confirmez l\'abandon de %s avec votre mot de passe.';
 $LNG['ov_password']							= 'Mot de passe';
-$LNG['ov_delete_planet']					= 'Abandonner planète';
+$LNG['ov_delete_planet']					= 'Abandonner';
 $LNG['ov_planet_rename']					= 'Renommer';
+$LNG['ov_random_name']						= 'Nom au hasard';
 $LNG['ov_rename_label']						= 'Nouveau nom';
 $LNG['ov_fields']							= 'Cases';
 $LNG['ov_developed_fields']                = 'Cases occupées';
 $LNG['ov_max_developed_fields']				= 'Cases max. disponibles';
-$LNG['ov_fleet']							= 'Flottes';
+$LNG['ov_fleet']							= 'flotte';
 $LNG['ov_admins_online']					= 'Admins en ligne :';
 $LNG['ov_no_admins_online']					= 'Actuellement, aucun connecté!';
 $LNG['ov_userbanner']						= 'Bannière statistiques Utilisateur';
@@ -199,6 +279,8 @@ $LNG['gl_pos']								= 'Pos';
 $LNG['gl_planet']							= 'Planète';
 $LNG['gl_name_activity']					= 'Nom (Activité)';
 $LNG['gl_moon']								= 'Lune';
+$LNG['gl_moon_arrival']						= 'Arrivée';
+$LNG['gl_moon_arrives_in']					= 'Arrive dans';
 $LNG['gl_debris']							= 'CDR';
 $LNG['gl_player_estate']					= 'Joueur (Statut)';
 $LNG['gl_alliance']							= 'Alliance';
@@ -286,12 +368,11 @@ $LNG['spy_hide']							= 'Masquer';
 $LNG['spy_delete']							= 'Supprimer';
 $LNG['spy_delete_confirm']					= 'Supprimer ce rapport d\'espionnage ?';
 $LNG['spy_delete_yes']						= 'Oui, supprimer ce rapport';
-$LNG['spy_delete_dont_ask']					= 'Ne plus me demander';
 $LNG['spy_delete_cancel']					= 'Annuler';
+$LNG['spy_delete_dont_ask']					= 'Ne plus me demander';
 $LNG['spy_delete_all']						= 'Tout supprimer';
 $LNG['spy_delete_all_confirm']				= 'Supprimer tous les rapports d\'espionnage ?';
 $LNG['spy_delete_all_yes']					= 'Oui, tout supprimer';
-$LNG['spy_skip_delete_confirm']				= 'Ne pas confirmer la suppression';
 $LNG['spy_purge']							= 'Purge';
 $LNG['spy_purge_old']						= 'Supprimer les rapports de plus de 24 h';
 $LNG['spy_purge_old_line1']					= 'Supprimer les rapports';
@@ -301,6 +382,64 @@ $LNG['spy_purge_old_yes']					= 'Oui, supprimer ces rapports';
 $LNG['spy_destroyed_short']					= 'Sondes détruites';
 $LNG['spy_counter']							= 'Contre-esp. : %d %%';
 $LNG['spy_counter_hint']					= 'Risque que vos sondes soient détectées et détruites. Il augmente avec le nombre de sondes envoyées et le niveau d\'espionnage de la cible par rapport au vôtre. Le rapport est transmis même si les sondes sont détruites.';
+$LNG['spy_age_min']							= '%d min';
+$LNG['spy_age_hour']							= '%d h';
+$LNG['spy_age_day_hour']						= '%d j %d h';
+$LNG['spy_age_day']							= '%d j';
+$LNG['spy_age_short_min']						= '%dm';
+$LNG['spy_age_short_hour']					= '%dh';
+$LNG['spy_age_short_day']						= '%dj';
+$LNG['spy_age_short_more']					= '+%dj';
+$LNG['spy_cards_resources']					= 'Ressources';
+$LNG['spy_cards_fleet']						= 'Flotte';
+$LNG['spy_cards_defense']					= 'Défense';
+$LNG['spy_cards_buildings']					= 'Bâtiments';
+$LNG['spy_cards_research']					= 'Recherche';
+$LNG['spy_cards_no_fleet']					= 'Aucun vaisseau';
+$LNG['spy_cards_no_defense']					= 'Aucune défense';
+$LNG['spy_cards_nothing']					= 'Rien';
+$LNG['spy_cards_unseen']						= 'Non vue';
+$LNG['spy_cards_unseen_detail']				= 'Non vue par ce rapport.';
+$LNG['spy_bonus_total']						= 'Total %s';
+$LNG['spy_cards_pts']						= 'pts';
+$LNG['spy_cards_counter']					= '%d %%';
+$LNG['spy_cards_counter_title']				= 'Contre-espionnage : ';
+$LNG['spy_cards_old']						= 'Ancien rapport';
+$LNG['spy_cards_back']						= 'revenir';
+$LNG['spy_cards_reports']					= '%d rapports';
+$LNG['spy_cards_report_one']					= '1 rapport';
+$LNG['spy_cards_all_reports']				= 'Les %d rapports…';
+$LNG['spy_cards_count']						= '%d corps · %d rapports';
+$LNG['spy_cards_new_one']					= '1 nouveau';
+$LNG['spy_cards_new_count']				= '%d nouveaux';
+$LNG['spy_cards_search']						= 'Joueur, planète ou 1:229';
+$LNG['spy_cards_more']						= 'Afficher plus';
+$LNG['spy_cards_delete_body']				= 'Supprimer les rapports de ce corps';
+$LNG['spy_cards_delete_body_confirm']		= 'Supprimer les %d rapports d\'espionnage de ce corps ?';
+$LNG['spy_cards_purge_older']				= 'Anciens rapports';
+$LNG['spy_cards_purge_older_hint']			= 'garde le dernier de chaque corps';
+$LNG['spy_cards_purge_old']					= 'Plus vieux que 24 h';
+$LNG['spy_cards_purge_all']					= 'Tous les rapports';
+$LNG['spy_cards_purge_older_confirm']		= 'Supprimer %d anciens rapports ? Chaque corps garde son dernier rapport.';
+$LNG['spy_cards_purge_old_confirm']			= 'Supprimer %d rapports de plus de 24 h ?';
+$LNG['spy_cards_purge_all_confirm']			= 'Supprimer les %d rapports ?';
+$LNG['spy_cards_history']					= 'Historique';
+$LNG['spy_cards_history_hint']				= 'cliquer pour épingler';
+$LNG['spy_cards_latest']						= 'dernier';
+$LNG['spy_cards_shown']						= 'affiché';
+$LNG['spy_cards_col_age']					= 'Âge';
+$LNG['spy_cards_col_counter']				= 'C.-esp.';
+$LNG['spy_cards_col_element']				= 'Élément';
+$LNG['spy_cards_col_unit']					= 'Unité';
+$LNG['spy_cards_col_resource']				= 'Ressource';
+$LNG['spy_cards_col_level']					= 'Niveau';
+$LNG['spy_cards_col_number']					= 'Nombre';
+$LNG['spy_cards_col_stock']					= 'Stock';
+$LNG['spy_cards_latest_line']				= 'Dernier rapport, du %s';
+$LNG['spy_cards_old_line']					= 'Ancien rapport du %s';
+$LNG['spy_cards_detail']						= 'Détail du rapport';
+$LNG['spy_cards_no_match']					= 'Aucun corps ne correspond à la recherche.';
+$LNG['spy_cards_reset']						= 'Réinitialiser';
 
 //----------------------------------------------------------------------------//
 //FLEET - FLEET1 - FLEET2 - FLEET3 - FLEETACS - FLEETSHORTCUTS
@@ -310,11 +449,11 @@ $LNG['fl_r']								= '(R)';
 $LNG['fl_a']								= '(A)';
 $LNG['fl_send_back']						= 'Retour';
 $LNG['fl_acs']								= 'ACS';
-$LNG['fl_no_more_slots']					= 'Tous les slots de flotte sont utilisées';
+$LNG['fl_no_more_slots']					= 'Tous les slots de flotte sont utilisés';
 $LNG['fl_speed_title']						= 'Vitesse : ';
-$LNG['fl_continue']							= 'continuer';
-$LNG['fl_no_ships']							= 'Il n\'y a pas de vaisseaux de disponibles';
-$LNG['fl_remove_all_ships']					= 'Aucun vaissseau';
+$LNG['fl_continue']							= 'Continuer';
+$LNG['fl_no_ships']							= 'Aucun vaisseau disponible';
+$LNG['fl_remove_all_ships']					= 'Aucun vaisseau';
 $LNG['fl_select_all_ships']					= 'Tous les vaisseaux';
 $LNG['fl_fleets']							= 'Flottes';
 $LNG['fl_expeditions']						= 'Expéditions';
@@ -324,38 +463,35 @@ $LNG['fl_ammount']							= 'Vaisseaux (total)';
 $LNG['fl_beginning']						= 'Départ';
 $LNG['fl_departure']						= 'Arrivée (but)';
 $LNG['fl_destiny']							= 'Destination';
-$LNG['fl_objective']						= 'Objectif';
+$LNG['fl_objective']						= 'Temps restant';
 $LNG['fl_arrival']							= 'Arrivée (Retour)';
 $LNG['fl_info_detail']						= 'Détails Flotte';
 $LNG['fl_order']							= 'Ordre';
 $LNG['fl_new_mission_title']				= 'Nouvel Ordre : Sélectionner la flotte';
 $LNG['fl_ship_type']						= 'Type de vaisseau';
 $LNG['fl_ship_available']					= 'Disponible';
-$LNG['fl_planet_shortcut']					= '(P)';
-$LNG['fl_debris_shortcut']					= '(D)';
-$LNG['fl_moon_shortcut']					= '(M)';
+$LNG['fl_moon_shortcut']					= '(L)';
 $LNG['fl_no_shortcuts']						= 'Pas de raccourcis disponibles';
 $LNG['fl_register_shorcut']					= 'Créer';
 $LNG['fl_shortcuts']						= 'Raccourcis';
-$LNG['fl_dlte_shortcut']					= 'Supprimer';
-$LNG['fl_shortcut_add']						= 'Ajouter';
-$LNG['fl_shortcut_edition']					= 'Editer : ';
-$LNG['fl_shortcut_save']					= 'Raccourcis Sauvegardées';
 $LNG['fl_shortcut_saved']					= 'Sauvegardée !';
 $LNG['fl_no_colony']						= 'Aucune colonie présente';
 $LNG['fl_send_fleet']						= 'Envoyer une Flotte';
 $LNG['fl_fleet_speed']						= 'Vitesse';
 $LNG['fl_distance']							= 'Distance';
-$LNG['fl_shortcut_name']					= 'Nom';
 $LNG['fl_flying_time']						= 'Durée (allé simple)';
 $LNG['fl_flying_arrival']					= 'Arrivée';
 $LNG['fl_flying_return']					= 'Retour';
 $LNG['fl_fuel_consumption']					= 'Consommation en carburant';
 $LNG['fl_max_speed']						= 'Vitesse maximale';
 $LNG['fl_cargo_capacity']					= 'Capacité de chargement';
-$LNG['fl_shortcut']							= 'Raccourci';
-$LNG['fl_my_planets']						= 'Ma Planète';
-$LNG['fl_acs_title']						= 'Attaques associées';
+$LNG['fl_my_planet'] = 'Ma planète';
+$LNG['fl_my_moon'] = 'Ma lune';
+$LNG['fl_my_moons'] = 'Mes lunes';
+$LNG['fl_my_planets'] = 'Mes planètes';
+$LNG['fl_invite'] = 'Inviter';
+$LNG['fl_acs_unavailable'] = 'Cette attaque groupée est terminée ou indisponible. Aucune flotte envoyée.';
+$LNG['fl_acs_title']						= 'Attaques groupées';
 $LNG['fl_hold_time']						= 'Temps de stationnement';
 $LNG['fl_resources']						= 'Ressources';
 $LNG['fl_max']								= 'max';
@@ -363,8 +499,8 @@ $LNG['fl_hours']							= 'Heure(s)';
 $LNG['fl_resources_left']					= 'Restant';
 $LNG['fl_all_resources']					= 'Maximum de ressources chargées';
 $LNG['fl_multi_alarm']						= 'Alerte Multiple!!';
-$LNG['fl_empty_target']						= 'Pas de mission disponible (La planète exite t\'elle ?)';
-$LNG['fl_expedition_alert_message']			= 'Attention ! Les expéditions sont des missions dangereuses, vous pouvez perdre vos vaisseaux !';
+$LNG['fl_empty_target']						= 'Aucune mission disponible pour cette destination.';
+$LNG['fl_expedition_alert_message']			= 'Une expédition plus longue est plus rentable, mais aussi plus risquée !';
 $LNG['fl_dm_alert_message']					= 'Attention , si dans le %s %s a été trouvé, la flotte est détruite !';
 $LNG['fl_vacation_mode_active']				= 'Vous êtes en mode vacances';
 $LNG['fl_expedition_fleets_limit']			= 'La limite de flottes pour les expéditions est atteinte !';
@@ -383,37 +519,44 @@ $LNG['fl_return_time']						= 'Heure de retour';
 $LNG['fl_fleet']							= 'Flotte';
 $LNG['fl_player']							= 'Le joueur ';
 $LNG['fl_add_to_attack']					= ' a été invité.';
-$LNG['fl_already_invited']					= ' a été invité.';
+$LNG['fl_already_invited']					= ' est déjà dans le groupe.';
 $LNG['fl_dont_exist']						= ' n\'existe pas.';
-$LNG['fl_acs_invitation_message']			= ' vous invite a partciper à une ACS.';
-$LNG['fl_acs_invitation_title']				= 'Invitation à ACS';
-$LNG['fl_sac_of_fleet']						= 'flotte ACS';
-$LNG['fl_modify_sac_name']					= 'Modifier le nom de l\'ACS';
+$LNG['fl_acs_invitation_message']			= ' vous invite à une attaque groupée.';
+$LNG['fl_acs_invitation_title']				= 'Invitation à une attaque groupée';
+$LNG['fl_sac_of_fleet']						= 'Attaque groupée';
 $LNG['fl_members_invited']					= 'Membres invités';
-$LNG['fl_invite_members']					= 'Inviteer d\'autres membres';
+$LNG['fl_invite_members']					= 'Pseudo du joueur';
 $LNG['fl_simulate']							= 'Simuler';
 $LNG['fl_bonus']							= 'Bonus';
 $LNG['fl_bonus_attack']						= 'Attaque';
 $LNG['fl_bonus_defensive']					= 'Défense';
 $LNG['fl_bonus_shield']						= 'Bouclier';
 $LNG['fl_no_empty_derbis']					= 'Champ de débris inexistant ! ';
-$LNG['fl_acs_newname_alphanum']				= 'Le nom peut seulement être constitué de caractères alphanumériques';
-$LNG['fl_acs_change']						= 'Modification';
+$LNG['fl_acs_newname_alphanum']				= 'Nom invalide. Utilisez de 1 à 50 caractères, sans symbole spécial.';
+$LNG['fl_acs_change']						= 'Renommer';
 $LNG['fl_acs_change_name']					= 'Entrez un nouveau nom';
 $LNG['fl_error_not_avalible']				= 'La planète ne peut actuellement pas être identifiée !';
-$LNG['fl_error_empty_derbis']				= 'Pas de CDR !';
-$LNG['fl_error_no_moon']					= 'Pas de Lune présente !';
-$LNG['fl_error_same_planet']				= 'Les planètes de départ et d\'arrivé sont identiques!';
+$LNG['fl_error_empty_derbis']				= 'Aucun champ de débris à ces coordonnées.';
+$LNG['fl_error_no_moon']					= 'Aucune lune à ces coordonnées.';
+$LNG['fl_error_same_planet']				= 'Choisissez une destination différente du point de départ.';
 $LNG['fl_invalid_target']					= 'Aucune cible valide';
-$LNG['fl_no_noresource']					= 'Pas de matières premières chargées!';
+$LNG['fl_no_noresource']					= 'Chargez au moins une ressource pour effectuer un transport.';
 $LNG['fl_no_target']						= 'Aucune planète cible disponible';
-$LNG['fl_not_all_ship_avalible']			= 'Pas tous les navires présents.';
-$LNG['fl_no_expedition_slot']				= 'Vous ne pouvez pas commencer plus expéditions!';
+$LNG['fl_not_all_ship_avalible']			= 'Certains vaisseaux ne sont plus disponibles.';
+$LNG['fl_no_expedition_slot']				= 'Tous les créneaux d’expédition sont occupés.';
 $LNG['fl_invalid_mission']					= 'Mission non valide';
 $LNG['fl_bash_protection']					= 'Bash régles (protection Joueur faibles)';
+$LNG['gl_abandoned_planet']				= 'Planète abandonnée';
+$LNG['fl_lair_leaving']					= 'Ce repaire lève l’ancre.';
+$LNG['fl_lair_attacked']					= 'Vous avez atteint la limite de %d attaque(s) sur ce repaire par 24 h glissantes.';
+$LNG['fl_lair_limit']						= 'Vous avez atteint la limite de %d attaques de repaire par 24 h glissantes.';
+$LNG['fl_lair_left']						= 'Repaires : %s.';
+$LNG['fl_lair_left_daily']					= '%d attaque(s) restante(s) sur %d par 24 h glissantes';
+$LNG['fl_lair_left_each']					= '%d par repaire';
 $LNG['fl_admin_attack']						= 'Vous pouvez attaquer les administrateurs';
 $LNG['fl_target_exists']					= 'Planète cible';
 $LNG['fl_target_not_exists']				= 'La planète cible n\'existe pas!';
+$LNG['fl_expedition_needs_tech']			= 'Il faut la technologie %s pour partir en expédition.';
 $LNG['fl_only_planets_colonizable']			= 'Seuls les planètes peuvent être colonisés.';
 $LNG['fl_player_is_noob']					= 'Le joueur est dans la protection Noob!';
 $LNG['fl_player_is_strong']					= 'Le joueur est trop fort!';
@@ -427,36 +570,40 @@ $LNG['fl_hold_time_not_exists']				= 'Temps de rétention invalide.';
 $LNG['bd_dismantle']						= 'Détruire';
 $LNG['bd_interrupt']						= 'Pause';
 $LNG['bd_cancel']							= 'Annuler';
-$LNG['bd_working']							= 'En progrès';
+$LNG['bd_working']							= 'En cours';
 $LNG['bd_build']							= 'Construire';
-$LNG['bd_build_next_level']					= 'Elever au niveau ';
+$LNG['bd_build_next_level']					= 'Élever au niveau ';
 $LNG['bd_research']							= 'Recherche';
 $LNG['bd_tech']                             = 'Recherche';
 $LNG['bd_tech_next_level']                  = 'Recherche niveau ';
 $LNG['bd_add_to_list']						= 'Ajouter à la queue de production';
-$LNG['bd_no_more_fields']					= 'Plus de place sur la planète !';
-$LNG['bd_remaining']						= 'Vous avez besoin de cela en plus pour construire :';
-$LNG['bd_lab_required']						= 'Vous devez construire un laboratoire de recherche sur cette planète en premier lieu !';
+$LNG['bd_no_more_fields']					= 'Plus de place';
+$LNG['bd_destroy_failed']					= 'Le démontage a été refusé.';
+$LNG['bd_remaining']						= 'Ressources manquantes :';
+$LNG['bd_lab_required']						= 'Aucun laboratoire de recherche sur %s';
+$LNG['bd_here']								= array(1 => 'cette planète', 3 => 'cette lune');
 $LNG['bd_building_lab']						= 'Le laboratoire de recherche est élargi!';
 $LNG['bd_max_lvl']							= '(Max. Niveau: %s)';
 $LNG['bd_lvl']								= 'Niveau';
 $LNG['bd_lvl_short']						= 'Nv';
 $LNG['bd_research']							= 'Recherche pour';
-$LNG['bd_shipyard_required']				= 'Vous devez construire un chantier spatial sur cette planète en premier lieu !';
+$LNG['bd_shipyard_required']				= 'Aucun chantier spatial sur %s';
 $LNG['bd_building_shipyard']				= 'L\'usine de Nanites ou le chantier spatial est actuellement en cours de développement !';
-$LNG['bd_available']						= 'Disponible: ';
-$LNG['bd_available_short']					= 'Disp.';
+$LNG['bd_available']						= 'Stock : ';
+$LNG['bd_available_short']					= 'Stock :';
 $LNG['bd_build_ships']						= 'Construire';
-$LNG['bd_protection_shield_only_one']		= 'Une seule construction possible pour cet appareil !';
+$LNG['bd_protection_shield_only_one']		= 'Un seul possible';
 $LNG['bd_build_defenses']					= 'Construire';
 $LNG['bd_actual_production']				= 'Production actuelle:';
 $LNG['bd_completed']						= 'Terminée';
 $LNG['bd_operating']						= 'En cours';
+$LNG['bd_shipyard_queue']				= 'File d\'attente';
 $LNG['bd_continue']							= 'Continuer';
 $LNG['bd_price_for_destroy']				= 'Coût pour Destruction:';
 $LNG['bd_ready']							= 'Prêt';
 $LNG['bd_finished']							= 'Fini';
-$LNG['bd_maxlevel']							= 'Le niveau maximum est atteint';
+$LNG['bd_maxlevel']							= 'Niveau maximum';
+$LNG['bd_post_mail_round']					= 'Facteur : 23 h';
 $LNG['bd_on']								= 'sur';
 $LNG['bd_max_builds']						= 'Vous pouvez au maximum envoyer %d ordres!';
 $LNG['bd_next_level']						= 'Niveau Suivant:';
@@ -470,6 +617,7 @@ $LNG['bd_max_ships']                        = 'Max';
 $LNG['bd_max_ships_long']                   = 'Maximum unités constructibles';
 $LNG['sys_notenough_money'] 				= 'Vous n\'avez pas assez d\'argent %s <a href="./game.php?page=buildings&cp=%d&re=0">[%d:%d:%d]</a> pour construire %s. <br>Vos ressources sont : %s %s , %s %s and %s %s. <br>Le coût de construction est de : %s %s , %s %s and %s %s.';
 $LNG['sys_nomore_level'] 					= 'Vous tentez de détruire un bâtiment dont vous ne diposez plus ( %s ).';
+$LNG['sys_max_level'] 						= '%s a déjà atteint son niveau maximum.';
 $LNG['sys_buildlist'] 						= 'Liste d\'ensemble';
 $LNG['sys_techlist'] 						= 'Liste de recherche';
 $LNG['sys_buildlist_fail'] 					= 'Ne pas construire éventuellement';
@@ -489,6 +637,7 @@ $LNG['rs_sum']								= 'Total:';
 $LNG['rs_daily']							= 'Ressources par jour:';
 $LNG['rs_weekly']							= 'Ressources par semaine:';
 $LNG['rs_ress_bonus']						= 'Bonus(Officiers/Bonus-MN):';
+$LNG['rs_position_bonus']					= 'Bonus de position:';
 
 //----------------------------------------------------------------------------//
 //OFFICIERS
@@ -497,35 +646,103 @@ $LNG['of_max_lvl']							= 'Niveau Max.';
 $LNG['of_offi']								= 'Officiers';
 $LNG['of_lvl']								= 'Niveau';
 $LNG['of_dm_trade']							= '%s - Magasin';
+$LNG['of_dm_extras']						= 'Bonus temporaires';
+$LNG['of_section_toggle']				= 'Replier ou déplier';
+$LNG['of_dm_duration']						= 'Durée';
+$LNG['of_module_on']						= 'Actif';
+$LNG['of_module_off']						= 'Désactivé · visible par le staff uniquement';
+$LNG['of_module_off_short']				= 'Désactivé';
+$LNG['staff_module_off_hint']			= 'Désactivé pour les joueurs : visible par le staff uniquement';
+$LNG['staff_page_module_off']			= 'Visible staff uniquement · cette page est désactivée : les joueurs ne peuvent pas l’ouvrir.';
 $LNG['of_still']							= 'encore';
 $LNG['of_active']							= 'actif';
+$LNG['of_special_classes']					= 'Classe active';
+$LNG['of_abilities_title']					= 'Capacités de classe';
+$LNG['of_abilities_subtitle']				= 'Une capacité par groupe (verrouille les deux autres) · 5 niveaux (100 à 500 MN).';
+$LNG['of_ability_group']					= 'Groupe';
+$LNG['of_ability_group_rule']				= '1 choix parmi 3 — verrouille les 2 autres';
+$LNG['of_ability_to_choose']				= 'À choisir';
+$LNG['of_ability_chosen']					= 'Choisie';
+$LNG['of_ability_choose']					= 'Choisir';
+$LNG['of_ability_choose_confirm']			= 'Choisir « %s » ? Ce choix est définitif et verrouillera %s.';
+$LNG['of_ability_choose_confirm_group']		= 'Oh ! Tu veux %s, la %s ? Réfléchis bien avant de choisir !';
+$LNG['of_ability_choose_confirm_and']		= ' et ';
+$LNG['of_ability_upgrade']					= 'Améliorer';
+$LNG['of_ability_locked']					= 'Verrouillée';
+$LNG['of_ability_locked_hint']				= 'Verrouillé par votre choix';
+$LNG['lm_classes']							= 'Classes';
+$LNG['of_rule_choice_key']					= '1 parmi 3';
+$LNG['of_rule_choice']						= 'une seule capacité par groupe : votre choix verrouille les deux autres';
+$LNG['of_rule_cost_key']					= 'Coût linéaire';
+$LNG['of_rule_major_key']					= 'Paliers majeurs';
+$LNG['of_rule_major']						= 'niveaux 3 et 5 : +1 planète (Architecte), +1 expédition (Explorateur) ; un vaisseau MN par niveau (Savant Fou)';
+$LNG['of_ladder_label']						= 'Coût de chaque niveau';
+$LNG['of_progress']							= 'Progression';
+$LNG['of_milestone_planet']					= '+1 planète';
+$LNG['of_milestone_expedition']				= '+1 slot expédition';
+$LNG['of_milestone_expedition_short']		= '+1 slot expédition';
+$LNG['of_per_level']						= 'Par niveau';
+$LNG['of_milestones_label']					= 'Paliers';
+$LNG['of_ability_extra']					= array(
+	659 => array('-10 % Consommation de deutérium'),
+	663 => array('-15 % Frais et coût MN au Marchand'),
+	665 => array('+15 Cases par planète'),
+	666 => array('+2 cases / niv. de Base lunaire', 'Tout constructible sur les lunes', '+1 vaisseau MN débloqué'),
+);
+$LNG['of_classes_empty']					= 'Aucune capacité de classe n’est disponible pour le moment.';
+$LNG['of_wallet_title']						= 'Matière Noire et Boîte aux Lettres';
+$LNG['of_wallet_balance']					= 'Votre Matière Noire';
+$LNG['of_mail_daily']						= 'À 23 h, le facteur apporte';
+$LNG['of_mail_gauge']						= 'Jauge du niveau suivant';
+$LNG['of_mail_progress']					= 'MN gardées aux relevés de 23 h : jauge pleine, niveau suivant.';
+$LNG['of_mail_none']						= 'Construisez la Boîte aux Lettres sur votre planète mère : chaque soir à 23 h, votre Matière Noire est portée à 100 par niveau.';
+$LNG['of_tree_title']						= 'Arbre des officiers';
+$LNG['of_tree_subtitle']					= 'Deux branches, un seul sommet.';
+$LNG['of_branch_economy']					= 'Économie';
+$LNG['of_branch_military']					= 'Militaire';
+$LNG['of_tier']								= 'Palier';
+$LNG['of_tier_apex']						= 'Sommet';
+$LNG['of_others']							= 'Autres officiers';
+$LNG['of_exclusive_with']					= 'Exclusif avec';
+$LNG['of_locked_by']						= 'Verrouillé par';
+$LNG['of_reqs_missing']						= 'Prérequis manquants';
+$LNG['of_infinite_title']					= 'Officiers infinis';
+$LNG['of_infinite_subtitle']				= 'Sans niveau maximum.';
+$LNG['of_infinite_gate']					= 'Prérequis';
+$LNG['of_or']								= 'OU';
+$LNG['of_infinite_levels']					= 'Niveaux cumulés';
+$LNG['of_infinite_price']					= 'Prix partagé';
 
 //----------------------------------------------------------------------------//
 //TRADER
 
-$LNG['tr_cost_dm_trader']					= 'Le montant des frais du marchand s\'élèvent à %s %s!';
-$LNG['tr_not_enought']						= 'Vous n\'en possédez pas assez %s.';
-$LNG['tr_exchange_done']					= 'Echange réussi';
+$LNG['tr_not_enought']						= 'Vous ne possédez pas assez de %s.';
+$LNG['tr_exchange_done']					= 'Échange réussi';
 $LNG['tr_exchange_error']					= 'Le montant des ressources est erronés ou sont insuffisantes';
-$LNG['tr_call_trader']						= 'Appeler un Marchand';
-$LNG['tr_call_trader_who_buys']				= 'Appeler un Marchand qui achète du ';
 $LNG['tr_call_trader_submit']				= 'Appeler un Marchand';
-$LNG['tr_exchange_quota']					= 'Le taux d\'échange est 2/1/0.5';
-$LNG['tr_sell']								= 'Echanger contre';
-$LNG['tr_resource']							= 'Ressources';
-$LNG['tr_amount']							= 'Quantité';
-$LNG['tr_quota_exchange']					= 'Taux d\'échange';
-$LNG['tr_exchange']							= 'Echanger';
+$LNG['tr_exchange']							= 'Échanger';
+$LNG['tr_trader_margin']					= 'Dont frais du marchand :';
+$LNG['tr_trade_dm_cost']					= 'Coût de l\'échange : %s %s';
+$LNG['tr_max_long']						= 'Le maximum que vos ressources permettent d\'acheter';
+$LNG['tr_trader_preview']					= 'Il vous faut %s %s pour valider l\'échange.';
+$LNG['tr_pick_resource']					= 'Choisissez la ressource que vous vendez.';
+$LNG['tr_card_for']						= 'Contre %s et %s';
+$LNG['tr_stock']							= 'Sur la planète';
+$LNG['tr_you_get']							= 'Vous recevez';
+$LNG['tr_you_pay']							= 'Vous payez';
+$LNG['tr_change_resource']					= 'Changer de ressource';
 
 //----------------------------------------------------------------------------//
 //TECHTREE
-$LNG['tt_requirements']						= 'Pré Requis';
+$LNG['tt_requirements']						= 'Prérequis';
+$LNG['tt_effects']							= 'Effets';
 $LNG['tt_lvl']								= 'niveau ';
+$LNG['tt_or']								= 'ou';
 
 //----------------------------------------------------------------------------//
 //INFOS
 $LNG['in_jump_gate_no_target']				= 'Cette cible n\est pas disponible a travers le portail.';
-$LNG['in_jump_gate_done']					= 'La porte de sauts vient d\'être utilisée, le prochain saut pourra être effectué dans : ';
+$LNG['in_jump_gate_done']					= 'La porte de sauts vient d\'être utilisée, le prochain saut pourra être effectué dans : %s';
 $LNG['in_jump_gate_error_data']				= 'Erreur, données pour le saut incorrectes !';
 $LNG['in_jump_gate_not_ready_target']		= 'La porte de sauts n\'est pas prête sur la lune d\'arrivée, elle sera prête dans ';
 $LNG['in_jump_gate_doesnt_have_one']		= 'Vous n\'avez pas de porte de sauts sur la lune !';
@@ -562,21 +779,22 @@ $LNG['in_bonus'] 							= 'Bonus:';
 
 //----------------------------------------------------------------------------//
 //MESSAGES
-$LNG['mg_type'][0]    						= 'Rapport(s) d\'espionnage';
-$LNG['mg_type'][1]    						= 'Message(s) de joueur(s)';
-$LNG['mg_type'][2]   						= 'Message(s) d\'alliance';
-$LNG['mg_type'][3]    						= 'Rapport(s) de combat(s)';
-$LNG['mg_type'][4]    						= 'Message(s) du système';
-$LNG['mg_type'][5]    						= 'Rapports(s) de transport(s)';
-$LNG['mg_type'][15]   						= 'Rapport(s) d\'expédition(s)';
-$LNG['mg_type'][50]							= 'Nouvelle(s) du jeu';
-$LNG['mg_type'][99]   						= 'Rapport(s) de construction';
-$LNG['mg_type'][100]						= 'Voir tous les messages';
+$LNG['mg_type'][0]    						= 'Contre-espionnage';
+$LNG['mg_type'][1]    						= 'Messages de joueurs';
+$LNG['mg_type'][2]   						= 'Messages d\'alliance';
+$LNG['mg_type'][3]    						= 'Rapports de combat';
+$LNG['mg_type'][4]    						= 'Messages du système';
+$LNG['mg_type'][5]    						= 'Flottes';
+$LNG['mg_type'][15]   						= 'Rapports d\'expédition';
+$LNG['mg_type'][50]							= 'Nouvelles du jeu';
+$LNG['mg_type'][99]   						= 'Rapports de construction';
+$LNG['mg_type'][100]						= 'Tous les messages';
 $LNG['mg_type'][999]						= 'Boîte d\'envoi';
 $LNG['mg_no_subject']						= 'Pas de sujet';
 $LNG['mg_no_text']							= 'Aucun texte fourni';
 $LNG['mg_msg_sended']						= 'Message envoyé !';
 $LNG['mg_delete_marked']					= 'Supprimer le(s) message(s) sélectionné(s)';
+$LNG['mg_clear_outbox'] = 'Vider la boîte d’envoi';
 $LNG['mg_delete_type_all']					= 'Supprimer tous les messages de ce type';
 $LNG['mg_delete_unmarked']					= 'Supprimer tous les messages non sélectionnés';
 $LNG['mg_delete_all']						= 'Supprimer tous les messages';
@@ -592,7 +810,7 @@ $LNG['mg_total']							= 'Total';
 $LNG['mg_game_operators']					= 'Opérateurs de jeu';
 $LNG['mg_error']							= 'Destinataire introuvable !';
 $LNG['mg_overview']							= 'Nouvelles Administration';
-$LNG['mg_send_new']							= 'Ecrire un message';
+$LNG['mg_send_new']							= 'Écrire un message';
 $LNG['mg_send_to']							= 'Destinataire';
 $LNG['mg_message']							= 'Message';
 $LNG['mg_characters']						= 'Caractères';
@@ -604,10 +822,18 @@ $LNG['mg_answer_to']						= 'Répondre à:';
 $LNG['mg_write_mail_to_ops']				= 'Rédiger un e-mail à';
 $LNG['mg_page']								= 'Page';
 $LNG['mg_read_marked']						= 'Marquer les messages sélectionnés comme lus';
-$LNG['mg_read_type_all']					= 'Tous les messages de ce type en lecture';
+$LNG['mg_read_type_all']					= 'Tous les messages de ce type comme lus';
 $LNG['mg_read_all']							= 'Marquer tous les messages comme lus';
 $LNG['mg_confirm']							= 'Confirmer';
 $LNG['mg_receiver_block_pm']				= 'Le destinataire block la réception de message privé...';
+$LNG['mg_no_messages']						= 'Aucun message';
+$LNG['mg_fleet_kind'][0]					= 'Tous';
+$LNG['mg_fleet_kind'][1]					= 'Retours';
+$LNG['mg_fleet_kind'][2]					= 'Transports reçus';
+$LNG['mg_fleet_kind'][3]					= 'Recyclage';
+$LNG['mg_fleet_kind'][4]					= 'Stationnement';
+$LNG['mg_fleet_kind'][5]					= 'Transports internes';
+$LNG['mg_fleet_kind'][6]					= 'Transports envoyés';
 
 
 //----------------------------------------------------------------------------//
@@ -621,14 +847,16 @@ $LNG['al_request'] 							= 'Candidature';
 $LNG['al_click_to_send_request'] 			= 'Cliquer ici pour envoyer votre candidature à l\'Alliance';
 $LNG['al_tag_required'] 					= 'Tag Alliance manquant.';
 $LNG['al_name_required'] 					= 'Nom d\'alliance manquant.';
+$LNG['al_tag_taken'] = 'Le tag %s est déjà utilisé.';
 $LNG['al_already_exists'] 					= 'L\'Alliance %s existe déjà.';
 $LNG['al_created'] 							= 'L\'Alliance %s a été créée !';
 $LNG['al_continue'] 						= 'continuer';
 $LNG['al_alliance_closed'] 					= 'Cette Alliance n\'accepte pas de nouveaux membres.';
-$LNG['al_request_confirmation_message']		= 'Message envoyé. Vous allez recevoir un message vous signalant si vous êtes accepté ou non. <br><a href="game.php?page=alliance">back</a>';
-$LNG['al_default_request_text']				= 'Le leader de l\'Alliance n\'a pas crée de texte de candidature type ou n\'a pas d\'exigences particulières.';
+$LNG['al_alliance_full']					= 'Cette alliance est complète : %d membres maximum.';
+$LNG['al_request_confirmation_message']		= 'Message envoyé. Vous allez recevoir un message vous signalant si vous êtes accepté ou non.';
+$LNG['al_default_request_text']				= 'Le fondateur de l\'Alliance n\'a pas créé de texte de candidature type ou n\'a pas d\'exigences particulières.';
 $LNG['al_write_request'] 					= 'Rédiger une candidature à l\'Alliance %s';
-$LNG['al_request_deleted'] 					= 'Vous avez supprimer la candidature. <br> Vous pouvez créer vôtre Alliance ou en joindre une autre.';
+$LNG['al_request_deleted'] 					= 'Vous avez supprimé la candidature. <br> Vous pouvez créer votre Alliance ou en rejoindre une autre.';
 $LNG['al_request_wait_message'] 			= 'Vous avez déjà envoyé une candidature à l\'Alliance %s.';
 $LNG['al_delete_request'] 					= 'Supprimer la candidature';
 $LNG['al_cancel_request']					= 'Annuler ma candidature';
@@ -653,13 +881,13 @@ $LNG['al_founder_rank_text']				= 'Fondateur';
 $LNG['al_new_member_rank_text']				= 'Nouveau membre';
 $LNG['al_acept_request']					= 'Accepter';
 $LNG['al_you_was_acceted']					= 'Vous êtes accepté au sein de ';
-$LNG['al_hi_the_alliance']					= 'Bonjour !<br>L\'Alliance <b>;';
+$LNG['al_hi_the_alliance']					= 'Bonjour !<br>L\'alliance <b>';
 $LNG['al_has_accepted']						= '</b> a accepté votre candidature !<br>Message des fondateurs : <br>';
 $LNG['al_decline_request']					= 'Rejeter';
 $LNG['al_you_was_declined']					= 'Vous n\'avez pas été accepté dans ';
-$LNG['al_has_declined']						= '</b> l\'Alliance a rejeté votre candidature !<br>Message des fondateurs : <br>';
+$LNG['al_has_declined']						= '</b> a rejeté votre candidature !<br>Message des fondateurs : <br>';
 $LNG['al_no_requests']						= 'Pas de requêtes';
-$LNG['al_request_from']						= 'Requête de "%s"';
+$LNG['al_request_from']						= 'Candidature de "%s"';
 $LNG['al_no_request_pending']				= 'Il y a %d candidature(s)';
 $LNG['al_name']								= 'Nom';
 $LNG['al_new_name']							= 'Nouveau nom (3-30 Caractères) :';
@@ -691,9 +919,9 @@ $LNG['al_back']								= 'Retour';
 $LNG['al_actions']							= 'Actions';
 $LNG['al_sensitive_actions']				= 'Actions sensibles';
 $LNG['al_change_title']						= 'Changer';
-$LNG['al_the_alliance']						= 'de l\'Alliance';
+$LNG['al_the_alliance']						= 'de l\'alliance ';
 $LNG['al_change_submit']					= 'Changer';
-$LNG['al_reply_to_request']					= 'Réponse à la requête';
+$LNG['al_reply_to_request']					= 'Réponse à la candidature';
 $LNG['al_reason']							= 'Raison';
 $LNG['al_characters']						= 'caractères';
 $LNG['al_request_list']						= 'Liste des requêtes';
@@ -714,7 +942,7 @@ $LNG['al_circular_send_ciruclar']			= 'Envoyer un message global';
 $LNG['al_circular_alliance']                = 'Alliance ';
 $LNG['al_receiver']							= 'Bénéficiaire';
 $LNG['al_circular_send_submit']				= 'Envoyer';
-$LNG['al_circular_reset']					= 'Reset';
+$LNG['al_circular_reset']					= 'Revenir';
 $LNG['al_alliance']							= 'Alliances ';
 $LNG['al_alliance_make']					= 'Fonder votre propre Alliance';
 $LNG['al_alliance_search']					= 'Chercher une Alliance';
@@ -723,12 +951,14 @@ $LNG['al_rank']								= 'Rang';
 $LNG['al_web_site']							= 'Accueil';
 $LNG['al_inside_section']					= 'Zone interne';
 $LNG['al_make_alliance']					= 'Fonder une alliance';
-$LNG['al_make_ally_tag_required']			= 'Tag Alliance (3-8 caractères)';
-$LNG['al_make_ally_name_required']			= 'Nom de l\'Alliance (3-30 caractères)';
+$LNG['al_make_ally_tag_required']			= 'Tag Alliance (3-7 caractères)';
+$LNG['al_make_ally_name_required']			= 'Nom de l\'Alliance (3-25 caractères)';
+$LNG['al_tag_length']						= 'Le tag de l\'alliance doit contenir entre %d et %d caractères.';
+$LNG['al_name_length']						= 'Le nom de l\'alliance doit contenir entre %d et %d caractères.';
 $LNG['al_make_submit']						= 'Fonder';
 $LNG['al_find_alliances']					= 'Chercher l\'Alliance';
 $LNG['al_find_text']						= 'Chercher';
-$LNG['al_find_no_alliances']				= 'Aucune Alliance trouvé !';
+$LNG['al_find_no_alliances']				= 'Aucune alliance trouvée !';
 $LNG['al_find_submit']						= 'Chercher';
 $LNG['al_manage_ranks']						= 'Gérer les rangs';
 $LNG['al_manage_members']					= 'Gérer les membres';
@@ -741,10 +971,10 @@ $LNG['al_manage_options']					= 'Options';
 $LNG['al_manage_image']						= 'Logo Alliance';
 $LNG['al_manage_requests']					= 'Candidatures';
 $LNG['al_manage_diplo']                    	= 'Gérer la diplomatie';
-$LNG['al_requests_not_allowed']				= 'impossibles (Alliance fermée)';
-$LNG['al_requests_allowed']					= 'possible (Alliance ouverte)';
+$LNG['al_requests_not_allowed']				= 'Alliance fermée';
+$LNG['al_requests_allowed']					= 'Alliance ouverte';
 $LNG['al_requests_min_points']              = ' %s points';
-$LNG['al_manage_founder_rank']				= 'Fondateur d\'un rang';
+$LNG['al_manage_founder_rank']				= 'Nom du rang du fondateur';
 $LNG['al_configura_ranks']					= 'Configurer mes droits';
 $LNG['al_create_new_rank']					= 'Créer un nouveau rang';
 $LNG['al_create']							= 'Créer';
@@ -774,26 +1004,28 @@ $LNG['al_memberlist_off']					= 'Hors ligne';
 $LNG['al_diplo']                            = 'Diplomatie';
 $LNG['al_no_diplo']							= '-';
 $LNG['al_events']							= 'Evénements';
-$LNG['al_no_events']						= 'Il n\'y a pas actuellement d \'événement';
+$LNG['al_no_events']						= 'Il n\'y a aucun événement pour le moment.';
 $LNG['al_diplo_level'][1]                   = 'Wing';
-$LNG['al_diplo_level'][2]                   = 'Alliance ';
+$LNG['al_diplo_level'][2]                   = 'Alliance';
 $LNG['al_diplo_level'][3]                   = 'Pacte commercial';
 $LNG['al_diplo_level'][4]                   = 'Pacte de non-agression';
 $LNG['al_diplo_level'][5]                   = 'Guerre';
-$LNG['al_diplo_level'][6]					= 'Alliance secrete';
+$LNG['al_diplo_level'][6]					= 'Alliance secrète';
 $LNG['al_diplo_no_entry']                   = '- Pas de pactes existants -';
 $LNG['al_diplo_no_accept']                  = '- Pas de requête disponible -';
 $LNG['al_diplo_accept']                    	= 'Requêtes entrantes';
-$LNG['al_diplo_exists']						= 'Il existe déjà une relation diplomatique accepté valide (ou pas encore validée) avec l\'Alliance "%s"!';
+$LNG['al_diplo_exists']						= 'Il existe déjà une relation diplomatique, acceptée ou en attente, avec l\'alliance « %s » !';
 $LNG['al_diplo_accept_send']                = 'Requêtes sortantes';
 $LNG['al_diplo_create']                    	= 'Créer un nouveau pacte.';
-$LNG['al_diplo_create_done']                = 'Pacte crée avec succès.';
+$LNG['al_diplo_request']                    = 'Demande diplomatique';
+$LNG['al_diplo_war_sent'] = 'Déclaration de guerre envoyée.';
+$LNG['al_diplo_create_done']                = 'Pacte créé avec succès.';
 $LNG['al_diplo_ally']                       = 'Alliance ';
 $LNG['al_diplo_level_des']                  = 'Arche d\'Alliance';
-$LNG['al_diplo_text']                       = 'Question/Justification';
+$LNG['al_diplo_text']                       = 'Message';
 $LNG['al_diplo_accept_yes']                	= 'Pacte signé.';
-$LNG['al_diplo_accept_yes_mes']            	= 'Le pacte de %s a été crée entre les alliances %s et %s !';
-$LNG['al_diplo_accept_yes_confirm']			= 'Acceptez-vous vraiment la demander de pacte ?';
+$LNG['al_diplo_accept_yes_mes']            	= 'Le pacte de %s a été créé entre les alliances %s et %s !';
+$LNG['al_diplo_accept_yes_confirm']			= 'Acceptez-vous vraiment la demande de pacte ?';
 $LNG['al_diplo_accept_no']                  = 'Pacte rejeté.';
 $LNG['al_diplo_accept_no_mes']              = 'Le pacte de %s entre l\'Alliance %s et %s a été rejeté !';
 $LNG['al_diplo_accept_no_confirm']			= 'Déclinez-vous vraiment la demande de pacte ? ';
@@ -801,20 +1033,22 @@ $LNG['al_diplo_delete']                    	= 'Abolir le pacte.';
 $LNG['al_diplo_delete_mes']                	= 'Le pacte de %s entre les alliances %s et %s  a été levé !';
 $LNG['al_diplo_confirm_delete']           	= 'Souhaitez-vous vraiment supprimer le pacte ?';
 $LNG['al_diplo_ground']                    	= 'Raison :';
-$LNG['al_diplo_ask']                        = 'Demande de renseignements sur le pacte';
-$LNG['al_diplo_ask_mes']                    = 'Il n\'y a pas de renseignements sur le pacte (%s) entre les alliances %s et %s.<br>L\'Alliance : %s';
-$LNG['al_diplo_war']                        = 'Déclaration de la guerre';
-$LNG['al_diplo_war_mes']                    = 'L\'Alliance %s vient de donner des renseignements à l\'Alliance %s sur le pacte %s . <br>Motis :<br>%s<br><br>Information : La guerre pourra être déclarée dans 24 heures. Le bash est régulier uniquement si il est levé après 24 heures. <br>Vous trouverez plus d\information dans le <a href="index.php?page=rules" target="_blank">Règlement</a>.';
+$LNG['al_diplo_ask']                        = 'Proposition de pacte';
+$LNG['al_diplo_ask_mes'] = '%2$s propose à %3$s le pacte suivant : %1$s.<br>Motif : %4$s';
+$LNG['al_diplo_war']                        = 'Déclaration de guerre';
+$LNG['al_diplo_war_mes'] = 'L’alliance %1$s déclare la guerre à l’alliance %2$s.<br>Motif : %4$s<br><br>Pour plus d’informations, consultez le <a href="index.php?page=rules" target="_blank">règlement</a>.';
 $LNG['al_diplo_head']						= 'Gestion de la diplomatie';
 $LNG['al_diplo_same_alliance']				= 'Vous ne pouvez pas faire un pacte avec votre propre Alliance!';
 $LNG['al_diplo_no_alliance']				= 'Il n\'y a pas d\'alliance avec le nom de %s!';
-$LNG['al_diplo_info']						= '<p>Ici apparaît différents types de Alliance et peut voir vos alliances [TODO: FAQ]</p>';
+$LNG['al_diplo_info']						= '<p>Gérez ici les accords de votre alliance : pactes en cours, demandes reçues et demandes envoyées.</p>';
 $LNG['al_leave_ally']						= 'Souhaitez-vous réellement quitter l\'Alliance ?';
-$LNG['al_default_leader_name']				= 'Leader';
+$LNG['al_default_leader_name']				= 'Fondateur';
+$LNG['al_default_member_rank']				= 'Membre';
+$LNG['al_default_leader_rank']				= 'Bras droit';
 $LNG['al_rank_name']						= 'Nom';
 $LNG['al_rank_desc']['MEMBERLIST']			= 'Peut voir les membres';
-$LNG['al_rank_desc']['ONLINESTATE']			= 'Pouvez voir qui est en ligne';
-$LNG['al_rank_desc']['TRANSFER']			= 'Peut être un leader';
+$LNG['al_rank_desc']['ONLINESTATE']			= 'Peut voir qui est en ligne';
+$LNG['al_rank_desc']['TRANSFER']			= 'Peut recevoir le rang de fondateur';
 $LNG['al_rank_desc']['SEEAPPLY']			= 'Peut afficher les candidatures';
 $LNG['al_rank_desc']['MANAGEAPPLY']			= 'Peut traiter les candidatures';
 $LNG['al_rank_desc']['ROUNDMAIL']			= 'Peut envoyer message global';
@@ -824,16 +1058,67 @@ $LNG['al_rank_desc']['DIPLOMATIC']			= 'Peut gérer la diplomatie';
 $LNG['al_rank_desc']['RANKS']				= 'Peut configurer les rangs';
 $LNG['al_rank_desc']['MANAGEUSERS']			= 'Peut gérer les membres';
 $LNG['al_rank_desc']['EVENTS']			= 'Peut voir les événements';
-$LNG['al_invalid_rank_name']				= 'Le noms de rank ne peut seulement contenir des nombres, des lettres, des espaces, ou _, -.!';
+$LNG['al_invalid_rank_name']				= 'Le nom d\'un rang ne peut contenir que des lettres, des chiffres, des espaces et les signes _ - . !';
 $LNG['al_make_ally_insufficient_points']	= 'Vous n\'avez pas assez de points pour créer une alliance.<br>Il est requis %s points, vous avez %s points.';
+// S20 alliance pages and BBCode editor
+$LNG['bb_image_refused']					= 'Image refusée';
+$LNG['al_nav_overview']						= 'Vue d\'ensemble';
+$LNG['al_nav_members']						= 'Membres';
+$LNG['al_nav_ranks']						= 'Rangs & droits';
+$LNG['al_nav_applies']						= 'Candidatures';
+$LNG['al_nav_diplomacy']					= 'Diplomatie';
+$LNG['al_home_rank']						= 'Votre rang';
+$LNG['al_home_presentation']				= 'Présentation';
+$LNG['al_home_no_internal']					= 'Aucun texte interne pour le moment.';
+$LNG['al_info_apply']						= 'Postuler';
+$LNG['al_info_min_points']					= 'Points minimum requis pour postuler :';
+$LNG['al_choice_create_text']				= 'Fondez votre alliance, choisissez son tag et recrutez vos alliés.';
+$LNG['al_choice_search_text']				= 'Trouvez une alliance existante et envoyez votre candidature.';
+$LNG['al_search_results']					= 'Résultats';
+$LNG['al_kick_title']						= 'Exclure de l\'alliance';
+$LNG['al_diplo_new']						= 'Nouveau';
+$LNG['al_transfer_hint']					= 'Seuls les membres dont le rang peut recevoir le rang de fondateur apparaissent ici. Vous deviendrez simple membre.';
+$LNG['al_transfer_nobody']					= 'Aucun membre ne peut recevoir la direction : donnez d\'abord à un rang le droit « Peut recevoir le rang de fondateur ».';
+$LNG['al_options_identity']					= 'Identité';
+$LNG['al_options_public']					= 'Profil public';
+$LNG['al_options_current']					= 'actuellement';
+$LNG['al_options_max']						= 'maximum';
+$LNG['al_text_hint_external']				= 'Visible par tous les joueurs sur la fiche de l\'alliance.';
+$LNG['al_text_hint_internal']				= 'Visible uniquement par les membres, sur la page de l\'alliance.';
+$LNG['al_text_hint_apply']					= 'Pré-rempli dans le formulaire des joueurs qui postulent.';
+$LNG['al_saved_notice']						= 'Modifications enregistrées.';
+$LNG['al_image_refused_notice']				= 'Image refusée : utilisez un lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé. Le logo précédent est conservé.';
+$LNG['al_bb_toolbar']						= 'Mise en forme';
+$LNG['al_bb_bold']							= 'Gras';
+$LNG['al_bb_italic']						= 'Italique';
+$LNG['al_bb_underline']						= 'Souligné';
+$LNG['al_bb_strike']						= 'Barré';
+$LNG['al_bb_heading']						= 'Titre';
+$LNG['al_bb_center']						= 'Centrer';
+$LNG['al_bb_color']							= 'Couleur';
+$LNG['al_bb_quote']							= 'Citation';
+$LNG['al_bb_list']							= 'Liste';
+$LNG['al_bb_link']							= 'Lien';
+$LNG['al_bb_image']							= 'Image';
+$LNG['al_bb_preview']						= 'Aperçu';
+$LNG['al_bb_edit']							= 'Édition';
+$LNG['al_bb_preview_empty']					= 'Rien à afficher pour le moment.';
+$LNG['al_bb_insert']						= 'Insérer';
+$LNG['al_bb_cancel']						= 'Annuler';
+$LNG['al_bb_link_url']						= 'Adresse du lien';
+$LNG['al_bb_link_text']						= 'Texte affiché (facultatif)';
+$LNG['al_bb_image_url']						= 'Adresse directe de l\'image';
+$LNG['al_bb_image_rule']					= 'Lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé :';
+$LNG['al_bb_bad_image']						= 'Image refusée : lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé uniquement.';
+$LNG['al_bb_bad_link']						= 'Lien refusé : adresse http:// ou https:// uniquement.';
 
 //----------------------------------------------------------------------------//
 //BUDDY
 $LNG['bu_request_exists']					= 'Il y a déjà une candidature pour ce joueur !';
 $LNG['bu_cannot_request_yourself']			= 'Vous ne pouvez pas vous rajouter à votre liste d\'amis';
-$LNG['bu_request_message']					= 'Requête';
+$LNG['bu_request_message']					= 'Demande d\'ami';
 $LNG['bu_player']							= 'Joueur';
-$LNG['bu_request_text']						= 'Texte de candidature';
+$LNG['bu_request_text']						= 'Message';
 $LNG['bu_characters']						= 'caractères';
 $LNG['bu_back']								= 'Retour';
 $LNG['bu_send']								= 'Envoyer';
@@ -862,6 +1147,10 @@ $LNG['bu_accepted_request_title']			= 'Accepter l\'invitation d\'un ami!';
 $LNG['bu_accepted_request_body']			= 'Bonjour %s,<br>%s a accepté votre demande d\'ami!';
 $LNG['bu_rejected_request_title']			= 'Ami demande refusée!';
 $LNG['bu_rejected_request_body']			= 'Bonjour %s,<br>%s a refusé votre demande d\'amitié!';
+$LNG['bu_search_title']							= 'Chercher un joueur';
+$LNG['bu_search_is_friend']						= 'Ami';
+$LNG['bu_search_pending']						= 'Demande en cours';
+$LNG['bu_search_none']							= 'Aucun joueur trouvé';
 
 //----------------------------------------------------------------------------//
 //NOTES
@@ -898,6 +1187,15 @@ $LNG['st_defenses']							= 'Défense';
 $LNG['st_position']							= 'Rang';
 $LNG['st_members']							= 'Membre';
 $LNG['st_per_member']						= 'Par membre';
+$LNG['st_players_tab'] = 'Joueurs';
+$LNG['st_alliances_tab'] = 'Alliances';
+$LNG['st_draw_date'] = 'Tirage du %s';
+$LNG['st_draw_minimum'] = 'Dès %s pts';
+$LNG['st_over_day'] = 'Sur 24 h';
+$LNG['st_stable'] = 'Rang stable';
+$LNG['st_place'] = '%s place';
+$LNG['st_places'] = '%s places';
+$LNG['st_change_points'] = '%s points';
 $LNG['st_statistics']						= 'Statistiques';
 $LNG['st_updated']							= 'Mis à jour';
 $LNG['st_show']								= 'afficher';
@@ -915,7 +1213,7 @@ $LNG['sh_search_in_the_universe']			= 'Chercher dans l\'Univers';
 $LNG['sh_player_name']						= 'Nom de joueur';
 $LNG['sh_planet_name']						= 'Nom de planète';
 $LNG['sh_alliance_tag']						= 'Tag d\'une Alliance';
-$LNG['sh_alliance_name']					= 'Nom d\'une Aliiance';
+$LNG['sh_alliance_name']					= 'Nom d\'une alliance';
 $LNG['sh_search']							= 'Chercher';
 $LNG['sh_write_message']					= 'Message privé';
 $LNG['sh_buddy_request']					= 'Demande d\'ami';
@@ -939,14 +1237,17 @@ $LNG['op_admin_title_options']				= 'Options disponibles pour la gestion de votr
 $LNG['op_admin_planets_protection']			= 'Protection des planètes';
 $LNG['op_user_data']						= 'Données Utilisateur';
 $LNG['op_username']							= 'Nom d\'Utilisateur';
-$LNG['op_old_pass']							= 'Ancien Mot de Passe';
+$LNG['op_old_pass']							= 'Mot de passe actuel';
 $LNG['op_new_pass']							= 'Nouveau Mot de Passe (min. 8 caractères)';
 $LNG['op_repeat_new_pass']					= 'Nouveau Mot de Passe (répéter)';
 $LNG['op_email_adress']						= 'Adresse Email';
 $LNG['op_permanent_email_adress']			= 'Adresse Email permanente';
 $LNG['op_general_settings']					= 'Options générales';
-$LNG['op_sort_planets_by']					= 'Trier Planètes par :';
-$LNG['op_sort_kind']						= 'Ordre :';
+$LNG['op_sort_planets_by']					= 'Tri des planètes';
+$LNG['op_sort_kind']						= 'Ordre';
+$LNG['op_planet_list']						= 'Liste des planètes';
+$LNG['op_planet_list_new']					= 'Nouvelle';
+$LNG['op_planet_list_classic']				= 'D\'origine';
 $LNG['op_lang']								= 'Langage';
 $LNG['op_skin_example']						= 'Chemin du Skin';
 $LNG['op_show_skin']						= 'Affichage Skin';
@@ -955,7 +1256,7 @@ $LNG['op_galaxy_settings']					= 'Paramétrage de la vue de la galaxie ';
 $LNG['op_spy_probes_number']				= 'Nombre de sondes d\'espionnage';
 $LNG['op_toolt_data']						= 'Afficher tooltips pour';
 $LNG['op_seconds']							= 'secondes';
-$LNG['op_max_fleets_messages']				= 'Nombre maximal de messages de flottes';
+$LNG['op_max_fleets_messages']				= 'Messages d\'envoi en vue Galaxie';
 $LNG['op_show_planetmenu']					= 'Menu Vue Planète';
 $LNG['op_shortcut']							= 'Raccourcis';
 $LNG['op_show']								= 'Afficher';
@@ -970,8 +1271,18 @@ $LNG['op_dlte_account']						= 'Supprimer le compte';
 $LNG['op_email_adress_descrip']				= 'Vous pouvez changer cette adresse Email à tout moment. Celle-ci remplacera l\'adresse permanente après 7 jours sans changement.';
 $LNG['op_deactivate_ipcheck_descrip']		= 'Vérifier l\'IP signifie que la déconnexion de sécurité se produit automatiquement lorsque l\'IP change ou que deux personnes sont connectés sur un compte à partir de différentes adresses IP. Désactiver la vérification IP peut représenter un risque pour la sécurité !';
 $LNG['op_spy_probes_number_descrip']		= 'Nombre de sondes d\'espionnage qui peuvent être envoyées directement à partir de chaque scan dans le menu Galaxie.';
-$LNG['op_activate_vacation_mode_descrip']	= 'Le mode vacances vous protège pendant les absences prolongées. Il ne peut seulement être activé si il n\'y a aucune activité sur les planètes et colonies (pas de constructions de bâtiments, flottes ou défenses, aucun mouvement de flottes). A partir du moment où il est activé, vous êtes protégé des nouvelles attaques. Les attaques en cours iront à leur terme. Durant le mode vacances, la production est paramétrée à 0 et vous devrez manuellement la rétablir à 100% à votre retour. Le mode vacances dure au minimum deux jours et ne peut être désactivé avant cette échéance.';
-$LNG['op_dlte_account_descrip']				= 'Si vous cocher cette case, votre compte sera supprimé d\'ici 7 jours.';
+$LNG['op_activate_vacation_mode_descrip']	= 'Protège vos planètes des nouvelles attaques pendant une absence. S\'active seulement sans construction en cours ni flotte en vol. Dure au moins %s ; la production est à 0 jusqu\'à la sortie.';
+$LNG['op_dlte_account_descrip']				= 'Votre compte sera supprimé %d jour%s après avoir coché cette case. Décochez-la avant pour annuler.';
+$LNG['op_help']							= 'Aide';
+$LNG['op_planet_list_descrip']				= 'Nouvelle : planètes avec leur image, lunes rangées sous leur planète. D\'origine : liste simple.';
+$LNG['op_fleet_presets_descrip']			= 'Flottes enregistrées sur la page Flotte, à envoyer en un clic.';
+$LNG['op_sim_runs_descrip']				= 'Combats joués à chaque simulation : plus il y en a, plus le résultat est fiable, mais plus c\'est long.';
+$LNG['op_spy_reports_keep_descrip']		= 'Pour chaque planète ou lune espionnée, au-delà de ce nombre, les plus anciens rapports sont supprimés.';
+$LNG['op_max_fleets_messages_descrip']	= 'Lignes de suivi gardées en bas de la vue Galaxie quand vous envoyez des sondes ou des missiles depuis celle-ci.';
+$LNG['op_vacation_confirm']				= 'Le mode vacances dure au moins %s : impossible d\'en sortir avant. La production de vos planètes passe à 0. L\'activer ?';
+$LNG['op_vacation_confirm_yes']			= 'Activer';
+$LNG['op_vacation_confirm_no']			= 'Annuler';
+$LNG['op_vacation_units']				= array('day' => 'jour', 'days' => 'jours', 'hour' => 'heure', 'hours' => 'heures');
 $LNG['op_need_pass_mail']					= 'Pour changer votre adresse e-mail, vous devez entrer votre mot de passe!';
 $LNG['op_need_pass_delete']					= 'Pour supprimer votre compte, vous devez entrer votre mot de passe actuel !';
 $LNG['op_not_vaild_mail']					= 'L\'Email entré est invalide !';
@@ -986,6 +1297,67 @@ $LNG['op_change_name_pro_week']				= 'Vous pouvez modifier votre nom d\'Utilisat
 $LNG['op_change_name_exist']				= 'Le nom %s existe déjà';
 $LNG['op_active_build_messages']			= 'Actualités queue de construction';
 $LNG['op_active_spy_messages_mode']			= 'Rapports d\'espionnage résumés (sans les lignes à 0)';
+$LNG['op_spy_reports_view']					= 'Page Espionnage';
+$LNG['op_spy_view_cards']					= 'Vue cartes';
+$LNG['op_spy_view_empire']					= 'Vue tableau';
+$LNG['op_spy_reports_keep']					= 'Rapports gardés par corps espionné';
+$LNG['op_spy_delete_confirm']					= 'Confirmer la suppression des rapports d\'espionnage';
+$LNG['op_spy_keep_n']						= '%d derniers';
+$LNG['op_block_pm']							= 'Bloquer les messages privés';
+$LNG['op_combat_report_classic']			= 'Afficher les rapports de combat en format classique';
+$LNG['op_old_simulator'] = 'Ancien simulateur';
+$LNG['op_sim_runs'] = 'Combats simulés par défaut';
+$LNG['op_fleet_presets'] = 'Afficher les raccourcis de flotte';
+$LNG['op_build_sub'] = 'Niveau des bâtiments';
+$LNG['op_build_sub_options'] = array(0 => 'Badge en bas à droite', 1 => 'Badge en haut à gauche', 4 => 'Badge en haut à droite', 2 => 'Sous le nom', 3 => 'En bas de la carte');
+$LNG['op_tabs'] = array('account' => 'Compte', 'display' => 'Affichage', 'messages' => 'Messages', 'galaxy' => 'Galaxie', 'vacation' => 'Vacances', 'staff' => 'Staff');
+$LNG['sim_tools'] = [
+    'title'=>'Simulateurs', 'combat'=>'Combat', 'flight'=>'Trajets', 'cost'=>'Coûts',
+    'moon'=>'Lune', 'missiles'=>'Missiles', 'planet'=>'Planète', 'dock'=>'Ma flotte',
+	'legacy'=>'Les combats utilisent en ce moment l\'ancien moteur (S19) : le simulateur calcule avec le moteur S20, les résultats peuvent différer.',
+    'latest'=>'Dernier rapport', 'link'=>'Lien du rapport de combat',
+    'replay'=>'Rejouer', 'replayOpen'=>'Rejouer un combat', 'pasteOpen'=>'Coller un rapport',
+    'pasteHint'=>'Rapport d\'espionnage copié', 'pasteLoad'=>'Charger', 'pasted'=>'Rapport collé', 'pasteNone'=>'Aucune unité reconnue dans le texte collé',
+    'date'=>'Rapport du %s', 'format'=>'d/m à H:i', 'current'=>'rejoué avec le moteur actuel', 'absent'=>'Rapport introuvable',
+    'unseen'=>'non vu', 'origin'=>'Départ', 'target'=>'Destination', 'speed'=>'Vitesse', 'time'=>'Durée',
+    'fuel'=>'Consommation', 'calculate'=>'Calculer', 'diameter'=>'Diamètre de la lune (km)',
+    'destruction'=>'Destruction de la lune', 'fleetloss'=>'Perte des vaisseaux', 'flybonus'=>'Réduction de la durée de vol (%)', 'fuelbonus'=>'Réduction de la consommation (%)',
+    'timebonus'=>'Réduction de la durée (%)', 'labs'=>'Laboratoires',
+    'weapons'=>'Technologie Armes', 'shield'=>'Technologie Bouclier', 'interceptors'=>'Missiles d\'Interception', 'primary'=>'Cible principale', 'bonus'=>'Bonus de combat (%)', 'arrival'=>'Heure d\'arrivée', 'departure'=>'Départ', 'back'=>'Retour', 'clock'=>'d/m H:i:s', 'datehint'=>'jj/mm', 'arrivalhint'=>'Arrivée à', 'departurehint'=>'Départ à', 'landing'=>'Arrivée', 'timehint'=>'hh:mm:ss', 'sent'=>'Missiles envoyés', 'coords'=>'Cible', 'load'=>'Charger', 'mailDm'=>'MN à 23 h', 'mailNights'=>'Nuits', 'mailNightsTip'=>'Sans dépenser la matière noire reçue', 'route'=>'Trajet', 'pilot'=>'Réacteurs et réductions', 'attacker'=>'Attaquant', 'defender'=>'Défenseur', 'needed'=>'Missiles pour tout détruire', 'stopped'=>'Missiles arrêtés', 'present'=>'Présentes', 'destroyed'=>'Détruites', 'left'=>'Restantes', 'range'=>'Portée', 'systems'=>'%s systèmes · %d:%d à %d:%d',
+    'from'=>'De', 'to'=>'À', 'level'=>'Niveau', 'total'=>'Total', 'invalid'=>'Vérifiez les valeurs',
+    'build'=>'Bâtiments', 'tech'=>'Recherches', 'fleet'=>'Vaisseaux', 'defense'=>'Défenses', 'quantity'=>'Quantité',
+    'production'=>'Production', 'payback'=>'Rentabilité', 'probes'=>'Sondes', 'position'=>'Position', 'temp'=>'Température max (°C)',
+    'boosts'=>'Recherches et bonus', 'rates'=>'Équivalences', 'day'=>'j', 'hour'=>'h', 'minute'=>'min', 'resbonus'=>'Bonus classe et officiers (%)', 'energybonus'=>'Bonus d\'énergie (%)',
+    'solar'=>'Satellites solaires', 'wanted'=>'Énergie voulue', 'satellites'=>'Satellites nécessaires',
+    'planetfields'=>'Cases', 'posbonus'=>'Bonus de position', 'satyield'=>'Énergie par satellite', 'between'=>'%s à %s',
+    'price'=>'Coût (éq. métal)', 'gain'=>'Gain par heure (éq. métal)', 'refund'=>'Remboursement',
+    'spyown'=>'Votre Espionnage', 'spytarget'=>'Espionnage de la cible', 'resources'=>'Ressources', 'hidden'=>'Non visible', 'probeone'=>'sonde', 'probemany'=>'sondes',
+];
+$LNG['bs_series'] = [
+    'real'=>'Réel', 'bonus' => 'Bonus', 'total' => 'Total', 'included' => 'technologie et bonus compris',
+    'run' => 'combat', 'runs' => 'Combats', 'result' => 'Résultat', 'of' => 'sur', 'stop' => 'Arrêter',
+    'again' => 'Relancer', 'edit' => 'Modifier les flottes', 'issue' => 'Issue',
+    'victory' => 'victoire attaquant', 'drawn' => 'nul', 'defeat' => 'victoire défenseur', 'draw' => 'Nul', 'round' => 'tour en moyenne', 'rounds' => 'tours en moyenne',
+    'attLoss' => 'Pertes attaquant', 'defLoss' => 'Pertes défenseur', 'range' => '9 combats sur 10 entre %1 et %2', 'worstAtt' => 'Pire résultat pour l\'attaquant', 'bestAtt' => 'Meilleur résultat pour l\'attaquant', 'worstDef' => 'Pire résultat pour le défenseur', 'bestDef' => 'Meilleur résultat pour le défenseur',
+    'debris' => 'Débris & lune', 'moon' => 'Lune', 'balance' => 'Bilan attaquant',
+    'loot' => 'Pillage', 'fuel' => 'Carburant', 'unknown' => 'carburant non compté',
+    'none' => 'sans débris', 'half' => 'moitié', 'unit' => 'Unité',
+    'sent' => 'Envoyées', 'present' => 'Présentes', 'min' => 'Min', 'mean' => 'Moyenne', 'max' => 'Max',
+    'band' => 'Bande', 'lost' => 'Perdues', 'repaired' => 'réparées',
+    'typical' => 'Voir un combat type', 'best' => 'Voir le plus favorable', 'worst' => 'Voir le plus défavorable',
+];
+$LNG['bs_page'] = [
+    'loadSpy' => 'Charger le dernier espionnage', 'spied' => 'Espionnage du %s',
+    'unseen' => [900 => 'ressources non vues', 100 => 'recherches non vues', 200 => 'flotte non vue', 400 => 'défenses non vues'],
+    'search' => 'Chercher une unité', 'present' => 'Seulement les unités présentes', 'open' => 'Tout déplier', 'shut' => 'Tout replier',
+    'fleet' => 'Flotte %d', 'ally' => 'Allié %d', 'planet' => 'Planète', 'moon' => 'Lune',
+    'addFleet' => 'Ajouter une flotte', 'addAlly' => 'Ajouter un allié', 'clear' => 'Vider', 'dockDefence' => 'Ma défense',
+    'tech' => 'Technologies', 'cargo' => 'Fret', 'defense' => 'Défenses',
+    'class' => [1 => 'Auxiliaires', 2 => 'Frégates', 4 => 'Escortes', 5 => 'Cuirassés', 6 => 'Capitaux', 3 => 'Orbitaux', 7 => 'Spéciaux'],
+    'oneFleet' => '1 flotte', 'fleets' => '%d flottes', 'against' => '%1 contre %2', 'thePlanet' => 'la planète', 'theMoon' => 'la lune',
+    'oneAlly' => '%1 et 1 allié', 'allies' => '%1 et %2 alliés',
+];
+$LNG['op_combat_report_tab']				= 'Ouvrir les rapports de combat dans un nouvel onglet';
 $LNG['op_dst_mode']							= 'Heure d\été ?';
 $LNG['op_dst_mode_sel'][0]					= 'Non';
 $LNG['op_dst_mode_sel'][1]					= 'Oui';
@@ -995,8 +1367,9 @@ $LNG['op_timezone']							= 'Fuseau Horaire';
 //----------------------------------------------------------------------------//
 //BANNED
 $LNG['bn_no_players_banned']				= 'Pas de joueurs bannis';
-$LNG['bn_exists']							= 'Existe ';
-$LNG['bn_players_banned']					= ' joueur(s) banni(s)';
+$LNG['bn_exists']							= '';
+$LNG['bn_players_banned']					= ' joueurs bannis';
+$LNG['bn_player_banned']					= ' joueur banni';
 $LNG['bn_players_banned_list']				= 'Liste des joueurs bannis';
 $LNG['bn_player']							= 'Joueur';
 $LNG['bn_reason']							= 'Raison';
@@ -1004,13 +1377,16 @@ $LNG['bn_from']								= 'Depuis';
 $LNG['bn_until']							= 'Jusqu\'à';
 $LNG['bn_by']								= 'par';
 $LNG['bn_writemail']						= 'Ecrire un mail à %s';
+$LNG['bn_staff']							= 'Équipe d\'administration';
+$LNG['bn_staff_role']						= 'Rôle';
+$LNG['bn_staff_contact']					= 'Message';
 
 //----------------------------------------------------------------------------//
 //class.CheckSession.php
 
 
 $LNG['css_account_banned_message']			= 'Votre compte a été suspendu ! ';
-$LNG['css_account_banned_expire']			= 'Vous avez été bannis jusqu\'à %s !<br><a href="./index.php?page=pranger">Pilori</a>';
+$LNG['css_account_banned_expire']			= 'Vous avez été banni jusqu\'au %s !<br><a href="./index.php?page=pranger">Pilori</a>';
 $LNG['css_goto_homeside']					= '<a href="./index.php">Se rendre à la page d\'accueil</a>';
 $LNG['css_server_maintrace']				= 'Maintenance du serveur<br><br>Le jeu est momentanément suspendu. <br><br>Raison : %s';
 
@@ -1018,30 +1394,31 @@ $LNG['css_server_maintrace']				= 'Maintenance du serveur<br><br>Le jeu est mome
 //class.FlyingFleetsTable.php
 
 $LNG['cff_aproaching']						= 'La flotte est composée de ';
-$LNG['cff_ships']							= ' unites';
+$LNG['cff_ships']							= ' unités';
 $LNG['cff_no_fleet_data']					= 'Pas d\'information sur le vaisseau';
 $LNG['cff_fleet_own']						= 'Flotte';
 $LNG['cff_fleet_target']					= 'Flottes';
-$LNG['cff_acs_fleet']						= 'Flotte associée ';
-$LNG['cff_mission_acs']						= 'A %s partir %s %s %s atteint %s %s %s. Mission: %s';
-$LNG['cff_mission_own_0']					= 'Un de vos %s de %s %s %s atteint %s %s %s. Mission: %s';
-$LNG['cff_mission_own_1']					= 'Un de vos %s revient de %s %s %s Retour à %s %s %s. Mission: %s';
-$LNG['cff_mission_own_2']					= 'Un de vos %s de %s %s %s sont en orbite autour de %s %s %s. Mission: %s';
+$LNG['cff_acs_fleet']						= 'flotte associée';
+$LNG['cff_mission_acs']						= 'Une %s partie de %s %s %s atteint %s %s %s. Mission : %s';
+$LNG['cff_mission_own_0']					= 'Votre %s partie de %s %s %s atteint %s %s %s. Mission : %s';
+$LNG['cff_mission_own_1']					= 'Votre %s revient de %s %s %s vers %s %s %s. Mission : %s';
+$LNG['cff_mission_own_2']					= 'Votre %s partie de %s %s %s est en orbite autour de %s %s %s. Mission : %s';
 $LNG['cff_mission_own_mip']					= 'Attaque par missile (%d) de %s %s %s par %s %s %s.';
-$LNG['cff_mission_own_expo_0']				= 'Un de vos %s de %s %s %s atteint la Position %s. Mission: %s';
-$LNG['cff_mission_own_expo_1']				= 'Un de vos %s retourne de la position %s Retour à %s %s %s. Mission: %s';
-$LNG['cff_mission_own_expo_2']				= 'Un de vos %s de %s %s %s est sur une expédition à la position %s. Mission: %s';
-$LNG['cff_mission_own_recy_0']				= 'Un de vos %s de %s %s %s atteint les débris %s. Mission: %s';
-$LNG['cff_mission_own_recy_1']				= 'Un de vos %s retours au débris %s reviens sur la planète %s %s %s. Mission: %s';
-$LNG['cff_mission_target_bad']				= 'Une flotte hostile %s du joueur %s de %s %s %s atteint %s %s %s. Mission: %s';
-$LNG['cff_mission_target_good']				= 'Une flotte hostile %s du joueur %s de %s %s %s atteint %s %s %s. Mission: %s';
-$LNG['cff_mission_target_stay']				= 'Une flotte amical %s du joueur %s de %s %s %s est en orbite sur %s %s %s. Mission: %s';
+$LNG['cff_mission_own_expo_0']				= 'Votre %s partie de %s %s %s atteint la position %s. Mission : %s';
+$LNG['cff_mission_own_expo_1']				= 'Votre %s revient de la position %s vers %s %s %s. Mission : %s';
+$LNG['cff_mission_own_expo_2']				= 'Votre %s partie de %s %s %s est en expédition à la position %s. Mission : %s';
+$LNG['cff_mission_own_recy_0']				= 'Votre %s partie de %s %s %s atteint le champ de débris %s. Mission : %s';
+$LNG['cff_mission_own_recy_1']				= 'Votre %s revient du champ de débris %s vers %s %s %s. Mission : %s';
+$LNG['cff_mission_target_bad']				= 'Une %s hostile du joueur %s, partie de %s %s %s, atteint %s %s %s. Mission : %s';
+$LNG['cff_mission_target_return'] = 'Une %1$s du joueur %2$s revient de %6$s %7$s %8$s vers %3$s %4$s %5$s. Mission : %9$s';
+$LNG['cff_mission_target_good']				= 'Une %s du joueur %s, partie de %s %s %s, atteint %s %s %s. Mission : %s';
+$LNG['cff_mission_target_stay']				= 'Une %s amie du joueur %s, partie de %s %s %s, est en orbite autour de %s %s %s. Mission : %s';
 $LNG['cff_mission_target_mip']				= 'Attaque par missile (%d) du joueur %s de %s %s %s sur %s %s %s.';
 
 //----------------------------------------------------------------------------//
 // EXTRA LANGUAGE FUNCTIONS
 $LNG['fcm_universe']						= 'Univers';
-$LNG['fcm_mainplanet']						= 'Main Planet';
+$LNG['fcm_mainplanet']						= 'Planète mère';
 $LNG['fcm_planet']							= 'Planète';
 $LNG['fcm_moon']							= 'Lune';
 $LNG['fcm_info']							= 'Information';
@@ -1049,6 +1426,7 @@ $LNG['fcp_colony']							= 'Colonie';
 $LNG['fgp_require']							= 'Requiert : ';
 $LNG['fgf_time']							= 'Temps';
 $LNG['sys_module_inactive']        	 		= 'Module inactif';
+$LNG['sys_darkmatter_changed']			= 'Votre matière noire a changé entre-temps dans une autre session. Rien n\'a été enregistré, réessayez.';
 $LNG['sys_refferal_from']        	 		= 'Système';
 $LNG['sys_refferal_title']        	 		= 'Bonus pour les joueurs %s';
 $LNG['sys_refferal_text']					= 'Les joueurs recrutés par %s, vous avez maintenant atteint %s points <br> Vous avez promu un joueur actif, vous obtenez %s %s';
@@ -1087,7 +1465,8 @@ $LNG['fa_not_spy_yourself']					= 'Erreur, vous ne pouvez vous espionner vous-m�
 $LNG['fa_not_attack_yourself']				= 'Erreur, vous ne pouvez vous attaquer vous-même';
 $LNG['fa_action_not_allowed']				= 'Erreur système, action non autorisée';
 $LNG['fa_vacation_mode_current']			= 'Erreur, vous êtes actullement en mode vacances';
-$LNG['fa_sending']							= 'Envoyée';
+$LNG['fa_sending']							= 'Envoi de';
+$LNG['fa_ships_plural'] = [6 => 'sondes d’espionnage', 8 => 'recycleurs'];
 
 //----------------------------------------------------------------------------//
 // MissilesAjax.php
@@ -1107,7 +1486,7 @@ $LNG['ma_buster_canyon']					= 'Lanceur de Plasma';
 $LNG['ma_small_protection_shield']			= 'Petit bouclier';
 $LNG['ma_big_protection_shield']			= 'Grand bouclier';
 $LNG['ma_all']								= 'Tous';
-$LNG['ma_missiles_sended']					= ' missile(s) envoyé(s). Cibles détruites : ';
+$LNG['ma_missiles_sended']					= ' missile(s) envoyé(s). Cible : ';
 
 //----------------------------------------------------------------------------//
 // topkb.php
@@ -1122,21 +1501,43 @@ $LNG['tkb_gewinner']              		 	= '<b>-Gagnant-</b>';
 $LNG['tkb_verlierer']              			= '<b>-Perdant-</b>';
 $LNG['tkb_unentschieden']         			= '<b>-Match Nul- </b>';
 $LNG['tkb_missing']              		  	= '<br>Manquant : Le compte utilisateur impliqué n\'existe plus.';
+// Short units of the Records and the Hall of Fame (K, M and T read the same in French).
+$LNG['short_unit']							= array('B' => 'Md');
+$LNG['hall_list_players']					= 'Joueurs';
+$LNG['hall_list_pve']						= 'Repaires & expéditions';
+$LNG['hall_delay']							= 'Combats visibles %d h après';
+$LNG['hall_empty']							= 'Aucun combat pour le moment.';
+$LNG['hall_fight']							= 'Combat';
+$LNG['hall_when']							= 'Quand';
+$LNG['hall_units']							= 'Unités détruites';
+$LNG['hall_ago_hours']						= 'il y a %d h';
+$LNG['hall_ago_days']						= 'il y a %d j';
+$LNG['hall_winner']							= 'Vainqueur :';
+$LNG['hall_draw']							= 'Match nul';
+$LNG['hall_moon_destroyed']					= 'Lune détruite';
+$LNG['hall_moon_saved']						= 'Lune épargnée';
+$LNG['hall_lair']							= 'Repaire';
+$LNG['hall_expedition']						= 'Expédition';
+$LNG['hall_report']							= 'Voir le rapport de combat';
+$LNG['hall_share']							= 'Partager';
+$LNG['hall_share_done']						= 'Lien copié';
+$LNG['hall_share_later']					= 'Partageable 2 h après le combat';
 
 //----------------------------------------------------------------------------//
 // playercard.php
 $LNG['pl_overview']  						= 'Présentation du joueur';
+$LNG['pl_not_exists']						= 'Le joueur n\'existe pas.';
 $LNG['pl_name'] 							= 'Nom d\'Utilisateur';
 $LNG['pl_homeplanet'] 						= 'Planète mère';
 $LNG['pl_ally']     						= 'Alliance';
-$LNG['pl_message']    						= 'Nouvelles privées';
-$LNG['pl_buddy']        					= 'Demande d\'amis';
+$LNG['pl_message']    						= 'Message privé';
+$LNG['pl_buddy']        					= 'Demande d\'ami';
 $LNG['pl_points']      						= 'Points';
 $LNG['pl_range']         					= 'Rang';
 $LNG['pl_builds']     						= 'Bâtiments';
 $LNG['pl_tech']    							= 'Recherche';
 $LNG['pl_fleet']       						= 'Flotte';
-$LNG['pl_def']         						= 'Defense';
+$LNG['pl_def']         						= 'Défense';
 $LNG['pl_total']       						= 'Total';
 $LNG['pl_fightstats'] 						= 'Statistiques combats';
 $LNG['pl_fights']     						= 'Combats';
@@ -1160,7 +1561,7 @@ $LNG['ti_overview'] 						= 'Retour';
 $LNG['ti_id'] 								= 'Ticket';
 $LNG['ti_username'] 						= 'Joueur';
 $LNG['ti_subject'] 							= 'Sujet';
-$LNG['ti_status'] 							= 'Statue';
+$LNG['ti_status'] 							= 'Statut';
 $LNG['ti_date'] 							= 'Date';
 $LNG['ti_answers'] 							= 'Répondre';
 $LNG['ti_close'] 							= 'Ticket fermé';
@@ -1172,14 +1573,14 @@ $LNG['ti_status_answer'] 					= 'Réponse';
 $LNG['ti_admin_open'] 						= 'Le ticket a été ouvert!';
 $LNG['ti_admin_close'] 						= 'Le ticket a été fermé!';
 $LNG['ti_error_closed'] 					= 'Aucune réponse ne peut être créée sur ce billet, car il était déjà fermé!';
-$LNG['ti_create_info']						= '<p>S\'il vous plaît, lors de la création d\'un ticket de support, décrit et expliquer quel est votre problème avec le maximum de détails possible!</p>
-<p>Une description détaillée de ce que vous voulez poser, raccourcit la durée du temps de la résolution et évite la perte de temps sur les deux côtés</p>
-<p>Pour les questions liées aux comptes, spécifiez facilite l\'affectation de problème et réduit également le temps.</p>';
+$LNG['ti_create_info']						= '<p>Décrivez votre problème avec le plus de détails possible.</p>
+<p>Une description précise permet de le régler plus vite.</p>
+<p>Pour une question sur un compte, indiquez lequel : la demande sera traitée plus vite.</p>';
 $LNG['ti_create_head']						= 'Créer un ticket';
 $LNG['ti_category']							= 'Catégorie';
 $LNG['ti_subject']							= 'Sujet';
 $LNG['ti_message']							= 'Message';
-$LNG['ti_submit']							= 'Envoyé';
+$LNG['ti_submit']							= 'Envoyer';
 $LNG['ti_read']								= 'Ticket à lire';
 $LNG['ti_answer']							= 'Répondre';
 $LNG['ti_create']							= 'Ticket créé le ';
@@ -1193,6 +1594,8 @@ $LNG['ti_msgtime']							= 'Message posté le';
 //----------------------------------------------------------------------------//
 // Rekorde
 
+$LNG['rec_mine'] = 'Mes records';
+$LNG['rec_holders'] = 'Détenteurs';
 $LNG['rec_players']  						= 'Joueur';
 $LNG['rec_level']  							= 'Niveau';
 $LNG['rec_count']   						= 'Nombre';
@@ -1218,13 +1621,13 @@ $LNG['bs_reset']							= 'Reset';
 
 //----------------------------------------------------------------------------//
 // Fleettrader
-$LNG['ft_head']								= 'Ferraileur Intergalactique';
+$LNG['ft_head']								= 'Ferrailleur Intergalactique';
 $LNG['ft_count']							= 'Nombre de vaisseaux ';
 $LNG['ft_max']								= 'max';
 $LNG['ft_total']							= 'Le ferrailleur livre ';
 $LNG['ft_charge']							= 'Taux d\'échange avec le ferrailleur ';
 $LNG['ft_absenden']							= 'Envoyer';
-$LNG['ft_empty']							= 'Vous n\'avez rien à faire avec le commerçant!';
+$LNG['ft_empty']							= 'Vous n\'avez rien à faire avec le ferrailleur !';
 
 //------------------------------------------------------------------------------//
 // Logout
@@ -1240,389 +1643,46 @@ $LNG['lo_continue']						= 'Cliquez ici pour être redirigé immédiatement.';
 $LNG['lm_achievements']							 	    = 'Succès';
 $LNG['achievements_name']								= 'Succès';
 $LNG['achievements_badges']								= 'Vos badges';
-$LNG['achievements_description']						= '<center> Bonjour conquérant! Je vois que vous avez découvert quelque chose de très utile pour votre voyage, les succès! <br> Complétez les objectifs pour obtenir des bonus. <br> Montrer à tout le monde que ce jeu n\'est pas mort </ center>';
-
-$LNG['achievements_complete1']							= 'Chaque badge vous aidera dans votre avancée vers la meilleure place!';
-$LNG['achievements_complete2']							= 'Badges possédés:';
-$LNG['achievements_t']									= 'Vous avez déjà ';
-$LNG['achievements_t2']									= 'Succès';
-$LNG['achievements_t2_1']								= 'maîrisé!';
-$LNG['achievements_t3']									= 'Réussi ';
-$LNG['achievements_t4']									= 'Vous avez déjà: ';
-$LNG['achievements_b1']									= 'Terminé ';
-$LNG['achievements_b2']									= 'Succès(en) terminés!';
-
-//Mines Succès
-$LNG['achievements_mines']								= 'Mines';
-$LNG['achievements_mines_text1']						= 'Votre mine de métal sur cette planète est au niveau';
-$LNG['achievements_mines_text2']						= ', votre mine de cristal au niveau';
-$LNG['achievements_mines_text3']						= 'Et votre synthétiseur de Deutérium est au niveau';
-$LNG['achievements_mines_text4']						= 'Votre meilleure mine de métal est au niveau';
-$LNG['achievements_mines_text5']						= ', votre meilleure mine de cristal au niveau';
-$LNG['achievements_mines_text6']						= 'Et votre meilleur synthétiseur de Deutérium est au niveau';
-$LNG['achievements_mines1']								= 'Introduction';
-$LNG['achievements_mines1_desc']						= 'La première étape dans la gestion de votre empire consiste à agrandir votre planète. <br> Une mission simple: construisez vos bâtiments de base.(Bonus : +1% Production)';
-$LNG['achievements_mines1_require_1']					= 'Mine de métal au niveau 9,';
-$LNG['achievements_mines1_require_2']					= 'Mine de cristal au niveau 8,';
-$LNG['achievements_mines1_require_3']					= 'Synthétiseur de Deutérium 6';
-$LNG['achievements_mines1_done']						= 'Vous avez réussi le succès <font color=yellow><b>"Introduction"</b></font> ! (Bonus : +1% Production)';
-$LNG['achievements_mines1_success']						= 'Incroyable! Vous avez réussi le succès <font color=yellow><b>"Introduction"</b></font> !<br>Votre avancée ne fait que commencer...<br><br>';
-$LNG['achievements_mines2']								= 'Gestionnaire de ressources';
-$LNG['achievements_mines2_desc']						= 'Il va vous falloir plus de ressources pour vos planètes. Améliorez vos mines. (Bonus : +2% Production)';
-$LNG['achievements_mines2_require_1']					= 'Mine de métal au niveau 17,';
-$LNG['achievements_mines2_require_2']					= 'Mine de cristal au niveau 15,';
-$LNG['achievements_mines2_require_3']					= 'Synthétiseur de Deutérium au niveau 12';
-$LNG['achievements_mines2_done']						= 'Vous avez réussi le succès <font color=yellow><b>"Gestionnaire de ressources"</b> (Bonus : +2% Production)</font>!';
-$LNG['achievements_mines2_success']						= 'Incroyable! Vous avez réussi le succès <font color=yellow><b>"Gestionnaire de ressources"</b></font>!<br>Votre empire s\'étend de plus en plus!<br> <br>';
-$LNG['achievements_mines3']								= 'Collectionneur de Ressources';
-$LNG['achievements_mines3_desc']						= 'Jusqu\'à présent, vous vous êtes bien débrouillé. Mais ne vous arrêtez pas encore, il va vous falloir plus de ressources pour continuer! (Bonus : +5% Production)';
-$LNG['achievements_mines3_require_1']					= 'Mine de métal au niveau 24,';
-$LNG['achievements_mines3_require_2']					= 'Mine de cristal au niveau 22,';
-$LNG['achievements_mines3_require_3']					= 'Synthétiseur de Deutérium 21';
-$LNG['achievements_mines3_done']						= 'Vous avez réussi le succès <font color=yellow><b>"Collectionneur de Ressources"</b> (Bonus : +5% Production)</font>';
-$LNG['achievements_mines3_success']						= 'Fantastique! Vous avez réussi le succès <font color=yellow><b>"Collectionneur de Ressources"</b></font> <br>Votre richesse s\'agrandit de jour en jour!<br><br>';
-$LNG['achievements_mines4']								= 'Roi de la ressource';
-$LNG['achievements_mines4_desc']						= 'Votre empire produit de plus en plus. Il vous reste un petit effort avant d\'avoir plus de ressources que vous ne sachiez quoi en faire! (Bonus : +10% Production)';
-$LNG['achievements_mines4_require_1']					= 'Mine de métal au niveau 30,';
-$LNG['achievements_mines4_require_2']					= 'Mine de cristal au niveau 29,';
-$LNG['achievements_mines4_require_3']					= 'Synthétiseur de Deutérium 27';
-$LNG['achievements_mines4_done']						= 'Vous avez réussi le succès <font color=yellow><b>"Roi de la ressource"</b>(Bonus : +10% Production)</font>';
-$LNG['achievements_mines4_success']						= 'Incroyable! Vous avez réussi le succès <font color=yellow><b>"Roi de la ressource"</b></font>!<br>Vos productions s\'étendent à longueur de vue. Et leurs productions font de même.<br><br>';
-
-
-//Armament Technologies Achievements
-$LNG['achievements_tech'] 								= 'Militaire';
-$LNG['achievements_tech_text1'] 						= 'Vos armements sont au niveau';
-$LNG['achievements_tech_text2'] 						= ', votre blindage au niveau';
-$LNG['achievements_tech_text3'] 						= 'et vos boucliers au niveau';
-$LNG['achievements_tech1'] 								= 'Embarquement';
-$LNG['achievements_tech1_desc'] 						= "Afin d'armer vos vaisseaux pour vos batailles futures, vous avez un besoin urgent d'armes, de blindages et de boucliers. (Bonus : +1% Production)";
-$LNG['achievements_tech1_require_1'] 					= 'Armement au niveau 8,';
-$LNG['achievements_tech1_require_2'] 					= 'Blindage au niveau 9,';
-$LNG['achievements_tech1_require_3'] 					= 'Bouclier au niveau 7';
-$LNG['achievements_tech1_done'] 						= 'Vous avez réussi le succès <font color=yellow><b> "Embarquement" </b>(Bonus : +1% Production)</font>';
-$LNG['achievements_tech1_success'] 						= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Embarquement" </b> </font>! <br> Allez accomplir vos premiers faits d\'arme! <br> <br> ';
-$LNG['achievements_tech2'] 								= 'Recherche offensive';
-$LNG['achievements_tech2_desc'] 						= 'Parce que la puissance est l’essence de la guerre, poussons la recherche offensive! (Bonus : +2% Production)';
-$LNG['achievements_tech2_require_1'] 					= 'Armement au niveau 13,';
-$LNG['achievements_tech2_require_2'] 					= 'Blindage au niveau 11,';
-$LNG['achievements_tech2_require_3'] 					= 'Bouclier au niveau 12';
-$LNG['achievements_tech2_done'] 						= 'Vous avez réussi le succès <font color=yellow> <b> "Recherche offensive" </b> (Bonus : +2% Production)</font>';
-$LNG['achievements_tech2_success'] 						= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Recherche offensive" </b> </font>! <br>Il est temps de faire trembler vos adversaires! <br> <br> ';
-$LNG['achievements_tech3'] 								= 'Iron Hand';
-$LNG['achievements_tech3_desc'] 						= 'Avec de meilleures armes, blindages et boucliers, nos vaisseaux pourront survivre dans des batailles plus importantes! (Bonus : +5% Production)';
-$LNG['achievements_tech3_require_1'] 					= 'Armement au niveau 16,';
-$LNG['achievements_tech3_require_2'] 					= 'Blindage au niveau 14,';
-$LNG['achievements_tech3_require_3'] 					= 'Bouclier au niveau 14';
-$LNG['achievements_tech3_done'] 						= 'Vous avez réussi le succès <font color=yellow> <b> "Iron Hand" </b> (Bonus : +5% Production) </font>';
-$LNG['achievements_tech3_success'] 						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Iron Hand" </b> </font>! <br> Allez écraser vos opposants! ...! <br> <br> ';
-$LNG['achievements_tech4'] 								= 'Atomisation rectale';
-$LNG['achievements_tech4_desc'] 						= "Il semblerait que quelqu'un vous en veuille... Mais si, faites-moi confiance. Il va vous falloir un armement d'un niveau autrement supérieur pour élargir le... pour éclater celui qui vous en veut! (Bonus : +10% Production)";
-$LNG['achievements_tech4_require_1'] 					= 'Armement au niveau 20,';
-$LNG['achievements_tech4_require_2'] 					= 'Blindage au niveau 18,';
-$LNG['achievements_tech4_require_3'] 					= 'Bouclier au niveau 17';
-$LNG['achievements_tech4_done'] 						= 'Vous avez réussi le succès <font color=yellow><b> "Atomisation rectale" </b> (Bonus : +10% Production)</font>';
-$LNG['achievements_tech4_success'] 						= 'Félicitations! Vous avez réussi la <font color=yellow><b>" Atomisation rectale "</b> </font>! <br> Je plains celui qui s\'opposera à vous. <br> <br> ';
-
-//Engine Achievements
-$LNG['achievements_engine']								= 'Moteurs';
-$LNG['achievements_engine_text1']						= 'Votre moteur à combustion est au niveau';
-$LNG['achievements_engine_text2']						= ', votre moteur à impulsion au niveau';
-$LNG['achievements_engine_text3']						= 'et le moteur hyperespace au niveau';
-$LNG['achievements_engine1']							= 'Voyage spatial';
-$LNG['achievements_engine1_desc']						= 'La vitesse de base des vaisseaux est un peu lente ... il va vous falloir les accélérer. (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_engine1_require_1']					= 'Moteur à combustion de niveau 9,';
-$LNG['achievements_engine1_require_2']					= 'Moteur à impulsion de niveau 10,';
-$LNG['achievements_engine1_require_3']					= 'Moteur hyperespace de niveau 6';
-$LNG['achievements_engine1_done']						= 'Vous avez réussi le succès <font color=yellow><b> "Voyage spatial" </b> (Bonus : -1% Temps de trajet des flottes) </font>';
-$LNG['achievements_engine1_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Voyage spatial" </b> </font>! <br> Il est temps de réellement explorer les étoiles! <br> <br> ';
-$LNG['achievements_engine2']							= 'réglage précis';
-$LNG['achievements_engine2_desc']						= 'Après des recherches remarquables, vous êtes désormais en mesure d’accroître encore plus les performances de vos moteurs. (Bonus : -2% Temps de trajet des flottes)';
-$LNG['achievements_engine2_require_1']					= 'Moteur à combustion de niveau 12,';
-$LNG['achievements_engine2_require_2']					= 'Moteur à impulsion de niveau 11,';
-$LNG['achievements_engine2_require_3']					= 'Moteur hyperespace de niveau 9';
-$LNG['achievements_engine2_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Réglage précis </b> (Bonus : -2% Temps de trajet des flottes) </font>"';
-$LNG['achievements_engine2_success']					= 'Félicitations! Vous avez terminé la <font color=yellow><b> "mise au point" </b> </font>! <br> Mais vous pouvez aller encore plus vite... <br> <br> ';
-$LNG['achievements_engine3']							= 'Voyageur hyperspatial';
-$LNG['achievements_engine3_desc']						= 'En construisant des machines plus modernes, vous pourrez voyager dans l’hyperespace! (Bonus : -3% Temps de trajet des flottes)';
-$LNG['achievements_engine3_require_1']					= 'Moteur à combustion de niveau 15,';
-$LNG['achievements_engine3_require_2']					= 'Moteur à impulsion de niveau 14,';
-$LNG['achievements_engine3_require_3']					= 'Moteur hyperespace de niveau 11';
-$LNG['achievements_engine3_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Voyageur hyperspatial" </b> (Bonus : -3% Temps de trajet des flottes) </font>"';
-$LNG['achievements_engine3_success']					= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Voyageur hyperspatial" </b> </font>! <br> L\'hyperespace est devenu trop lent pour vous désormais. <br> <br> ';
-$LNG['achievements_engine4']							= 'Rêves de vitesse';
-$LNG['achievements_engine4_desc']						= 'Vos rêves de vitesse peuvent enfin être accomplis. Il vous reste encore quelques recherches à faire pour ça. (Bonus : -4% Temps de trajet des flottes)';
-$LNG['achievements_engine4_require_1']					= 'Moteur à combustion de niveau 20,';
-$LNG['achievements_engine4_require_2']					= 'Moteur à impulsion de niveau 18,';
-$LNG['achievements_engine4_require_3']					= 'Moteur hyperespace de niveau 17';
-$LNG['achievements_engine4_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Rêves de vitesse" </b> (Bonus : -4% Temps de trajet des flottes)</font>';
-$LNG['achievements_engine4_success']					= 'Félicitations! Vous avez réussi le succès <font color=blue> <b>"Rêves de vitesse"</b> </font>! <br> Mais est-ce assez rapide pour vous? <br> <br> ';
-
-//Colonization Achievements
-$LNG['achievements_colonization']						= 'Colonisation';
-$LNG['achievements_colonization_text1']					= 'Vous possédez pour le moment';
-$LNG['achievements_colonization_text2']					= 'planètes';
-$LNG['achievements_colonization1']						= 'Empire naissant';
-$LNG['achievements_colonization1_desc']					= 'Il est temps d\'étendre votre empire. (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_colonization1_require_1']			= 'colonisez votre première planète';
-$LNG['achievements_colonization1_done']					= 'Vous avez réussi le succès <font color=blue> <b> "Empire naissant" </ b> (Bonus : -1% Temps de trajet des flottes) </ font>';
-$LNG['achievements_colonization1_success']				= 'Félicitations! Vous avez réussi le succès <font color=yellow><b>" Empire naissant "</ b> </ font>! <br> Votre empire vient de naître.. <br> <br> ';
-$LNG['achievements_colonization2']						= 'Globetrotter';
-$LNG['achievements_colonization2_desc']					= 'Avec votre astrophysique grandissante, vous pouvez explorer plus de mondes. (Bonus : -2% Temps de trajet des flottes)';
-$LNG['achievements_colonization2_require_1']			= 'Colonisez 5 planètes';
-$LNG['achievements_colonization2_done']					= 'Vous avez réussi le succès <font color=blue>" Globetrotter "</ b> (Bonus : -2% Temps de trajet des flottes) </ font>';
-$LNG['achievements_colonization2_success']				= 'Félicitations! Vous avez réussi le succès <font color=blue><b>" Globetrotter "</ b> </ font>! <br> La taille de votre empire est de plus en plus impressionnante <br> <br> ';
-$LNG['achievements_colonization3']						= 'Réseau intergalactique';
-$LNG['achievements_colonization3_desc']					= 'Colonisez 11 planètes (Bonus : Inconnu...?)';
-$LNG['achievements_colonization3_require_1']			= 'Colonisez-les toutes!';
-$LNG['achievements_colonization3_done']					= 'Vous avez réussi le succès <font color=blue> <b> "Réseau intergalactique" </ b> (Bonus : +1 Planète) </ font>';
-$LNG['achievements_colonization3_success']				= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Réseau intergalactique" </ b> </ font>! <br> Votre empire est parmi les plus grands empires de ce monde! <br> Et probablement l\'un des premiers à jamais avoir eu cet achievment... <br> ';
-
-//Moon Achievements
-$LNG['achievements_moon']								='Lunes';
-$LNG['achievements_moon_text1']							='Vous possédez le moment';
-$LNG['achievements_moon_text2']							='Lunes';
-$LNG['achievements_moon1']								='Une bataille, un satellite';
-$LNG['achievements_moon1_desc']							='Après une grande bataille pour votre empire, les restes des vaisseaux calcinés se sont rassemblés en lune. (Bonus : +1% Production)';
-$LNG['achievements_moon1_require_1']					='Obtenez votre première lune';
-$LNG['achievements_moon1_done']							='Vous avez réussi le succès <font color=yellow> <b> "Une bataille, un satellite" </b>. (Bonus : +1% Production)  </font>';
-$LNG['achievements_moon1_success']						='Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Une bataille, un satellite" </b> </font>! <br> Une sorte de beau prix de consolation.<br> <br> ';
-$LNG['achievements_moon2']								='Recyclage';
-$LNG['achievements_moon2_desc']							='Les carcasses des batailles peuvent toujours servir... (Bonus : +2% Production)';
-$LNG['achievements_moon2_require_1']					='Contrôlez 5 lunes';
-$LNG['achievements_moon2_done']							='Vous avez réussi le succès <font color=blue><b> "Recyclage" </b> </font> terminée. (Bonus : +2% Production) "';
-$LNG['achievements_moon2_success']						='Félicitations! Vous avez réussi le succès <font color=yellow><b> "Recyclage" </b> </font>! <br> Pensez à la poubelle jaune :) <br> <br> ';
-$LNG['achievements_moon3']								='L\'Elite de l\'Elite de l\'Elite, chef!';
-$LNG['achievements_moon3_desc']							='Pour être tout à fait honnête, réussir cet achievment me paraît infaisable. (Bonus : Un rôle unique du Discord, + Inconnu...?)';
-$LNG['achievements_moon3_require_1']					='Posséder 11 lunes';
-$LNG['achievements_moon3_done']							='Vous avez réussi le succès <font color=blue> <b> "Flotte intergalactique" </b>. (Bonus : +1 Planète)</font>';
-$LNG['achievements_moon3_success']						='Félicitations! Vous avez réussi le succès <font color=blue> <b> "Flotte intergalactique" </b> </font>! <br> Vous pouvez frapper sur n\'importe laquelle de vos planètes <br> <br> ';
-
-//War Achievements
-$LNG['achievements_war']								= 'Combat';
-$LNG['achievements_war_text1']							= 'Vous avez un total de ';
-$LNG['achievements_war_text2']							= 'batailles gagnées et';
-$LNG['achievements_war_text3']							= 'batailles perdues';
-$LNG['achievements_war1']								= 'Nouvel officier';
-$LNG['achievements_war1_desc']							= 'Il est temps de faire vos preuves au combat. Allez apporter le chaos chez ceux qui osent vous provoquer. (Bonus : +2% d\'armes, de blindage et de bouclier)';
-$LNG['achievements_war1_require_1']						= 'Gagnez 50 combats';
-$LNG['achievements_war1_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "Nouvel officier" </b> (Bonus : +2% d\'armes, de blindage et de bouclier) </font>.';
-$LNG['achievements_war1_success']						= 'Félicitations! Vous avez réussi le succès <font color=blue><b> "Nouvel officier" </b> </font>! <br> Vos voisins vous redoutent fortement. <br> <br> ';
-$LNG['achievements_war2']								= 'Commandant renommé';
-$LNG['achievements_war2_desc']							= 'Votre talent au combat commence à être reconnu parmi les étoiles. Mais vous pouvez faire mieux. (Bonus : +5% d\'armes, de blindage et de bouclier)';
-$LNG['achievements_war2_require_1']						= 'Gagnez 500 combats';
-$LNG['achievements_war2_done']							= 'Vous avez réussi le succès <font color=yellow><b> "Commandant renommé" </b> (Bonus : +5% d\'armes, de blindage et de bouclier) </font>';
-$LNG['achievements_war2_success']						= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Commandant renommé" </b> </font>! <br> Vous savez comment vous battre, et tout le monde le sait. <br> <br> ';
-$LNG['achievements_war3']								= 'Forgé par le sang';
-$LNG['achievements_war3_desc']							= 'Il est temps de montrer votre supériorité au combat! Battez-vous jusqu\'au bout! (Bonus : +10% d\'armes, de blindage et de bouclier)';
-$LNG['achievements_war3_require_1']						= 'Gagnez 5000 combats!';
-$LNG['achievements_war3_done']							= 'Vous avez réussi le succès <font color=yellow><b> "Forgé par le sang" </b> (Bonus : +10% d\'armes, de blindage et de bouclier) </font>';
-$LNG['achievements_war3_success']						= 'Félicitations! Vous avez réussi le succès <font color=blue><b> "Forgé par le sang" </b> </font>! <br> Vous avez une énorme expérience de combat. Vous savez lire un champ de bataille aussi bien qu\'un livre. <br> <br> ';
-
-
-//Destroy Achievements
-$LNG['achievements_destroy']							= 'Destruction';
-$LNG['achievements_destroy_text1']						= 'Vos combats ont laissé ';
-$LNG['achievements_destroy_text2']						= 'débris métalliques et';
-$LNG['achievements_destroy_text3']						= 'débris de cristal.';
-$LNG['achievements_destroy1']							= 'cours intensif';
-$LNG['achievements_destroy1_desc']						= 'Écrasez vos adversaires, et transformez leurs appareils en champs de débris conséquents... (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_destroy1_require_1']					= 'Créez des champs de débris de plus de 100 000 000 de métaux et cristaux';
-$LNG['achievements_destroy1_done']						= 'Vous avez réussi le succès <font color=yellow><b>" Cours intensif "</ b> (Bonus : -1% Temps de trajet des flottes) </font>';
-$LNG['achievements_destroy1_success']					= 'Félicitations! Vous avez réussi le succès <font color = blue> <b> "Cours intensif</b></font>! <br> Vous avez gagné une expérience certaine dans l\'art de la destruction. <br> <br> ';
-$LNG['achievements_destroy2']							= 'Exterminateur';
-$LNG['achievements_destroy2_desc']						= 'Votre réputation vous précède. Mais elle peut grandement s\'améliorer... (Bonus : -2% Temps de trajet des flottes)';
-$LNG['achievements_destroy2_require_1']					= 'Détruisez plus de 1 000 000 000 de métaux et de cristaux';
-$LNG['achievements_destroy2_done']						= 'Vous avez réussi le succès <font color = yellow><b> "Exterminateur"</b> (Bonus : -2% Temps de trajet des flottes) </font>';
-$LNG['achievements_destroy2_success']					= 'Félicitations! Vous avez réussi le succès <font color=blue><b>"Exterminateur "</ b></font>! <br> Votre réputation de commandant sans pitié commence à s\'étendre. <br> <br> ';
-$LNG['achievements_destroy3']							= 'Bourreau au travail';
-$LNG['achievements_destroy3_desc']						= 'Il semblerait que votre réputation ne soit pas suffisamment grande pour tout le monde... prouvez leur ce que vous valez. (Bonus : -3% Temps de trajet des flottes)';
-$LNG['achievements_destroy3_require_1']					= 'Détruisez plus de 10 000 000 000 de métaux et de cristaux';
-$LNG['achievements_destroy3_done']						= 'Vous avez réussi le succès <font color=yellow><b> Bourreau au travail</b>(Bonus : -3% Temps de trajet des flottes)</font> ';
-$LNG['achievements_destroy3_success']					= 'Félicitations! Vous avez réussi le succès <font color=blue><b> "Bourreau au travail"</b></font>! <br> LEs gens vous appellent le "Bourreau des mondes". Et cette réputation n\'est pas loin de la vérité... <br> <br> ';
-$LNG['achievements_destroy4']							= 'Prophète de la mort';
-$LNG['achievements_destroy4_desc']						= 'Vous êtes parmi les plus sanguinaires de toutes les galaxies. Mais le titre de "Prophète de la Mort nécessite encore quelques victimes. Mettez vous au travail. (Bonus : -4% Temps de trajet des flottes)';
-$LNG['achievements_destroy4_require_1']					= 'Détruisez plus de 100 000 000 000 de métaux et de cristaux';
-$LNG['achievements_destroy4_done']						= 'Vous avez réussi le succès <font color = yellow> <b> "Prophète de la mort"</b> (Bonus : -4% Temps de trajet des flottes)</font>';
-$LNG['achievements_destroy4_success']					= 'Félicitations! Vous avez réussi le succès <font color = blue> <b> "Prophète de la mort"</b></font>! <br> Vous avez été reconnu comme un des êtres les plus destructeurs de la galaxie. Falicitations, je...suppose? <br> <br> ';
-
-//Time Achievements
-$LNG['achievements_time']								= 'Temps';
-$LNG['achievements_time_tech1']							= 'Vos laboratoires de recherche travaillent actuellement à plein régime';
-$LNG['achievements_time_tech2']							= 'Vos chercheurs glandent. L\'élite de la nation, qu\'ils disaient...';
-$LNG['achievements_time_build1']						= 'Les bâtiments de votre planète sont en cours d’agrandissement. Très bien!';
-$LNG['achievements_time_build2']						= 'Rien ne se construit sur votre planète!';
-$LNG['achievements_time_hangar1']						= '';
-$LNG['achievements_time_hangar2']						= '';
-$LNG['achievements_time1']								= 'Course contre la montre';
-$LNG['achievements_time1_desc']							= 'La réussite des deux autres succès débloque celui-ci (Bonus : -5% Temps de construction des vaisseaux)';
-$LNG['achievements_time1_require_1']					= 'Réussissez "Construction à plein temps" et "L\'heure de la recherche';
-$LNG['achievements_time1_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "Course contre la montre" </b> (Bonus : -5% Temps de construction des vaisseaux) </font>';
-$LNG['achievements_time1_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Course contre la montre </b> </font>!<br> <br> ';
-$LNG['achievements_time2']								= 'Construction à plein temps';
-$LNG['achievements_time2_desc']							= 'Vous devez étendre votre empire le plus vite possible! (Bonus : -5% Temps de construction des bâtiments)';
-$LNG['achievements_time2_require_1']					= 'Construire un bâtiment dont la construction dure plus de 12 heures';
-$LNG['achievements_time2_done']							= 'Vous avez réussi le succès <font color=yellow><b>" Construction à plein temps "</b> (Bonus : -5% Temps de construction des bâtiments) </font>';
-$LNG['achievements_time2_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Construction à plein temps" </b> </font>! <br> Votre empire se bâtit de plus en plus, et de plus en plus vite. <br> <br> ';
-$LNG['achievements_time3']								= 'L\'heure de la recherche';
-$LNG['achievements_time3_desc']							= 'Vos recherches n\'ont pas suivi le reste de votre avancée. Progressez plus vite! (Bonus : -5% Temps de recherche)';
-$LNG['achievements_time3_require_1']					= 'Démarrer une recherche qui dure plus de 24 heures';
-$LNG['achievements_time3_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "L\'heure de la recherche" </b> (Bonus : -5% Temps de recherche) </font>';
-$LNG['achievements_time3_success']						= 'Félicitations! Vous avez réussi le succès <font color="yellow><b>" L\'heure de la recherche "</b> </font>! <br> Vo recherches ont suivi le reste de l\'avancée! <br> <br> ';
-
-//storage Achievements
-$LNG['achievements_storage']							= 'Stockage';
-$LNG['achievements_storage_text1']						= 'Votre stock de métal sur cette planète est au niveau';
-$LNG['achievements_storage_text2']						= ', votre stock de cristal est au niveau';
-$LNG['achievements_storage_text3']						= 'et votre réservoir de deutérium est au niveau';
-$LNG['achievements_storage_text4']						= 'Votre plus grand stock de métal est au niveau';
-$LNG['achievements_storage_text5']						= ', votre meilleur stock de cristal est au niveau';
-$LNG['achievements_storage_text6']						= 'et votre meilleur réservoir de deutérium est au niveau';
-$LNG['achievements_storage1']							= 'Stockage';
-$LNG['achievements_storage1_desc']						= 'Sans stockage, vous ne pouvez pas accumuler de ressources! <br> Un travail simple, somme toute, construisez du stockage. (Bonus : +1% Stockage ressources)';
-$LNG['achievements_storage1_require_1']					= 'Stockage de métal au niveau 8,';
-$LNG['achievements_storage1_require_2']					= 'Stockage de cristaux au niveau 8,';
-$LNG['achievements_storage1_require_3']					= 'Réservoir de deutérium au niveau 7';
-$LNG['achievements_storage1_done']						= 'Vous avez réussi le succès <font color=yellow><b> "Stockage" </b> (Bonus : +1% Stockage ressources) </font>!';
-$LNG['achievements_storage1_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow><b> "Stockage" </b> </font>! <br> Vous allez pouvoir accumuler des ressources! <br> <br> ';
-$LNG['achievements_storage2']							= 'Dépôts';
-$LNG['achievements_storage2_desc']						= 'Il va vous falloir plus de ressources, donc plus de place pour les stocker. Hop hop hop! (Bonus : +2% Stockage ressources)';
-$LNG['achievements_storage2_require_1']					= 'Stockage de métaux au niveau 12,';
-$LNG['achievements_storage2_require_2']					= 'Stockage de cristaux au niveau 11,';
-$LNG['achievements_storage2_require_3']					= 'Réservoir de deutérium au niveau 12';
-$LNG['achievements_storage2_done']						= 'Vous avez réussi le succès <font color=yellow> <b>" Dépôts "</b> (Bonus : +2% Stockage ressources) </font>';
-$LNG['achievements_storage2_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Dépôts" </b> </font>! <br>. Mais vos ressources continuent à grimper très vite. <br> <br> ';
-$LNG['achievements_storage3']							= 'Entrepôts de qualité';
-$LNG['achievements_storage3_desc']						= 'Vous avez déjà beaucoup collecté jusqu’à présent. Mais vous risquez de manquer de place. Construisez des entrepôts!. (Bonus : +5% Stockage ressources)';
-$LNG['achievements_storage3_require_1']					= 'Stockage de métal au niveau 14,';
-$LNG['achievements_storage3_require_2']					= 'Stockage de cristaux au niveau 15,';
-$LNG['achievements_storage3_require_3']					= 'Réservoir de deutérium au niveau 16';
-$LNG['achievements_storage3_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Entrepôts de qualité" </b> (Bonus : +5% Stockage ressources) </font>';
-$LNG['achievements_storage3_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow><b> Entrepôts de qualité "</b> </font>! <br>Vous commencez vraiment à être riche... <br> <br> ';
-$LNG['achievements_storage4']							= 'Abondance';
-$LNG['achievements_storage4_desc']						= 'Hop hop hop, on construit encore des stockages, le cristal ne va pas se stocker tout seul! (Bonus : +10% Stockage ressources)';
-$LNG['achievements_storage4_require_1']					= 'Stockage de métaux au niveau 18,';
-$LNG['achievements_storage4_require_2']					= 'Stockage de cristaux au niveau 19,';
-$LNG['achievements_storage4_require_3']					= 'Réservoir de deutérium au niveau 20';
-$LNG['achievements_storage4_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Abondance" </b> (Bonus : +10% Stockage ressources) </font>';
-$LNG['achievements_storage4_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Abondance </b> </font>! <br> Tu es maintenant riche. Félicitations. <br> <br> ';
-
-//Community Achievements
-$LNG['achievements_community']							= 'Communauté';
-$LNG['achievements_community_text1']					= 'Au jour d\'aujourd\'hui, vous êtes';
-$LNG['achievements_community_text2']					= 'fois dans le Hall of Fame.';
-$LNG['achievements_community1']							= 'Cadeau de bienvenue';
-$LNG['achievements_community1_desc']					= 'Un simple cadeau de bienvenue. Vous vous voyez offrir une boîte aux lettres. C\'est gratuit, offert par la maison. Puisse le facteur chance passer souvent!';
-$LNG['achievements_community1_require_1']				= 'Allez dans la page "Achievments." C\'est tout.';
-$LNG['achievements_community1_done']					= 'Vous avez réussi le succès <font color=blue><b>" Cadeau de bienvenue "</b> (Bonus : Boîte aux Lettres est maintenant au niveau 1)</font>.';
-$LNG['achievements_community1_success']					= 'Félicitations! Vous avez réussi le succès <font color=jaune><b>"Cadeau de bienvenue" </b> </font>!<br> <br> ';
-$LNG['achievements_community2']							= 'La Confrérie';
-$LNG['achievements_community2_desc']					= 'Il paraît que l\'union fait la force... mais pour ça, il vous faut une alliance. (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_community2_require_1']				= 'Soyez dans une alliance';
-$LNG['achievements_community2_done']					= 'Vous avez réussi le succès <font color=yellow> <b> "La Confrérie" </b> (Bonus : -1% Temps de trajet des flottes) </font>';
-$LNG['achievements_community2_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "La Confrérie" </b> </font>! <br> PRofitez de ce petit cadeau! <br> <br> ';
-$LNG['achievements_community3']							= 'Frère d\'armes!';
-$LNG['achievements_community3_desc']					= 'Commandant, un de nos alliés collègues a été attaqué. Nous devons le soutenir de toutes nos forces! (Bonus : +1% Bouclier)';
-$LNG['achievements_community3_require_1']				= 'Envoyez une flotte protéger un de vos alliés';
-$LNG['achievements_community3_done']					= 'Vous avez réussi le succès <font color=yellow> <b> "Frère d\'armes" </b> (Bonus : +1% Bouclier) </font>';
-$LNG['achievements_community3_success']					= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Frère d\'armes" </b> </font>! <br>. Je suis sûr que votre allié vous est reconnaissant. <br> <br> ';
-
-//Fleet Achievements
-$LNG['achievements_fleet']								= 'Flotte';
-$LNG['achievements_fleet_text1']						= 'Vous avez maintenant';
-$LNG['achievements_fleet_text2']						= 'flottes en mouvement';
-$LNG['achievements_fleet1']								= 'A l\'assaut!!';
-$LNG['achievements_fleet1_desc']						= 'Commandant, nos cibles n’ont aucune défense, c’est l’occasion de voler des ressources! (Bonus : -2% Temps de construction des vaisseaux)';
-$LNG['achievements_fleet1_require_1']					= 'Vous devez avoir 10 flottes d’assaut en route lorsque vous ouvrez cette page';
-$LNG['achievements_fleet1_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "A l\'assaut!!" </b> (Bonus : -2% Temps de construction des vaisseaux) </font>.';
-$LNG['achievements_fleet1_success']						= 'Félicitations! Vous avez réussi le succès <font color="yellow" <b> "A l\'assaut!!" </B> </font>! <br> Profitez de votre larcin! <br> <br> ';
-$LNG['achievements_fleet2']								= 'Le meilleur d\'un raid';
-$LNG['achievements_fleet2_desc']						= 'Après un raid réussi, un champ de débris gravitera autour de la planète. (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_fleet2_require_1']					= 'Collectez un champ de débris de 1 000 000 000 de métaux et de 1 000 000 000 de cristaux. Ou plus.';
-$LNG['achievements_fleet2_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Le meilleur d\'un raid" </b> (Bonus : -1% Temps de trajet des flottes)</font>';
-$LNG['achievements_fleet2_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b>" Le meilleur d\'un raid "</b> </font>! <br> Recycler est important. Surtout les flottes des autres...<br> <br> ';
-$LNG['achievements_fleet3']								= 'scout';
-$LNG['achievements_fleet3_desc']						= 'Commandant, un trou noir dévore une flotte d’expédition ... Pour éviter cela à l’avenir, nous devrions lancer davantage d’expéditions par l’intermédiaire de nos propres portails! (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_fleet3_require_1']					= 'Envoyez de votre planète une matière noire intergalactique sur une lune avec pour mission d\'exploiter la matière noire.';
-$LNG['achievements_fleet3_done']						= 'Vous avez réussi le succès <font color=yellow><b>"Corps expéditionnaire"</b> (Bonus : -1% Temps de trajet des flottes) [Automatiquement attribué à cause de la disparition de la mission "Collecte de Matière Noire"]</font>';
-$LNG['achievements_fleet3_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow><b> "Corps expéditionnaire" </b> </font>! <br> Continuz comme ça! <br> <br> ';
-$LNG['achievements_fleet4']								= 'En mémoire de Vyyxed';
-$LNG['achievements_fleet4_desc']						= 'Pour donner encore plus de poids à vos combats, vous devriez faire équipe avec vos amis pour vraiment vaincre tout et tout le monde! Comme au bon vieux temps, hein Vyyxed? (Bonus : -1% Temps de trajet des flottes)';
-$LNG['achievements_fleet4_require_1']					= 'Essayez le système de combat groupé (AKS) avec au moins un allié';
-$LNG['achievements_fleet4_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "En mémoire de Vyyxed" </b> (Bonus : -1% Temps de trajet des flottes) </font>';
-$LNG['achievements_fleet4_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "En mémoire de Vyyxed" </b> </font>! <br> Il en est sûrement fier :) <br> <br> ' ;
-
-//Dark Matter Achievements
-$LNG['achievements_darkmatter']							= 'Matière noire';
-$LNG['achievements_darkmatter_text1']					= 'Vous possédez';
-$LNG['achievements_darkmatter_text2']					= 'Matière noire';
-$LNG['achievements_darkmatter1']						= 'Nouvelle matière';
-$LNG['achievements_darkmatter1_desc']					= 'Nous avons découvert une question inconnue, commandant! Les scientifiques l\'appellent "Matière Noire", nous devrions l\' examiner de plus près! (Bonus : +1% Stockage ressources, +1% Capacité vaisseaux)';
-$LNG['achievements_darkmatter1_require_1']				= 'Collectez 10000 matières noires';
-$LNG['achievements_darkmatter1_done']					= 'Vous avez réussi le succès <font color=yellow> <b> "Carbonisation de semi-cristaux" </b> (Bonus : +1% Stockage ressources, +1% Capacité vaisseaux)</font>!';
-$LNG['achievements_darkmatter1_success']				= 'Félicitations! Vous avez réussi le succès <font color=yellow><b> jaunissement des semi-cristaux "</b> </font>! <br> Continuez à étudier cette étrange matière... <br> <br> ';
-$LNG['achievements_darkmatter2']						= 'Carbonisation de gemmes';
-$LNG['achievements_darkmatter2_desc']					= 'Nos analyses ne sont pas probantes. Il nous en faut plus. (Bonus : +2% Stockage ressources, +2% Capacité vaisseaux)';
-$LNG['achievements_darkmatter2_require_1']				= 'Collectez 15000 matière noire';
-$LNG['achievements_darkmatter2_done']					= 'Vous avez réussi le succès <font color=yellow> <b>" Carbonisation de gemmes "</b> (Bonus : +2% Stockage ressources, +2% Capacité vaisseaux)</font>!';
-$LNG['achievements_darkmatter2_success']				= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Carbonisation des pierres précieuses" </b> </font>! <br> Continuez à étudier cette étrange matière... <br> <br> ';
-$LNG['achievements_darkmatter3']						= 'carbonatation du carburant';
-$LNG['achievements_darkmatter3_desc']					= 'Nous devrions continuer à augmenter nos stocks et à progresser dans une nouvelle ère! (Bonus : +5% Stockage ressources, +5% Capacité vaisseaux)';
-$LNG['achievements_darkmatter3_require_1']				= 'Collectez 250000 matières noires';
-$LNG['achievements_darkmatter3_done']					= 'Vous avez réussi le succès <font color=yellow> <b>" Carbonisation du carburant "</b> (Bonus : +5% Stockage ressources, +5% Capacité vaisseaux)</font>!';
-$LNG['achievements_darkmatter3_success']				= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Carbonisation du carburant </b> </font>! <br> Continuez à étudier cette étrange matière... <br> <br> ';
-$LNG['achievements_darkmatter4']						= 'Big Bang';
-$LNG['achievements_darkmatter4_desc']					= 'Nous sommes en train d’atteindre les limites de cette galaxie, mais il nous manque de cette matière... (Bonus : +10% Stockage ressources, +10% Capacité vaisseaux)';
-$LNG['achievements_darkmatter4_require_1']				= 'Collectez 1000000 matière noire';
-$LNG['achievements_darkmatter4_done']					= 'Vous avez réussi le succès <font color=yellow> <b>" Big Bang "</b> (Bonus : +10% Stockage ressources, +10% Capacité vaisseaux) </font>!';
-$LNG['achievements_darkmatter4_success']				= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Big Bang" </b> </font>! <br> Continuez à étudier cette étrange matière... <br> <br> ';
-
-//Planet Achievements
-$LNG['achievements_planet']								= 'Production planétaire';
-$LNG['achievements_planet1']							= 'Production métallique';
-$LNG['achievements_planet1_desc']						= 'Le métal provient des mines de métaux profonds! (Bonus : +1% Production)';
-$LNG['achievements_planet1_require_1']					= 'Produire 2 000 000 de métaux par heure';
-$LNG['achievements_planet1_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Production métallique" </b> (Bonus : +1% Production)</font>!';
-$LNG['achievements_planet1_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Production métallique" </b> </font>! <br> Le métal se produit bien... <br> <br> ';
-$LNG['achievements_planet2']							= 'Cristallisation';
-$LNG['achievements_planet2_desc']						= 'Cette ressource provient des mines de cristal froid! (Bonus : +2% Production)';
-$LNG['achievements_planet2_require_1']					= 'Produire 1 160 000 cristaux par heure';
-$LNG['achievements_planet2_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Cristallisation "</b> (Bonus : +2% Production)</font>!';
-$LNG['achievements_planet2_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Cristallisation" </b> </font>! <br> Vous abonderez bientôt sous le cristal! <br> <br> ';
-$LNG['achievements_planet3']							= 'Carburant';
-$LNG['achievements_planet3_desc']						= 'Cette ressource provient des océans, au fond de l’eau chez des créatures inexplorées, le deutérium! (Bonus : +5% Production)';
-$LNG['achievements_planet3_require_1']					= 'Produire 700 000 de deutérium par heure';
-$LNG['achievements_planet3_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "Carburant" </b> (Bonus : +5% Production) </font>!';
-$LNG['achievements_planet3_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Carburant" </b> </font>! <br> Vou pourrez bientôt voyager à travers les étoiles sans limite! <br> <br> ';
-$LNG['achievements_planet4']							= 'La richesse écopaulienne';
-$LNG['achievements_planet4_desc']						= 'Lorsque vous avez de quoi stocker toutes vos ressources, remplissez vos stocks à ras bord (Bonus : +10% Production)';
-$LNG['achievements_planet4_require_1']					= 'Réussissez les succès "Production métallique", "Cristallisation", et "Carburant"';
-$LNG['achievements_planet4_done']						= 'Vous avez réussi le succès <font color=yellow> <b> "La richesse écopaulienne" </b> (Bonus : +10% Production)</font>!';
-$LNG['achievements_planet4_success']					= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "La richesse écopaulienne" </b> </font>! <br> <br> ';
-
-//Lab Achievements
-$LNG['achievements_lab']								= 'Laboratoires de recherche';
-$LNG['achievements_lab1']								= 'Production de masse';
-$LNG['achievements_lab1_desc']							= 'Unifiée, vous pouvez utiliser les 3 recherches pour générer beaucoup plus de ressources. (Bonus : -3% Temps de recherche)';
-$LNG['achievements_lab1_require_1']						= 'Optimisation de la production de Métal au niveau 15,';
-$LNG['achievements_lab1_require_2']						= 'Optimisation de la production de Cristal au niveau 15,';
-$LNG['achievements_lab1_require_3']						= 'Optimisation de la production de Deutérium au niveau 15';
-$LNG['achievements_lab1_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "Production de masse" </b> (Bonus : -3% Temps de recherche)</font>!';
-$LNG['achievements_lab1_success']						= 'Félicitations! Vous avez réussi le succès <font color=yellow> <b> "Production de masse" </b> </font>! <br> Amenez la production! <br> <br> ';
-$LNG['achievements_lab2']								= 'Agent très secret';
-$LNG['achievements_lab2_desc']							= 'Nous devons réellement avoir un haut niveau d\'espionnage, que ce soit pour nous protéger ou pour les autres. (Bonus : -3% Temps de recherche)';
-$LNG['achievements_lab2_require_1']						= 'recherche d\'espionnage au niveau 20';
-$LNG['achievements_lab2_done']							= 'Vous avez réussi le succès <font color=yellow> <b> " Agent très secret "</b> (Bonus : -3% Temps de recherche)</font>!';
-$LNG['achievements_lab2_success']						= 'Félicitations! Vous avez réussi le succès <font color="fr>" Agent très secret "</b> </font>! <br> Vous êtes tellement bons que vos ennemis vont vous demander des informations sur leurs colonies! <br> <br> ';
-$LNG['achievements_lab3']								= 'Energisant!';
-$LNG['achievements_lab3_desc']							= 'Les scientifiques découvrent un moyen de produire plus d’énergie. Plus d\'énergie pour le nouvel âge de nos armes. (Bonus : -3% Temps de recherche)';
-$LNG['achievements_lab3_require_1']						= 'Amener la recherche Graviton au niveau 5';
-$LNG['achievements_lab3_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "Energisant!" </b> (Bonus : -3% Temps de recherche)</font>!';
-$LNG['achievements_lab3_success']						= 'Félicitations! Vous avez réussi le succès <font color=blue> <b> "Energisant!" </b> </font>! <br> Manipuler la gravité est réellement incroyable... <br> <br> ';
-$LNG['achievements_lab4']								= 'Impérial';
-$LNG['achievements_lab4_desc']							= 'Quelqu\'un semble vouloir nous aider...';
-$LNG['achievements_lab4_require_1']						= 'Recrutez l\'Empereur';
-$LNG['achievements_lab4_done']							= 'Vous avez réussi le succès <font color=yellow> <b> "Impérial" </b> . (Bonus : +5% Production, -5% Temps de construction des bâtiments/vaisseaux/défenses, -5% Temps de recherche)</font>!';
-$LNG['achievements_lab4_success']						= 'Félicitations! Vous avez réussi le succès <font color="yellow" <b> "Impérial" </b> </font>! <br> Votre fidélité devrait être récompensée ...! <br> <br> ';
-
-?>
+$LNG['achievements_welcome'] = 'Ouvrir la page Succès.';
+$LNG['achievements_grades'] = ['locked' => 'Verrouillé', 'bronze' => 'Palier 1', 'silver' => 'Palier 2', 'gold' => 'Palier 3', 'diamond' => 'Maîtrisé'];
+$LNG['achievements_to_claim'] = 'à réclamer';
+$LNG['achievements_mastered'] = 'Maîtrisé';
+$LNG['achievements_mastered_plural'] = 'Maîtrisés';
+$LNG['achievements_active_bonuses'] = 'Bonus actifs';
+$LNG['achievements_filters'] = 'Affichage des succès';
+$LNG['achievements_obtained'] = 'obtenu';
+$LNG['achievements_obtained_plural'] = 'obtenus';
+$LNG['achievements_claimed'] = 'Obtenu';
+$LNG['achievements_claim'] = 'Réclamer';
+$LNG['achievements_in_progress'] = 'En cours';
+$LNG['achievements_locked'] = 'Verrouillé';
+$LNG['achievements_progress'] = 'Progression';
+$LNG['achievements_nav_badge'] = 'Succès à réclamer';
+$LNG['achievements_intro'] = 'Pour les mines et les hangars, le meilleur niveau de chaque bâtiment sur l\'empire compte.';
+$LNG['achievements_metrics'] = [
+    'metal_mine' => 'Mine de métal', 'crystal_mine' => 'Mine de cristal', 'deuterium_sintetizer' => 'Synthétiseur de deutérium',
+    'metal_perhour' => 'Métal/h', 'crystal_perhour' => 'Cristal/h', 'deuterium_perhour' => 'Deutérium/h',
+    'military_tech' => 'Armes', 'defence_tech' => 'Blindage', 'shield_tech' => 'Bouclier',
+    'wons' => 'Victoires', 'combustion_tech' => 'Combustion', 'impulse_motor_tech' => 'Impulsion',
+    'hyperspace_motor_tech' => 'Hyperespace', 'kbmetal' => 'Métal en débris', 'kbcrystal' => 'Cristal en débris',
+    'planets' => 'Planètes', 'moons' => 'Lunes',
+    'long_build' => 'Construction de plus de %d h en cours',
+    'long_research' => 'Recherche de plus de %d h en cours',
+    'active_build_planets' => 'Constructions simultanées sur planètes',
+    'metal_store' => 'Hangar de métal', 'crystal_store' => 'Hangar de cristal', 'deuterium_store' => 'Réservoir de deutérium',
+    'ally_id' => 'Faire partie d’une alliance', 'ach_stay_ally_done' => 'Combattre aux côtés d’un allié avec une flotte stationnée chez lui',
+    'ach_moon_destroyed' => 'Perdre une lune', 'ach_attacks' => 'Attaques menées',
+    'ach_recycling_done' => 'Recycler %s de métal et %s de cristal en une mission',
+    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée',
+    'post_mail' => 'Boîte aux Lettres', 'metal_proc_tech' => 'Optimisation du métal',
+    'crystal_proc_tech' => 'Optimisation du cristal', 'deuterium_proc_tech' => 'Optimisation du deutérium',
+    'spy_tech' => 'Espionnage', 'graviton_tech' => 'Graviton', 'rpg_empereur' => 'Recruter l’Empereur',
+    'rpg_horus' => 'Recruter Horus',
+];
+$LNG['achievements_fleet_slots_plural'] = 'slots de flotte';
+$LNG['achievements_rewards'] = [
+    'Resource' => 'production des mines', 'Energy' => 'énergie', 'ResourceStorage' => 'capacité des hangars',
+    'ShipStorage' => 'fret', 'FleetSlots' => 'slot de flotte', 'Attack' => 'attaque', 'Defensive' => 'blindage',
+    'Shield' => 'bouclier', 'BuildTime' => 'temps de construction', 'ResearchTime' => 'temps de recherche',
+    'ShipTime' => 'temps de construction des vaisseaux', 'DefensiveTime' => 'temps de construction des défenses',
+];

@@ -112,6 +112,27 @@ final class TelemetryPresentation
 		return $bars;
 	}
 
+	/** Game pages by their menu name; pages outside the menu have their own label. */
+	private const PAGE_MENU = [
+		'overview' => 'lm_overview', 'imperium' => 'lm_empire', 'spyreports' => 'lm_spy_reports',
+		'research' => 'lm_research', 'buildings' => 'lm_buildings', 'shipyard' => 'lm_shipshard',
+		'fleettable' => 'lm_fleet', 'resources' => 'lm_resources', 'techtree' => 'lm_technology',
+		'achievements' => 'lm_achievements', 'officier' => 'lm_officiers', 'trader' => 'lm_trader',
+		'fleetdealer' => 'lm_fleettrader', 'galaxy' => 'lm_galaxy', 'expeditions' => 'lm_expeditions',
+		'alliance' => 'lm_alliance', 'statistics' => 'lm_statistics', 'records' => 'lm_records',
+		'battlehall' => 'lm_topkb', 'banlist' => 'lm_banned', 'battlesimulator' => 'lm_battlesim',
+		'messages' => 'lm_messages', 'buddylist' => 'lm_buddylist', 'board' => 'lm_forums',
+		'chat' => 'lm_chat', 'settings' => 'lm_options', 'questions' => 'lm_faq', 'ticket' => 'lm_support',
+		'notes' => 'lm_notes', 'changelog' => 'lm_changelog', 'playercard' => 'lm_playercard',
+		'information' => 'lm_info', 'logout' => 'lm_logout',
+	];
+
+	public static function page(string $page): string
+	{
+		global $LNG;
+		return $LNG['telemetry_page_' . $page] ?? $LNG[self::PAGE_MENU[$page] ?? ''] ?? $page;
+	}
+
 	public static function label(string $key): string
 	{
 		global $LNG;
@@ -251,6 +272,57 @@ final class TelemetryPresentation
 	}
 
 	/** Client profiles are stored as codes, e.g. "Firefox · other · desktop". */
+	public function actionLine(array $row, ?array $fleet): string
+	{
+		global $LNG;
+		$kind = $row['kind'];
+		$family = TelemetryStore::ACTIONS[$kind][1] ?? '';
+		$parts = [$LNG['telemetry_action_' . $kind] ?? $kind];
+		$element = $row['element'];
+		$name = static fn($id) => $LNG['tech'][$id] ?? '#' . $id;
+		$quantity = static fn($id, $amount) => pretty_number($amount, floor($amount) == $amount ? 0 : 2) . ' ' . $name($id);
+		if ($row['ref']) {
+			$parts[] = '#' . $row['ref'];
+		}
+		if ($fleet) {
+			$element = $fleet['fleet_mission'];
+			$parts[] = sprintf('[%d:%d:%d] → [%d:%d:%d]', $fleet['fleet_start_galaxy'], $fleet['fleet_start_system'],
+				$fleet['fleet_start_planet'], $fleet['fleet_end_galaxy'], $fleet['fleet_end_system'], $fleet['fleet_end_planet']);
+			foreach (FleetFunctions::unserialize($fleet['fleet_array']) as $id => $count) {
+				$parts[] = $quantity($id, $count);
+			}
+			foreach ([901 => 'metal', 902 => 'crystal', 903 => 'deuterium'] as $id => $resource) {
+				if ($amount = $fleet['fleet_resource_' . $resource]) {
+					$parts[] = $quantity($id, $amount);
+				}
+			}
+		} elseif ($row['planet']) {
+			$parts[] = $row['place'] ?? ($LNG['telemetry_planet'] ?? '') . ' #' . $row['planet'];
+		}
+		if ($family === 'fleet' && $element) {
+			$parts[] = $LNG['type_mission_' . $element] ?? '#' . $element;
+		} elseif ($kind === 'trade.exchange') {
+			[$received, $cost] = json_decode($row['data'], true);
+			$parts[] = '−' . $quantity($element, $row['amount']);
+			foreach ($received as $id => $amount) {
+				$parts[] = '+' . $quantity($id, $amount);
+			}
+			$parts[] = '−' . $quantity(921, $cost);
+		} elseif ($family === 'dm') {
+			$parts[] = $name($element);
+			$parts[] = '−' . $quantity(921, $row['amount']);
+		} elseif ($family === 'buildings' || $family === 'research') {
+			$parts[] = $name($element) . ' ' . ($LNG['telemetry_level'] ?? '') . ' ' . $row['amount'];
+		} elseif ($kind === 'account.username') {
+			$parts[] = $row['data'];
+		} elseif ($kind === 'alliance.propose') {
+			$parts[] = $LNG['al_diplo_level'][$element] ?? '#' . $element;
+		} elseif ($row['amount']) {
+			$parts[] = $element ? $quantity($element, $row['amount']) : pretty_number($row['amount']);
+		}
+		return implode(' · ', $parts);
+	}
+
 	public static function client(string $client): string
 	{
 		global $LNG;

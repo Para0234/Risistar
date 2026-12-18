@@ -1,7 +1,7 @@
 {block name="title" prepend}{$LNG.lm_empire}{/block}
 {block name="content"}
-{function name=empire_qty n=0}
-<td class="empire-qty" data-value="{$n}" title="{$n|number}">{$n|number}</td>
+{function name=empire_qty n=0 moon=false}
+<td class="empire-qty{if $moon} empire-moon{/if}" data-value="{$n}" title="{$n|number}">{$n|number}</td>
 {/function}
 {function name=empire_label text=''}
 <td class="spy-label-cell" title="{$text}">
@@ -10,10 +10,10 @@
 {/function}
 <div class="empire-page">
 <div class="empire-wrap">
-<table class="empire-table" style="--empire-preferred-width: {$colspan*140 + 80}px">
+<table class="empire-table" style="--empire-preferred-width: {$colspan*140 + 80}px; --empire-moonless-width: {($colspan - $moonCount)*140 + 80}px">
 	<thead>
 		<tr>
-			<th colspan="{$colspan}"><span class="empire-sticky-title">{$LNG.lv_imperium_title}</span></th>
+			<th colspan="{$colspan}" class="empire-title-cell"><div class="empire-title-bar"><span class="empire-sticky-title">{$LNG.lv_imperium_title}</span><span class="empire-title-right"><span class="empire-planets-badge"><span class="empire-planets-label">Planètes</span><span class="empire-planets-val">{$colonizedPlanets}/{$maxPlanets}</span></span><span class="empire-page-nav" hidden><button type="button" class="empire-page-btn empire-page-prev" title="{$LNG.empire_page_prev}" aria-label="{$LNG.empire_page_prev}">&lsaquo;</button><button type="button" class="empire-page-btn empire-page-next" title="{$LNG.empire_page_next}" aria-label="{$LNG.empire_page_next}">&rsaquo;</button></span></span></div></th>
 		</tr>
 		<tr class="empire-colhead">
 			<th class="empire-settings-cell">
@@ -23,14 +23,14 @@
 			</th>
 			<th style="font-size: 50px;">&Sigma;</th>
 			{foreach $planetList.image as $planetID => $image}
-			<th><a href="game.php?page=overview&amp;cp={$planetID}"><img class="empire-planet-thumb" width="80" height="80" border="0" src="{$dpath}planeten/small/s_{$image}.jpg"></a></th>
+			<th{if $planetList.moon.$planetID} class="empire-moon"{/if}><a href="game.php?page=overview&amp;cp={$planetID}"><img class="empire-planet-thumb planet-sphere sphere-v{$planetID % 4}" width="80" height="80" border="0" src="{$dpath}planeten/small/s_{$image}.png?v={$REV}" alt=""></a></th>
 			{/foreach}
 		</tr>
 		<tr class="empire-colhead">
 			<th>{$LNG.lv_name}</th>
 			<th>{$LNG.lv_total}</th>
-			{foreach $planetList.name as $name}
-				<th class="empire-planet-name" title="{$name}"><span class="spy-planet-label">{$name}</span></th>
+			{foreach $planetList.name as $planetID => $name}
+				<th class="empire-planet-name{if $planetList.moon.$planetID} empire-moon{/if}" title="{$name}"><span class="spy-planet-label">{$name}</span></th>
 			{/foreach}
 		</tr>
 	</thead>
@@ -38,15 +38,15 @@
 		<tr>
 			{empire_label text="{$LNG.lv_coords}"}
 			<td>-</td>
-			{foreach $planetList.coords as $coords}
-				<td><a href="game.php?page=galaxy&amp;galaxy={$coords.galaxy}&amp;system={$coords.system}">[{$coords.galaxy}:{$coords.system}:{$coords.planet}]</a></td>
+			{foreach $planetList.coords as $planetID => $coords}
+				<td{if $planetList.moon.$planetID} class="empire-moon"{/if}><a href="game.php?page=galaxy&amp;galaxy={$coords.galaxy}&amp;system={$coords.system}">[{$coords.galaxy}:{$coords.system}:{$coords.planet}]</a></td>
 			{/foreach}
 		</tr>
 		<tr>
 			{empire_label text="{$LNG.lv_fields}"}
 			<td>-</td>
-			{foreach $planetList.field as $field}
-				<td>{$field.current} / {$field.max}</td>
+			{foreach $planetList.field as $planetID => $field}
+				<td{if $planetList.moon.$planetID} class="empire-moon"{/if}>{$field.current} / {$field.max}</td>
 			{/foreach}
 		</tr>
 	</tbody>
@@ -64,7 +64,7 @@
 			{empire_label text="{$LNG.tech.$elementID}"}
 			{empire_qty n=$resourceArray|@array_sum}
 			{foreach $resourceArray as $planetID => $resource}
-				{empire_qty n=$resource}
+				{empire_qty n=$resource moon=$planetList.moon.$planetID}
 			{/foreach}
 		</tr>
 		{/foreach}
@@ -83,7 +83,7 @@
 			{empire_label text="{$LNG.tech.$elementID}"}
 			{empire_qty n=$buildArray|@array_sum}
 			{foreach $buildArray as $planetID => $build}
-				{empire_qty n=$build}
+				{empire_qty n=$build moon=$planetList.moon.$planetID}
 			{/foreach}
 		</tr>
 		{/foreach}
@@ -101,8 +101,8 @@
 		<tr{if $tech == 0} class="is-zero"{/if}>
 			{empire_label text="{$LNG.tech.$elementID}"}
 			{empire_qty n=$tech}
-			{foreach $planetList.name as $name}
-				{empire_qty n=$tech}
+			{foreach $planetList.name as $planetID => $name}
+				{empire_qty n=$tech moon=$planetList.moon.$planetID}
 			{/foreach}
 		</tr>
 		{/foreach}
@@ -121,7 +121,7 @@
 			{empire_label text="{$LNG.tech.$elementID}"}
 			{empire_qty n=$fleetArray|@array_sum}
 			{foreach $fleetArray as $planetID => $fleet}
-				{empire_qty n=$fleet}
+				{empire_qty n=$fleet moon=$planetList.moon.$planetID}
 			{/foreach}
 		</tr>
 		{/foreach}
@@ -140,7 +140,7 @@
 			{empire_label text="{$LNG.tech.$elementID}"}
 			{empire_qty n=$fleetArray|@array_sum}
 			{foreach $fleetArray as $planetID => $fleet}
-				{empire_qty n=$fleet}
+				{empire_qty n=$fleet moon=$planetList.moon.$planetID}
 			{/foreach}
 		</tr>
 		{/foreach}
@@ -154,6 +154,7 @@
 	<div class="empire-settings-body">
 	<label><input type="checkbox" id="empireOptZeros"> {$LNG.zero_show|default:'Afficher les lignes à 0'}</label>
 	<label><input type="checkbox" id="empireOptCompact"> {$LNG.compact_option|default:'Nombres compactés'}</label>
+	{if $moonCount}<label><input type="checkbox" id="empireOptMoons"> {$LNG.empire_hide_moons}</label>{/if}
 	</div>
 </div>
 </div>

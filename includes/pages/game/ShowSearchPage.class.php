@@ -65,44 +65,6 @@ class ShowSearchPage extends AbstractGamePage
 					);	
 				}
 			break;
-			case 'planetname':
-
-				$sql = "SELECT a.name, a.galaxy, a.planet, a.system,
-				b.id, b.ally_id, b.username,
-				c.total_rank,
-				d.ally_name
-				FROM %%PLANETS%% as a
-				INNER JOIN %%USERS%% as b ON b.id = a.id_owner
-				LEFT JOIN  %%STATPOINTS%% as c ON c.id_owner = b.id AND c.stat_type = 1
-				LEFT JOIN %%ALLIANCE%% as d ON d.id = b.ally_id
-				WHERE a.universe = :universe AND a.name LIKE :searchTextLike
-				ORDER BY (
-				  IF(a.name = :searchText, 1, 0)
-				  + IF(a.name LIKE :searchTextLike, 1, 0)
-				) DESC, a.name ASC
-				".$limit.";";
-
-				$searchResult = $db->select($sql, array(
-					':universe'			=> Universe::current(),
-					':searchText' 		=> $searchText,
-					':searchTextLike'	=> '%'.$searchText.'%'
-				));
-
-				foreach($searchResult as $searchRow)
-				{
-					$searchList[]	= array(
-						'planetname'	=> $searchRow['name'],
-						'username' 		=> $searchRow['username'],
-						'userid' 		=> $searchRow['id'],
-						'allyname'	 	=> $searchRow['ally_name'],
-						'allyid'		=> $searchRow['ally_id'],
-						'galaxy' 		=> $searchRow['galaxy'],
-						'system'		=> $searchRow['system'],
-						'planet'		=> $searchRow['planet'],
-						'rank'			=> $searchRow['total_rank'],
-					);	
-				}
-			break;
 			case "allytag":
 				$sql = "SELECT a.id, a.ally_name, a.ally_tag, a.ally_members,
 				c.total_points FROM %%ALLIANCE%% as a
@@ -162,6 +124,37 @@ class ShowSearchPage extends AbstractGamePage
 		return $searchList;
 	}
 	
+	static function _markBuddyStatus($searchList)
+	{
+		global $USER;
+
+		$sql = "SELECT IF(b.sender = :userID, b.owner, b.sender) as other, r.id as request
+		FROM %%BUDDY%% as b LEFT JOIN %%BUDDY_REQUEST%% as r ON r.id = b.id
+		WHERE b.sender = :userID OR b.owner = :userID;";
+		$buddyRows = Database::get()->select($sql, array(
+			':userID'	=> $USER['id']
+		));
+
+		$status	= array();
+		foreach($buddyRows as $buddyRow)
+		{
+			$status[$buddyRow['other']]	= empty($buddyRow['request']) ? 'friend' : 'pending';
+		}
+
+		$result	= array();
+		foreach($searchList as $searchRow)
+		{
+			if($searchRow['userid'] == $USER['id'])
+			{
+				continue;
+			}
+			$searchRow['buddy']	= isset($status[$searchRow['userid']]) ? $status[$searchRow['userid']] : '';
+			$result[]	= $searchRow;
+		}
+
+		return $result;
+	}
+
 	function autocomplete()
 	{
 		global $LNG;
@@ -187,9 +180,6 @@ class ShowSearchPage extends AbstractGamePage
 					case 'playername':
 						$searchList[]	= array('label' => str_replace($searchText, '<b>'.$searchText.'</b>', $data['username']), 'category' => $LNG['sh_player_name'], 'type' => 'playername');
 					break;
-					case 'planetname':
-						$searchList[]	= array('label' => str_replace($searchText, '<b>'.$searchText.'</b>', $data['username']), 'category' => $LNG['sh_planet_name'], 'type' => 'planetname');
-					break;
 					case "allytag":
 						$searchList[]	= array('label' => str_replace($searchText, '<b>'.$searchText.'</b>', $data['allytag']), 'category' => $LNG['sh_alliance_tag'], 'type' => 'allytag');
 					break;
@@ -214,12 +204,23 @@ class ShowSearchPage extends AbstractGamePage
 		$searchText	= HTTP::_GP('search', '', UTF8_SUPPORT);
 		
 		$searchList	= array();
-		
+
 		if(!empty($searchText))
 		{
 			$searchList	= self::_getSearchList($seachMode, $searchText, SEARCH_LIMIT);
 		}
-		
+
+		// Buddy list search box: player names only, without oneself,
+		// each marked as already friend or already requested.
+		if(HTTP::_GP('view', '') === 'buddy')
+		{
+			$this->assign(array(
+				'searchList'	=> $seachMode === 'playername' ? self::_markBuddyStatus($searchList) : array(),
+				'searchText'	=> $searchText,
+			));
+			$this->display('page.search.result.buddy.tpl');
+		}
+
 		$this->assign(array(
 			'searchList'	=> $searchList,
             'dpath'			=> $THEME->getTheme(),
@@ -236,7 +237,7 @@ class ShowSearchPage extends AbstractGamePage
 		
 		$seachMode 		= HTTP::_GP('type', 'playername');
 		
-		$modeSelector	= array('playername' => $LNG['sh_player_name'], 'planetname' => $LNG['sh_planet_name'], 'allytag' => $LNG['sh_alliance_tag'], 'allyname' => $LNG['sh_alliance_name']);
+		$modeSelector	= array('playername' => $LNG['sh_player_name'], 'allytag' => $LNG['sh_alliance_tag'], 'allyname' => $LNG['sh_alliance_name']);
 		$this->tplObj->loadscript('search.js');
 		$this->assign(array(
 			'modeSelector'	=> $modeSelector,

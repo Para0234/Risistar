@@ -19,6 +19,10 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 
 function ShowConfigUniPage()
 {
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
 	global $LNG;
 
 	$config = Config::get(Universe::getEmulated());
@@ -55,12 +59,15 @@ function ShowConfigUniPage()
 			'user_valid'			=> $config->user_valid,
 			'trade_charge'			=> $config->trade_charge,
 			'trade_allowed_ships'	=> $config->trade_allowed_ships,
-			'game_name'				=> $config->game_name,
-			'capaktiv'				=> $config->capaktiv,
-			'capprivate'			=> $config->capprivate,
-			'cappublic'				=> $config->cappublic,
 			'max_galaxy'			=> $config->max_galaxy,
 			'max_system'			=> $config->max_system,
+			'spawn_center'				=> $config->spawn_center,
+			'spawn_width'				=> $config->spawn_width,
+			'spawn_grow'				=> $config->spawn_grow,
+			'spawn_fill'				=> $config->spawn_fill,
+			'spawn_reserved'			=> $config->spawn_reserved,
+			'spawn_neighbours'			=> $config->spawn_neighbours,
+			'spawn_one_per_system'		=> $config->spawn_one_per_system,
 			'max_planets'			=> $config->max_planets,
 			'min_player_planets'	=> $config->min_player_planets,
 			'planets_tech'			=> $config->planets_tech,
@@ -69,11 +76,14 @@ function ShowConfigUniPage()
 			'planet_factor'			=> $config->planet_factor,
 			'max_elements_build'	=> $config->max_elements_build,
 			'max_elements_tech'		=> $config->max_elements_tech,
+			'build_cancel_refund'	=> $config->build_cancel_refund,
+			'research_cancel_refund'	=> $config->research_cancel_refund,
 			'max_elements_ships'	=> $config->max_elements_ships,
 			'max_overflow'			=> $config->max_overflow,
 			'moon_factor'			=> $config->moon_factor,
 			'moon_chance'			=> $config->moon_chance,
 			'darkmatter_cost_trader'=> $config->darkmatter_cost_trader,
+			'trader_fee'			=> $config->trader_fee,
 			'factor_university'		=> $config->factor_university,
 			'max_fleets_per_acs'	=> $config->max_fleets_per_acs,
 			'vmode_min_time'		=> $config->vmode_min_time,
@@ -84,13 +94,11 @@ function ShowConfigUniPage()
 			'darkmatter_start'		=> $config->darkmatter_start,
 			'debris_moon'			=> $config->debris_moon,
 			'deuterium_cost_galaxy'	=> $config->deuterium_cost_galaxy,
-			'ref_active'			=> $config->ref_active,
-			'ref_bonus'				=> $config->ref_bonus,
-			'ref_minpoints'			=> $config->ref_minpoints,
-			'ref_max_referals'		=> $config->ref_max_referals,
 			'silo_factor'			=> $config->silo_factor,
 			'max_dm_missions'		=> $config->max_dm_missions,
 			'alliance_create_min_points' => $config->alliance_create_min_points,
+			'alliance_max_members' => $config->alliance_max_members,
+			'alliance_hostile_fleets' => $config->alliance_hostile_fleets,
 			'max_fleet_per_build'   => $config->max_fleet_per_build,
 		);
 		
@@ -101,62 +109,63 @@ function ShowConfigUniPage()
 		$OverviewNewsFrame  	= isset($_POST['newsframe']) && $_POST['newsframe'] == 'on' ? 1 : 0;
 		$reg_closed 			= isset($_POST['reg_closed']) && $_POST['reg_closed'] == 'on' ? 1 : 0;
 		$user_valid				= isset($_POST['user_valid']) && $_POST['user_valid'] == 'on' ? 1 : 0;
-		$debris_moon			= isset($_POST['debris_moon']) && $_POST['debris_moon'] == 'on' ? 1 : 0;
-		$ref_active				= isset($_POST['ref_active']) && $_POST['ref_active'] == 'on' ? 1 : 0;
+		$debris_moon			= AdminInput::number('debris_moon', 100);
 		
 		$OverviewNewsText		= $_POST['NewsText'];
 		$close_reason			= HTTP::_GP('close_reason', '', true);
 		$uni_name				= HTTP::_GP('uni_name', '', true);
 		$forum_url 				= HTTP::_GP('forum_url', '', true);
-		$game_speed 			= (2500 * HTTP::_GP('game_speed', 0.0));
-		$fleet_speed 			= (2500 * HTTP::_GP('fleet_speed', 0.0));
-		$resource_multiplier	= HTTP::_GP('resource_multiplier', 0.0);
-        $storage_multiplier   	= HTTP::_GP('storage_multiplier', 0.0);
-		$halt_speed				= HTTP::_GP('halt_speed', 0.0);
-		$energySpeed			= HTTP::_GP('energySpeed', 0.0);
-		$initial_fields			= HTTP::_GP('initial_fields', 0);
-		$metal_basic_income		= HTTP::_GP('metal_basic_income', 0);
-		$crystal_basic_income	= HTTP::_GP('crystal_basic_income', 0);
-		$deuterium_basic_income	= HTTP::_GP('deuterium_basic_income', 0);
+		$game_speed 			= (2500 * AdminInput::number('game_speed', PHP_INT_MAX / 2500, 0.001, 3));
+		$fleet_speed 			= (2500 * AdminInput::number('fleet_speed', PHP_INT_MAX / 2500, 0.001, 3));
+		$resource_multiplier	= AdminInput::number('resource_multiplier', 65535);
+        $storage_multiplier   	= AdminInput::number('storage_multiplier', 65535);
+		$halt_speed				= AdminInput::number('halt_speed', 65535);
+		$energySpeed			= AdminInput::number('energySpeed', 32767);
+		$initial_fields			= AdminInput::number('initial_fields', 65535);
+		$metal_basic_income		= AdminInput::number('metal_basic_income', 2147483647);
+		$crystal_basic_income	= AdminInput::number('crystal_basic_income', 2147483647);
+		$deuterium_basic_income	= AdminInput::number('deuterium_basic_income', 2147483647);
 		$lang					= HTTP::_GP('lang', '');
-		$Defs_Cdr				= HTTP::_GP('Defs_Cdr', 0);
-		$Fleet_Cdr				= HTTP::_GP('Fleet_Cdr', 0);
-		$noobprotectiontime		= HTTP::_GP('noobprotectiontime', 0);
-		$noobprotectionmulti	= HTTP::_GP('noobprotectionmulti', 0);
-		$min_build_time			= HTTP::_GP('min_build_time', 0);
+		$Defs_Cdr				= AdminInput::number('Defs_Cdr', 100);
+		$Fleet_Cdr				= AdminInput::number('Fleet_Cdr', 100);
+		$noobprotectiontime		= AdminInput::number('noobprotectiontime', 2147483647);
+		$noobprotectionmulti	= AdminInput::number('noobprotectionmulti', 2147483647);
+		$min_build_time			= AdminInput::number('min_build_time', 127);
 		$trade_allowed_ships	= HTTP::_GP('trade_allowed_ships', '');
-		$trade_charge			= HTTP::_GP('trade_charge', 0.0);
-		$max_galaxy				= HTTP::_GP('max_galaxy', 0);
-		$max_system				= HTTP::_GP('max_system', 0);
-		$max_planets			= HTTP::_GP('max_planets', 0);
-		$min_player_planets		= HTTP::_GP('min_player_planets', 0);
-		$planets_tech			= HTTP::_GP('planets_tech', 0);
-		$planets_officier		= HTTP::_GP('planets_officier', 0);
-		$planets_per_tech		= HTTP::_GP('planets_per_tech', 0.0);
-		$planet_factor			= HTTP::_GP('planet_factor', 0.0);
-		$max_elements_build		= HTTP::_GP('max_elements_build', 0);
-		$max_elements_tech		= HTTP::_GP('max_elements_tech', 0);
-		$max_elements_ships		= HTTP::_GP('max_elements_ships', 0);
-		$max_overflow			= HTTP::_GP('max_overflow', 0);
-		$moon_factor			= HTTP::_GP('moon_factor', 0.0);
-		$moon_chance			= HTTP::_GP('moon_chance', 0);
-		$darkmatter_cost_trader	= HTTP::_GP('darkmatter_cost_trader', 0);
-		$factor_university		= HTTP::_GP('factor_university', 0);
-		$max_fleets_per_acs		= HTTP::_GP('max_fleets_per_acs', 0);
-		$vmode_min_time			= HTTP::_GP('vmode_min_time', 0);
-		$gate_wait_time			= HTTP::_GP('gate_wait_time', 0);
-		$metal_start			= HTTP::_GP('metal_start', 0);
-		$crystal_start			= HTTP::_GP('crystal_start', 0);
-		$deuterium_start		= HTTP::_GP('deuterium_start', 0);
-		$darkmatter_start		= HTTP::_GP('darkmatter_start', 0);
-		$deuterium_cost_galaxy	= HTTP::_GP('deuterium_cost_galaxy', 0);
-		$max_fleet_per_build	= max(0, round(HTTP::_GP('max_fleet_per_build', 0.0)));
-		$ref_bonus				= HTTP::_GP('ref_bonus', 0);
-		$ref_minpoints			= HTTP::_GP('ref_minpoints', 0);
-		$silo_factor			= HTTP::_GP('silo_factor', 0);
-		$ref_max_referals		= HTTP::_GP('ref_max_referals', 0);
-		$max_dm_missions		= HTTP::_GP('max_dm_missions', 1);
-		$alliance_create_min_points = HTTP::_GP('alliance_create_min_points', 0);
+		$trade_charge			= AdminInput::number('trade_charge', 100, 0, 2);
+		$max_galaxy				= AdminInput::number('max_galaxy', 255, 1);
+		$max_system				= AdminInput::number('max_system', 65535, 1);
+		$max_planets			= AdminInput::number('max_planets', 255, 1);
+		$min_player_planets		= AdminInput::number('min_player_planets', 255);
+		$planets_tech			= AdminInput::number('planets_tech', 127);
+		$planets_officier		= AdminInput::number('planets_officier', 127);
+		$planets_per_tech		= AdminInput::number('planets_per_tech', 9.9, 0, 1);
+		$planet_factor			= AdminInput::number('planet_factor', 9.9, 0, 1);
+		$max_elements_build		= AdminInput::number('max_elements_build', 255);
+		$max_elements_tech		= AdminInput::number('max_elements_tech', 255);
+		$build_cancel_refund	= AdminInput::number('build_cancel_refund', 100);
+		$research_cancel_refund	= AdminInput::number('research_cancel_refund', 100);
+		$max_elements_ships		= AdminInput::number('max_elements_ships', 255);
+		$max_overflow			= AdminInput::number('max_overflow', 9.9, 0, 1);
+		$moon_factor			= AdminInput::number('moon_factor', 9.9, 0, 1);
+		$moon_chance			= AdminInput::number('moon_chance', 100);
+		$darkmatter_cost_trader	= AdminInput::number('darkmatter_cost_trader', 4294967295);
+		$trader_fee				= AdminInput::number('trader_fee', 99);
+		$factor_university		= AdminInput::number('factor_university', 255);
+		$max_fleets_per_acs		= AdminInput::number('max_fleets_per_acs', 255);
+		$vmode_min_time			= AdminInput::number('vmode_min_time', 2147483647);
+		$gate_wait_time			= AdminInput::number('gate_wait_time', 2147483647);
+		$metal_start			= AdminInput::number('metal_start', 4294967295);
+		$crystal_start			= AdminInput::number('crystal_start', 4294967295);
+		$deuterium_start		= AdminInput::number('deuterium_start', 4294967295);
+		$darkmatter_start		= AdminInput::number('darkmatter_start', 4294967295);
+		$deuterium_cost_galaxy	= AdminInput::number('deuterium_cost_galaxy', 4294967295);
+		$max_fleet_per_build	= AdminInput::number('max_fleet_per_build', PHP_INT_MAX);
+		$silo_factor			= AdminInput::number('silo_factor', 255);
+		$max_dm_missions		= AdminInput::number('max_dm_missions', 255);
+		$alliance_create_min_points = AdminInput::number('alliance_create_min_points', PHP_INT_MAX);
+		$alliance_max_members = AdminInput::number('alliance_max_members', 65535);
+		$alliance_hostile_fleets = AdminInput::number('alliance_hostile_fleets', 2);
 			
 		$config_after = array(
 			'noobprotectiontime'	=> $noobprotectiontime,
@@ -190,6 +199,13 @@ function ShowConfigUniPage()
 			'trade_allowed_ships'	=> $trade_allowed_ships,
 			'max_galaxy'			=> $max_galaxy,
 			'max_system'			=> $max_system,
+			'spawn_center'				=> AdminInput::number('spawn_center', $max_system, 1),
+			'spawn_width'				=> AdminInput::number('spawn_width', $max_system),
+			'spawn_grow'				=> AdminInput::number('spawn_grow', $max_system),
+			'spawn_fill'				=> AdminInput::number('spawn_fill', 100, 1),
+			'spawn_reserved'			=> AdminInput::number('spawn_reserved', $max_system),
+			'spawn_neighbours'			=> ($_POST['spawn_neighbours'] ?? '') === 'on' ? 1 : 0,
+			'spawn_one_per_system'		=> ($_POST['spawn_one_per_system'] ?? '') === 'on' ? 1 : 0,
 			'max_planets'			=> $max_planets,
 			'min_player_planets'	=> $min_player_planets,
 			'planets_tech'			=> $planets_tech,
@@ -198,11 +214,14 @@ function ShowConfigUniPage()
 			'planet_factor'			=> $planet_factor,
 			'max_elements_build'	=> $max_elements_build,
 			'max_elements_tech'		=> $max_elements_tech,
+			'build_cancel_refund'	=> $build_cancel_refund,
+			'research_cancel_refund'	=> $research_cancel_refund,
 			'max_elements_ships'	=> $max_elements_ships,
 			'max_overflow'			=> $max_overflow,
 			'moon_factor'			=> $moon_factor,
 			'moon_chance'			=> $moon_chance,
 			'darkmatter_cost_trader'=> $darkmatter_cost_trader,
+			'trader_fee'			=> $trader_fee,
 			'factor_university'		=> $factor_university,
 			'max_fleets_per_acs'	=> $max_fleets_per_acs,
 			'vmode_min_time'		=> $vmode_min_time,
@@ -213,13 +232,11 @@ function ShowConfigUniPage()
 			'darkmatter_start'		=> $darkmatter_start,
 			'debris_moon'			=> $debris_moon,
 			'deuterium_cost_galaxy'	=> $deuterium_cost_galaxy,
-			'ref_active'			=> $ref_active,
-			'ref_bonus'				=> $ref_bonus,
-			'ref_minpoints'			=> $ref_minpoints,
-			'ref_max_referals'		=> $ref_max_referals,
 			'silo_factor'			=> $silo_factor,
 			'max_dm_missions'		=> $max_dm_missions,
 			'alliance_create_min_points' => $alliance_create_min_points,
+			'alliance_max_members' => $alliance_max_members,
+			'alliance_hostile_fleets' => $alliance_hostile_fleets,
 			'max_fleet_per_build'	=> $max_fleet_per_build
         );
 
@@ -339,6 +356,10 @@ function ShowConfigUniPage()
 		'se_max_elements_build_info'	=> $LNG['se_max_elements_build_info'],
 		'se_max_elements_tech'			=> $LNG['se_max_elements_tech'],
 		'se_max_elements_tech_info'		=> $LNG['se_max_elements_tech_info'],
+		'se_build_cancel_refund'		=> $LNG['se_build_cancel_refund'],
+		'se_build_cancel_refund_info'	=> $LNG['se_build_cancel_refund_info'],
+		'se_research_cancel_refund'		=> $LNG['se_research_cancel_refund'],
+		'se_research_cancel_refund_info'	=> $LNG['se_research_cancel_refund_info'],
 		'se_max_elements_ships'			=> $LNG['se_max_elements_ships'],
 		'se_max_elements_ships_info'	=> $LNG['se_max_elements_ships_info'],
 		'se_max_fleet_per_build'		=> $LNG['se_max_fleet_per_build'],
@@ -351,6 +372,8 @@ function ShowConfigUniPage()
 		'se_moon_chance_info'			=> $LNG['se_moon_chance_info'],
 		'se_darkmatter_cost_trader'		=> $LNG['se_darkmatter_cost_trader'],
 		'se_darkmatter_cost_trader_info'=> $LNG['se_darkmatter_cost_trader_info'],
+		'se_trader_fee'					=> $LNG['se_trader_fee'],
+		'se_trader_fee_info'			=> $LNG['se_trader_fee_info'],
 		'se_factor_university'			=> $LNG['se_factor_university'],
 		'se_factor_university_info'		=> $LNG['se_factor_university_info'],
 		'se_max_fleets_per_acs'			=> $LNG['se_max_fleets_per_acs'],
@@ -387,6 +410,9 @@ function ShowConfigUniPage()
 		'se_silo_factor_info'			=> $LNG['se_silo_factor_info'],
 		'se_max_dm_missions'			=> $LNG['se_max_dm_missions'],
 		'se_alliance_create_min_points' => $LNG['se_alliance_create_min_points'],
+		'se_alliance_max_members' => $LNG['se_alliance_max_members'],
+		'se_alliance_hostile_fleets' => $LNG['se_alliance_hostile_fleets'],
+		'alliance_hostile_options' => $LNG['se_alliance_hostile_options'],
 		'game_name'						=> $config->game_name,
 		'uni_name'						=> $config->uni_name,
 		'game_speed'					=> ($config->game_speed / 2500),
@@ -436,6 +462,13 @@ function ShowConfigUniPage()
 		'lang'							=> $config->lang,
 		'max_galaxy'					=> $config->max_galaxy,
 		'max_system'					=> $config->max_system,
+		'spawn_center'					=> $config->spawn_center,
+		'spawn_width'					=> $config->spawn_width,
+		'spawn_grow'					=> $config->spawn_grow,
+		'spawn_fill'					=> $config->spawn_fill,
+		'spawn_reserved'				=> $config->spawn_reserved,
+		'spawn_neighbours'				=> $config->spawn_neighbours,
+		'spawn_one_per_system'			=> $config->spawn_one_per_system,
 		'max_planets'					=> $config->max_planets,
 		'min_player_planets'			=> $config->min_player_planets,
 		'max_player_planets'			=> 0, // Clé obsolète présente uniquement dans un bloc HTML commenté de ConfigBodyUni.tpl
@@ -445,12 +478,15 @@ function ShowConfigUniPage()
 		'planet_factor'					=> $config->planet_factor,
 		'max_elements_build'			=> $config->max_elements_build,
 		'max_elements_tech'				=> $config->max_elements_tech,
+		'build_cancel_refund'			=> $config->build_cancel_refund,
+		'research_cancel_refund'		=> $config->research_cancel_refund,
 		'max_elements_ships'			=> $config->max_elements_ships,
 		'max_fleet_per_build'			=> $config->max_fleet_per_build,
 		'max_overflow'					=> $config->max_overflow,
 		'moon_factor'					=> $config->moon_factor,
 		'moon_chance'					=> $config->moon_chance,
 		'darkmatter_cost_trader'		=> $config->darkmatter_cost_trader,
+		'trader_fee'					=> $config->trader_fee,
 		'factor_university'				=> $config->factor_university,
 		'max_fleets_per_acs'			=> $config->max_fleets_per_acs,
 		'vmode_min_time'				=> $config->vmode_min_time,
@@ -467,7 +503,9 @@ function ShowConfigUniPage()
 		'ref_max_referals'				=> $config->ref_max_referals,
 		'silo_factor'					=> $config->silo_factor,
 		'max_dm_missions'				=> $config->max_dm_missions,
-		'alliance_create_min_points' 	=> $config->alliance_create_min_points
+		'alliance_create_min_points' 	=> $config->alliance_create_min_points,
+		'alliance_max_members' 		=> $config->alliance_max_members,
+		'alliance_hostile_fleets' 	=> (int) $config->alliance_hostile_fleets
 	));
 	
 	$template->show('ConfigBodyUni.tpl');

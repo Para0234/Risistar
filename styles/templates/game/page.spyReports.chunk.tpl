@@ -1,0 +1,1 @@
+{block name="content"}<template class="spy-cards-chunk" data-more="{if $moreCards}1{else}0{/if}" data-bodies="{$matchBodies}" data-reports="{$matchReports}">{foreach $cards as $card}{include file="page.spyReports.card.tpl"}{/foreach}</template>{/block}

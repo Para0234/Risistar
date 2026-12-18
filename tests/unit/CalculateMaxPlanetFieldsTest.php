@@ -28,11 +28,12 @@ class CalculateMaxPlanetFieldsTest extends UnitTestCase
         $this->assertSame(16, CalculateMaxPlanetFields($planet));
     }
 
-    public function testLunarMinerLevelFiveAddsFiveFieldsPerMoonbaseLevel(): void
+    public function testSavantFouAddsTheConfiguredFieldsPerMoonbaseLevel(): void
     {
         $GLOBALS['USER']['class_ability_lunar'] = 5;
         $planet = ['field_max' => 1, 'terraformer' => 0, 'mondbasis' => 5];
 
-        $this->assertSame(41, CalculateMaxPlanetFields($planet));
+        $perBase = FIELDS_BY_MOONBASIS_LEVEL + 5 * \ClassAbilities::MOON_BASE_FIELDS;
+        $this->assertSame(1 + 5 * $perBase, CalculateMaxPlanetFields($planet));
     }
 }

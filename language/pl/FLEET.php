@@ -26,6 +26,7 @@ $LNG['debree_field_1'] 						= "Pole zniszczeń";
 $LNG['debree_field_2']						= ".";
 $LNG['sys_moonproba'] 						= "Szansa na księżyc: ";
 $LNG['sys_moonbuilt'] 						= "Księżyc formuje się w pobliżu planety %s [%d:%d:%d]!";
+$LNG['sys_moonbuilt_hidden'] 					= "Księżyc formuje się w pobliżu planety %s!";
 $LNG['sys_attack_title']    				= "Następujące floty spotkały się: ";
 $LNG['sys_attack_round']					= "Runda";
 $LNG['sys_attack_attacker_pos'] 			= "Ataker";
@@ -85,10 +86,6 @@ $LNG['sys_expe_blackholl_2'] 				= "Twoja flota wpadła w czarną dziurę i zost
 $LNG['sys_expe_found_goods'] 				= "Twoja ekspedycja znalazła bogatą planetę! <br>Wydobyła %s %s, %s %s i %s %s";
 $LNG['sys_expe_found_ships'] 				= "Twoja ekspedycja odkryła statki kosmiczne w doskonałym stanie.<br>:";
 $LNG['sys_expe_back_home'] 					= "Twoja flota wróciła z ekspedycji.";
-$LNG['sys_expe_found_ress_1_1']				= 'Twoja ekspedycja trafiła na mały rój asteroid, z niektórych udało się coś wydobyć.';
-$LNG['sys_expe_found_ress_1_2']				= 'Na małej planetoidzie znaleziono łatwo wydobywalne surowce.';
-$LNG['sys_expe_found_ress_1_3']				= 'Na małej planetoidzie znaleziono łatwo wydobywalne surowce.';
-$LNG['sys_expe_found_ress_1_4']				= 'Ekspedycja odkryła radioaktywną planetoidę. Za pomocą statków bezzałogowych wydobyto z niej, co tylko się dało.';
 $LNG['sys_expe_found_ress_2_1']				= 'Ekspedycja znalazła starożytny frachtowiec. Udało się zebrać część surowców.';
 $LNG['sys_expe_found_ress_2_2']				= 'Twoja ekspedycja trafiła na mały księżyc pełen cennych zasobów. Starają się wydobyć wszystko.';
 $LNG['sys_expe_found_ress_2_3']				= 'Spotkaliśmy mały konwój statków cywilnych. W zamian za zapas żywności i leków otrzymaliśmy zasoby.';
@@ -215,3 +212,18 @@ $LNG['type_planet_3']  					= 'Księżyc';
 
 
 // Translated into Polish by Sirgomo . All rights reversed (C) 2012
+// Season 20 expeditions: hourly loop
+$LNG['sys_expe_hour']						= 'Hour %d: %s';
+$LNG['sys_expe_incident_1']					= 'An ion storm cuts the expedition short. The fleet keeps its cargo. The detour adds %s to the return flight.';
+$LNG['sys_expe_incident_2']					= 'A navigation fault ends the expedition. The fleet keeps its cargo. The return flight takes an extra %s.';
+$LNG['sys_expe_incident_3']					= 'Supplies have spoiled. The fleet cuts the expedition short and returns with its cargo without a detour.';
+$LNG['sys_expe_bribe']						= 'Pirates block the way and demand %s resources. You pay the ransom and the expedition carries on.';
+$LNG['sys_expe_robbery']					= 'Raiders slip aboard during the trip and take half the cargo (%s resources).';
+$LNG['sys_expe_fight_continue']				= 'The pirates are driven off and the expedition carries on.';
+$LNG['sys_expe_fight_costly']				= 'A victory, but at too high a cost: the fleet heads home.';
+$LNG['sys_expe_fight_escape']				= 'Escaping transports return with their cargo and any other survivors.';
+$LNG['sys_expe_fight_retreat']				= 'The fleet cannot defeat the pirates and heads home with the survivors.';
+$LNG['sys_expe_breakdown']					= 'Breakdown: without enough escort, the fleet turns back.';
+$LNG['sys_expe_fight_destroyed']			= 'The fleet was wiped out by the pirates.';
+$LNG['sys_expe_found_resources']			= 'Resources loaded into the holds: %s %s, %s %s, %s %s.';
+$LNG['sys_expe_found_ships_total']			= 'Ships recovered:';

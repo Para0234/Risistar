@@ -43,32 +43,27 @@ class ShowBuildingsPage extends AbstractGamePage
 
 		$Element             	= $CurrentQueue[0][0];
 		$BuildMode          	= $CurrentQueue[0][4];
-		
-		$costResources			= BuildFunctions::getElementPrice($USER, $PLANET, $Element, $BuildMode);
-		
-		if(isset($costResources[901])) { $PLANET[$resource[901]]	+= $costResources[901]; }
-		if(isset($costResources[902])) { $PLANET[$resource[902]]	+= $costResources[902]; }
-		if(isset($costResources[903])) { $PLANET[$resource[903]]	+= $costResources[903]; }
-		if(isset($costResources[921])) { $USER[$resource[921]]		+= $costResources[921]; }
-		array_shift($CurrentQueue);
+
+		// The running order was paid at the level it stores: AddBuildingToQueue and SetNextQueueElementOnTop
+		// both store the level they charged. Only build_cancel_refund % of that price comes back.
+		$costResources			= BuildFunctions::getElementPrice($USER, $PLANET, $Element, $BuildMode == 'destroy', $CurrentQueue[0][1]);
+		$refund					= BuildFunctions::getRefund($costResources, BuildFunctions::cancelRefundRatio('build_cancel_refund', 75));
+
+		if(isset($refund[901])) { $PLANET[$resource[901]]	+= $refund[901]; }
+		if(isset($refund[902])) { $PLANET[$resource[902]]	+= $refund[902]; }
+		if(isset($refund[903])) { $PLANET[$resource[903]]	+= $refund[903]; }
+		if(isset($refund[921])) { $USER[$resource[921]]		+= $refund[921]; }
+		$order = array_shift($CurrentQueue);
 		if (count($CurrentQueue) == 0) {
 			$PLANET['b_building']    	= 0;
 			$PLANET['b_building_id'] 	= '';
 		} else {
-			$BuildEndTime	= TIMESTAMP;
-			$NewQueueArray	= array();
-			foreach($CurrentQueue as $ListIDArray) {
-				if($Element == $ListIDArray[0])
-					continue;
-					
-				$BuildEndTime       += BuildFunctions::getBuildingTime($USER, $PLANET, $ListIDArray[0], NULL, $ListIDArray[4] == 'destroy');
-				$ListIDArray[3]		= $BuildEndTime;
-				$NewQueueArray[]	= $ListIDArray;					
-			}
-			
+			// Later orders of the same building were counted on top of the cancelled one.
+			$NewQueueArray	= BuildFunctions::removeLaterQueueOrders($CurrentQueue, $Element);
+
 			if(!empty($NewQueueArray)) {
 				$PLANET['b_building']    	= TIMESTAMP;
-				$PLANET['b_building_id'] 	= serialize($NewQueueArray);
+				$PLANET['b_building_id'] 	= serialize(BuildFunctions::rescheduleBuildingQueue($USER, $PLANET, $NewQueueArray, TIMESTAMP));
 				$this->ecoObj->setData($USER, $PLANET);
 				$this->ecoObj->SetNextQueueElementOnTop();
 				list($USER, $PLANET)		= $this->ecoObj->getData();
@@ -77,6 +72,8 @@ class ShowBuildingsPage extends AbstractGamePage
 				$PLANET['b_building_id'] 	= '';
 			}
 		}
+		PlayerTelemetry::action('building.cancel', $PLANET['id'], element: $Element,
+			amount: BuildFunctions::displayedBuildingQueueLevel($order[1], $BuildMode));
 		return true;
 	}
 
@@ -88,92 +85,50 @@ class ShowBuildingsPage extends AbstractGamePage
         }
 
 		$CurrentQueue  = unserialize($PLANET['b_building_id']);
-		$ActualCount   = count($CurrentQueue);
-		if($ActualCount <= 1) {
-			return $this->CancelBuildingFromQueue();
-        }
-
-        if ($QueueID - $ActualCount >= 2) {
+        $CurrentQueue = array_values($CurrentQueue);
+        if (!isset($CurrentQueue[$QueueID - 1])) {
             // Avoid race conditions
-            return;
+            return false;
         }
 
-		$Element		= $CurrentQueue[$QueueID - 2][0];
+		// $QueueID counts from 1. The removed order and the later orders of the same building go:
+		// their levels were counted on top of it. Other buildings keep their place and level.
+		$order = $CurrentQueue[$QueueID - 1];
+		$Element = $order[0];
 		$BuildEndTime	= $CurrentQueue[$QueueID - 2][3];
-		unset($CurrentQueue[$QueueID - 1]);
-		$NewQueueArray	= array();
-		foreach($CurrentQueue as $ID => $ListIDArray)
-		{				
-			if ($ID < $QueueID - 1) {
-				$NewQueueArray[]	= $ListIDArray;
-			} else {
-				if($Element == $ListIDArray[0] || empty($ListIDArray[0]))
-					continue;
-
-				$BuildEndTime       += BuildFunctions::getBuildingTime($USER, $PLANET, $ListIDArray[0]);
-				$ListIDArray[3]		= $BuildEndTime;
-				$NewQueueArray[]	= $ListIDArray;				
-			}
+		$LaterOrders	= array();
+		foreach(BuildFunctions::removeLaterQueueOrders(array_slice($CurrentQueue, $QueueID - 1), $Element) as $ListIDArray)
+		{
+			if(!empty($ListIDArray[0]))
+				$LaterOrders[]	= $ListIDArray;
 		}
+		$NewQueueArray	= array_merge(array_slice($CurrentQueue, 0, $QueueID - 1),
+			BuildFunctions::rescheduleBuildingQueue($USER, $PLANET, $LaterOrders, $BuildEndTime));
 
 		if(!empty($NewQueueArray))
 			$PLANET['b_building_id'] = serialize($NewQueueArray);
 		else
 			$PLANET['b_building_id'] = "";
 
+		PlayerTelemetry::action('building.remove', $PLANET['id'], element: $Element,
+			amount: BuildFunctions::displayedBuildingQueueLevel($order[1], $order[4]));
         return true;
 	}
 
-	private function AddBuildingToQueue($Element, $AddMode = true)
+	private function AddBuildingToQueue($Element, $AddMode = true): bool
 	{
 		global $PLANET, $USER, $resource, $reslist, $pricelist;
 		
-		if($USER['class_ability_lunar'] == 0)
-		{	
-			if(!in_array($Element, $reslist['allow'][$PLANET['planet_type']])
-				|| !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element) 
-				|| ($Element == 31 && $USER["b_tech_planet"] != 0) 
-				|| (($Element == 15 || $Element == 21) && !empty($PLANET['b_hangar_id']))
-				|| (!$AddMode && $PLANET[$resource[$Element]] == 0)
-			) 
-			{
-				return;
-			}
-		}
-		else
+		// Scientifique Fou: production buildings on moons too.
+		$allowedBuildings	= ClassAbilities::allowedBuildings($USER, $reslist, (int) $PLANET['planet_type']);
+		if(!in_array($Element, $allowedBuildings)
+			|| !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element)
+			|| ($Element == 31 && $USER["b_tech_planet"] != 0)
+			|| (($Element == 15 || $Element == 21) && !empty($PLANET['b_hangar_id']))
+			|| (!$AddMode && $PLANET[$resource[$Element]] == 0)
+		)
 		{
-			if($PLANET['planet_type'] == 1)
-			{
-				if(!in_array($Element, $reslist['allow'][$PLANET['planet_type']])
-					|| !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element) 
-					|| ($Element == 31 && $USER["b_tech_planet"] != 0) 
-					|| (($Element == 15 || $Element == 21) && !empty($PLANET['b_hangar_id']))
-					|| (!$AddMode && $PLANET[$resource[$Element]] == 0)
-				) 
-				{
-					return;
-				}
-			}
-			else
-			{
-				if(!in_array($Element, $reslist['allow'][$PLANET['planet_type']])
-					|| !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element) 
-					|| ($Element == 31 && $USER["b_tech_planet"] != 0) 
-					|| (($Element == 15 || $Element == 21) && !empty($PLANET['b_hangar_id']))
-					|| (!$AddMode && $PLANET[$resource[$Element]] == 0)
-				) 
-				{
-					if(!in_array($Element, $reslist['allow'][1])
-						|| !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element) 
-						|| ($Element == 31 && $USER["b_tech_planet"] != 0) 
-						|| (($Element == 15 || $Element == 21) && !empty($PLANET['b_hangar_id']))
-						|| (!$AddMode && $PLANET[$resource[$Element]] == 0)
-					)
-					{
-						return;
-					}
-				}
-			}
+			return false;
 		}
 		
 		$CurrentQueue  		= unserialize($PLANET['b_building_id']);
@@ -193,7 +148,7 @@ class ShowBuildingsPage extends AbstractGamePage
 		if (($config->max_elements_build != 0 && $ActualCount == $config->max_elements_build)
 			|| ($AddMode && $PLANET["field_current"] >= ($CurrentMaxFields - $ActualCount)))
 		{
-			return;
+			return false;
 		}
 	
 		$BuildMode 			= $AddMode ? 'build' : 'destroy';
@@ -202,12 +157,12 @@ class ShowBuildingsPage extends AbstractGamePage
 		if($ActualCount == 0)
 		{
 			if($pricelist[$Element]['max'] < $BuildLevel)
-				return;
+				return false;
 			$costResources			= BuildFunctions::getElementPrice($USER, $PLANET, $Element, !$AddMode, $BuildLevel);
 			//$costResources		= BuildFunctions::getElementPrice($USER, $PLANET, $Element, !$AddMode, $BuildLevel);
 			
 			if(!BuildFunctions::isElementBuyable($USER, $PLANET, $Element, $costResources, $BuildMode))
-				return;
+				return false;
 			
 			if(isset($costResources[901])) { $PLANET[$resource[901]]	-= $costResources[901]; }
 			if(isset($costResources[902])) { $PLANET[$resource[902]]	-= $costResources[902]; }
@@ -235,18 +190,21 @@ class ShowBuildingsPage extends AbstractGamePage
 			
 			$BuildLevel					+= $addLevel;
 			
-			if(!$AddMode && $BuildLevel == 0)
-				return;
+			// A demolish stores the demolished level + 1: below 2 the queued orders leave nothing to demolish.
+			if(!$AddMode && $BuildLevel <= 1)
+				return false;
 				
 			if($pricelist[$Element]['max'] < $BuildLevel)
-				return;
+				return false;
 				
 			$elementTime    			= BuildFunctions::getBuildingTime($USER, $PLANET, $Element, NULL, !$AddMode, $BuildLevel);
 			$BuildEndTime				= $CurrentQueue[$ActualCount - 1][3] + $elementTime;
 			$CurrentQueue[]				= array($Element, $BuildLevel, $elementTime, $BuildEndTime, $BuildMode);
 			$PLANET['b_building_id']	= serialize($CurrentQueue);		
 		}
-
+		PlayerTelemetry::action($AddMode ? 'building.add' : 'building.demolish', $PLANET['id'], element: $Element,
+			amount: BuildFunctions::displayedBuildingQueueLevel($BuildLevel, $BuildMode));
+		return true;
 	}
 
 	private function getQueueData()
@@ -294,7 +252,6 @@ class ShowBuildingsPage extends AbstractGamePage
 		{
 			$Element     	= HTTP::_GP('building', 0);
 			$ListID      	= HTTP::_GP('listid', 0);
-			$telemetryBefore = $PLANET['b_building_id'];
 			switch($TheCommand)
 			{
 				case 'cancel':
@@ -307,13 +264,12 @@ class ShowBuildingsPage extends AbstractGamePage
 					$this->AddBuildingToQueue($Element, true);
 				break;
 				case 'destroy':
-					$this->AddBuildingToQueue($Element, false);
+					if (!$this->AddBuildingToQueue($Element, false)) {
+						$this->redirectTo('game.php?page=buildings&destroyFailed=1');
+					}
 				break;
 			}
 			
-			if ($telemetryBefore !== $PLANET['b_building_id']) {
-				PlayerTelemetry::action('queue.buildings');
-			}
 			$this->redirectTo('game.php?page=buildings');
 		}
 
@@ -332,25 +288,13 @@ class ShowBuildingsPage extends AbstractGamePage
 		$BuildTemp          = $PLANET['temp_max'];
 
         $BuildInfoList      = array();
-		if($USER['class_ability_lunar'] == 0)
-		{	
-			$Elements			= $reslist['allow'][$PLANET['planet_type']];
-		}
-		else
-		{
-			if($PLANET['planet_type'] == 1)
-			{
-				$Elements			= $reslist['allow'][$PLANET['planet_type']];
-			}
-			else
-			{
-				$Elements			= array_merge($reslist['allow'][1], $reslist['allow'][3]);
-			}
-		}
+		$Elements			= ClassAbilities::allowedBuildings($USER, $reslist, (int) $PLANET['planet_type']);
 		
 		foreach($Elements as $Element)
 		{
-			if (!BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element))
+			// A building whose requirements fell below (a demolished Robotics Factory) stays listed, locked.
+			$locked = !BuildFunctions::isTechnologieAccessible($USER, $PLANET, $Element);
+			if ($locked && $PLANET[$resource[$Element]] == 0)
 				continue;
 
 			$infoEnergy	= "";
@@ -385,7 +329,7 @@ class ShowBuildingsPage extends AbstractGamePage
 			$costResources		= BuildFunctions::getElementPrice($USER, $PLANET, $Element, false, $levelToBuild+1);
 			$costOverflow		= BuildFunctions::getRestPrice($USER, $PLANET, $Element, $costResources);
 			$elementTime    	= BuildFunctions::getBuildingTime($USER, $PLANET, $Element, $costResources);
-			$destroyResources	= BuildFunctions::getElementPrice($USER, $PLANET, $Element, true);
+			$destroyResources	= BuildFunctions::getElementPrice($USER, $PLANET, $Element, true, $levelToBuild + 1);
 			$destroyTime		= BuildFunctions::getBuildingTime($USER, $PLANET, $Element, $destroyResources);
 			$destroyOverflow	= BuildFunctions::getRestPrice($USER, $PLANET, $Element, $destroyResources);
 			$buyable			= $QueueCount != 0 || BuildFunctions::isElementBuyable($USER, $PLANET, $Element, $costResources);
@@ -400,7 +344,11 @@ class ShowBuildingsPage extends AbstractGamePage
 				'destroyResources'	=> $destroyResources,
 				'destroyTime'		=> $destroyTime,
 				'destroyOverflow'	=> $destroyOverflow,
+				'destroyBuyable'	=> $QueueCount != 0 || BuildFunctions::isElementBuyable($USER, $PLANET, $Element, $destroyResources),
+				'busy'				=> (in_array($Element, [6, 31]) && $USER['b_tech_planet'] != 0)
+					|| (in_array($Element, [15, 21]) && !empty($PLANET['b_hangar_id'])),
 				'buyable'			=> $buyable,
+				'locked'			=> $locked,
 				'levelToBuild'		=> $levelToBuild,
 			);
 		}
@@ -410,13 +358,20 @@ class ShowBuildingsPage extends AbstractGamePage
 			$this->tplObj->loadscript('buildlist.js');
 		}
 		
+		require_once 'includes/classes/cronjob/DmMailCronjob.class.php';
+		$mailGauge = DmMailCronjob::gauge((int) $PLANET['post_mail'], (int) ($USER['post_mail_progress'] ?? 0));
 		$this->assign(array(
 			'BuildInfoList'		=> $BuildInfoList,
 			'CanBuildElement'	=> $CanBuildElement,
+			'queueFullMessage'	=> sprintf($LNG['bd_max_builds'], $config->max_elements_build),
 			'RoomIsOk'			=> $RoomIsOk,
 			'Queue'				=> $Queue,
-			'isBusy'			=> array('shipyard' => !empty($PLANET['b_hangar_id']), 'research' => $USER['b_tech_planet'] != 0),
+			'destroyFailed'		=> HTTP::_GP('destroyFailed', 0),
 			'HaveMissiles'		=> (bool) $PLANET[$resource[503]] + $PLANET[$resource[502]],
+			// Without the gauge (S19 or daily mode) the card shows no gauge.
+			'postMailGauge' => DmMailCronjob::hasGauge($USER['universe']) ? $mailGauge['percent'] : null,
+			'postMailRules' => DmMailCronjob::rulesText($LNG, $USER['universe']),
+			'postMailRemaining' => $mailGauge['cap'] - $mailGauge['progress'],
 		));
 			
 		$this->display('page.buildings.default.tpl');

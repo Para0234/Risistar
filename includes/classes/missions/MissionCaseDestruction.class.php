@@ -15,11 +15,27 @@
  * @link https://github.com/Para0234/Risistar
  */
 
+require_once 'includes/classes/VarsLookup.class.php';
+
 class MissionCaseDestruction extends MissionFunctions implements Mission
 {
 	function __construct($Fleet)
 	{
 		$this->_fleet	= $Fleet;
+	}
+
+	/**
+	 * Chances in % that the moon falls (0 to 100, one decimal), then that the destroying fleet is lost,
+	 * with $moonDestroyers (214) and $deathStars (233, worth five) left after the fight. $factor scales the moon
+	 * chance (the Corsair moons, CorsairMoons::destroyFactor()).
+	 */
+	public static function chances($diameter, $moonDestroyers, $deathStars, $factor = 1.0)
+	{
+		$moon	= round((100 - sqrt($diameter)) * sqrt($moonDestroyers + $deathStars * 5) * $factor, 1);
+		return array(
+			'moon'	=> max(min($moon, 100), 0),
+			'fleet'	=> round(sqrt($diameter) / 2),
+		);
 	}
 
 	function TargetEvent()
@@ -43,7 +59,6 @@ class MissionCaseDestruction extends MissionFunctions implements Mission
 		);
 
 		$debris			= array();
-		$planetDebris	= array();
 
 		$debrisResource	= array(901, 902);
 
@@ -68,7 +83,7 @@ HTML;
 		//Minize HTML
 		$messageHTML	= str_replace(array("\n", "\t", "\r"), "", $messageHTML);
 
-		$sql			= "SELECT * FROM %%PLANETS%% WHERE id = :planetId;";
+		$sql			= "SELECT * FROM %%PLANETS%% WHERE id = :planetId FOR UPDATE;";
 		$targetPlanet 	= $db->selectSingle($sql, array(
 			':planetId'	=> $this->_fleet['fleet_end_id']
 		));
@@ -79,6 +94,8 @@ HTML;
 		));
 		$targetUser['factor']	= getFactors($targetUser, 'basic', $this->_fleet['fleet_start_time']);
 
+		// Isolate lair resets, production and ACS bookkeeping from a cancelled fight.
+		$db->beginTransaction();
 		$planetUpdater	= new ResourceUpdate();
 
 		list($targetUser, $targetPlanet)	= $planetUpdater->CalcResource($targetUser, $targetPlanet, true, $this->_fleet['fleet_start_time']);
@@ -123,10 +140,7 @@ HTML;
 				if ($fleetAttack[$fleetID]['unit'][$CarrierShip] != 0)
 				{
 					//We grab data from the database on the ship we are looking on
-					$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-					$singleship	= $db->selectSingle($sql, array(
-						':shipID'	=> $CarrierShip
-					));
+					$singleship	= VarsLookup::get($CarrierShip);
 					//Carriercapacity is either null or says which ships are carried by the ship.
 					if ($singleship['carriercapacity'] != NULL)
 					{
@@ -155,17 +169,7 @@ HTML;
 			$userAttack[$fleetAttack[$fleetID]['player']['id']]	= $fleetAttack[$fleetID]['player']['username'];
 		}
 
-		$sql	= "SELECT * FROM %%FLEETS%%
-		WHERE fleet_mission		= :mission
-		AND fleet_end_id		= :fleetEndId
-		AND fleet_start_time 	<= :timeStamp
-		AND fleet_end_stay 		>= :timeStamp;";
-
-		$targetFleetsResult = $db->select($sql, array(
-			':mission'		=> 5,
-			':fleetEndId'	=> $this->_fleet['fleet_end_id'],
-			':timeStamp'	=> TIMESTAMP
-		));
+		$targetFleetsResult = self::stationedFleets($this->_fleet['fleet_end_id'], $this->_fleet['fleet_start_time']);
 
 		foreach($targetFleetsResult as $fleetDetail)
 		{
@@ -184,10 +188,7 @@ HTML;
 				if ($fleetDefend[$fleetID]['unit'][$CarrierShip] != 0)
 				{
 					//We grab data from the database on the ship we are looking on
-					$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-					$singleship	= $db->selectSingle($sql, array(
-						':shipID'	=> $CarrierShip
-					));
+					$singleship	= VarsLookup::get($CarrierShip);
 					//Carriercapacity is either null or says which ships are carried by the ship.
 					if ($singleship['carriercapacity'] != NULL)
 					{
@@ -240,10 +241,7 @@ HTML;
 			if ($fleetDefend[0]['unit'][$CarrierShip] != 0)
 			{
 				//We grab data from the database on the ship we are looking on
-				$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-				$singleship	= $db->selectSingle($sql, array(
-					':shipID'	=> $CarrierShip
-				));
+				$singleship	= VarsLookup::get($CarrierShip);
 				//Carriercapacity is either null or says which ships are carried by the ship.
 				if ($singleship['carriercapacity'] != NULL)
 				{
@@ -276,7 +274,18 @@ HTML;
 		$fleetIntoDebris	= Config::get($this->_fleet['fleet_universe'])->Fleet_Cdr;
 		$defIntoDebris		= Config::get($this->_fleet['fleet_universe'])->Defs_Cdr;
 
-		$combatResult 		= calculateAttack($fleetAttack, $fleetDefend, $fleetIntoDebris, $defIntoDebris);
+		$sidesBefore		= array($fleetAttack, $fleetDefend);
+		$combatResult 		= calculateAttack($fleetAttack, $fleetDefend, $fleetIntoDebris, $defIntoDebris,
+			null, 'destruction', array($db, 'rollBack'));
+		if ($combatResult === null) {
+			$this->returnAfterFailedCombat($incomingFleets);
+			return;
+		}
+		$db->commit();
+
+		require_once 'includes/classes/RaidLog.class.php';
+		RaidLog::losses($sidesBefore[0], $fleetAttack, $this->_fleet['fleet_universe'], $this->_fleet['fleet_start_time']);
+		RaidLog::losses($sidesBefore[1], $fleetDefend, $this->_fleet['fleet_universe'], $this->_fleet['fleet_start_time']);
 
 		foreach ($fleetAttack as $fleetID => $fleetDetail)
 		{
@@ -287,10 +296,7 @@ HTML;
 			foreach ($fleetDetail['unit'] as $elementID => $amount)
 			{
 				// We're getting info on the ship from the database
-				$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-				$singleship	= $db->selectSingle($sql, array(
-					':shipID'	=> $elementID
-				));
+				$singleship	= VarsLookup::get($elementID);
 				// A shipclass of 1000 means the ship is a carried ship, not a standard ship. Therefore, all non-1000 ships are added to the array, all carried ships are ignored. Just in case, containers are also removed.
 				if ($singleship['shipclass'] < 1000)
 				{
@@ -359,10 +365,7 @@ HTML;
 				foreach ($fleetDetail['unit'] as $elementID => $amount)
 				{
 					// We're getting info on the ship from the database
-					$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-					$singleship	= $db->selectSingle($sql, array(
-						':shipID'	=> $elementID
-					));
+					$singleship	= VarsLookup::get($elementID);
 					// A shipclass of 1000 means the ship is a carried ship, not a standard ship. Therefore, all non-1000 ships are added to the array, all carried ships are ignored.  Just in case, containers are also removed.
 					if ($singleship['shipclass'] < 1000)
 					{
@@ -388,7 +391,7 @@ HTML;
 						':fleetState'	=> FLEET_HOLD,
 					));
 
-					unset($fleetAttack[$fleetID]);
+					unset($fleetDefend[$fleetID]);
 				}
 				elseif($totalCount > 0)
 				{
@@ -419,10 +422,7 @@ HTML;
 			foreach ($fleetDetail['unit'] as $elementID => $amount)
 			{
 				// We're getting info on the ship from the database
-				$sql	= "SELECT * FROM %%VARS%% WHERE elementID = :shipID;";
-				$singleship	= $db->selectSingle($sql, array(
-					':shipID'	=> $elementID
-				));
+				$singleship	= VarsLookup::get($elementID);
 				// A shipclass of 1000 means the ship is a carried ship, not a standard ship. Therefore, all non-1000 ships are added to the array, all carried ships are ignored.  Just in case, containers are also removed.
 				if ($singleship['shipclass'] < 1000)
 				{
@@ -445,20 +445,19 @@ HTML;
 			$stealResource = calculateSteal($fleetAttack, $targetPlanet);
 		}
 
+		$debrisPlanetId = $targetPlanet['id'];
 		if($this->_fleet['fleet_end_type'] == 3)
 		{
-			// Use planet debris, if attack on moons
-			$sql			= "SELECT der_metal, der_crystal FROM %%PLANETS%% WHERE id_luna = :moonId;";
-			$targetDebris	= $db->selectSingle($sql, array(
+			// The debris of a moon goes to its planet
+			$sql			= "SELECT id FROM %%PLANETS%% WHERE id_luna = :moonId;";
+			$debrisPlanetId	= $db->selectSingle($sql, array(
 				':moonId'	=> $this->_fleet['fleet_end_id']
-			));
-			$targetPlanet 	+= $targetDebris;
+			), 'id');
 		}
 
 		foreach($debrisResource as $elementID)
 		{
 			$debris[$elementID]			= $combatResult['debris']['attacker'][$elementID] + $combatResult['debris']['defender'][$elementID];
-			$planetDebris[$elementID]	= $targetPlanet['der_'.$resource[$elementID]] + $debris[$elementID];
 		}
 
 		$reportInfo	= array(
@@ -478,50 +477,52 @@ HTML;
 		{
 			// Win
 			case "a":
-			//j'ai rajouté [233] et pour que ça fonctionne on mets des try and catch car la valeur des vaisseaux non envoyé est pas zéro mais rien( erreur directe )
-				try
-				{
-					$moonDestroyChance	= round((100 - sqrt($targetPlanet['diameter'])) * (sqrt($fleetAttack[$this->_fleet['fleet_id']]['unit'][214] + ($fleetAttack[$this->_fleet['fleet_id']]['unit'][233])*5)), 1);
-				}
-				catch (Exception $e)
-				{
-				try
-				{
-					$moonDestroyChance	= round((100 - sqrt($targetPlanet['diameter'])) * sqrt(($fleetAttack[$this->_fleet['fleet_id']]['unit'][233])*5), 1);
-				}
-				catch (Exception $c)
-				{
-					$moonDestroyChance	= round((100 - sqrt($targetPlanet['diameter'])) * sqrt($fleetAttack[$this->_fleet['fleet_id']]['unit'][214]), 1);
-				}			
-				}
-				// Max 100% | Min 0%
-				$moonDestroyChance	= min($moonDestroyChance, 100);
-				$moonDestroyChance	= max($moonDestroyChance, 0);
+				$survivors			= $fleetAttack[$this->_fleet['fleet_id']]['unit'];
+				$chances			= self::chances($targetPlanet['diameter'], $survivors[214] ?? 0, $survivors[233] ?? 0,
+					CorsairMoons::destroyFactor($targetPlanet, $this->_fleet['fleet_universe']));
+				$moonDestroyChance	= $chances['moon'];
 
 				$randChance	= mt_rand(1, 100);
-				if ($randChance <= $moonDestroyChance)
+				if ($randChance <= $moonDestroyChance && CorsairMoons::respawns($targetPlanet, $this->_fleet['fleet_universe']))
 				{
-					$sql		= 'SELECT id FROM %%PLANETS%% WHERE id_luna = :moonId;';
-					$planetID	= $db->selectSingle($sql, array(
+					// A Corsair moon that comes back: the end of this event empties it.
+					$respawn	= true;
+					$reportInfo['moonDestroySuccess'] = 1;
+				}
+				elseif ($randChance <= $moonDestroyChance)
+				{
+					$sql		= 'SELECT id, id_owner FROM %%PLANETS%% WHERE id_luna = :moonId;';
+					$parent		= $db->selectSingle($sql, array(
 						':moonId'	=> $targetPlanet['id']
-					), 'id');
+					));
+					$planetID	= $parent['id'] ?? 0;
+					// A mobile moon over another account's planet: its owner's fleets come back to its home planet, and the
+					// fleets flying to it turn back on arrival, their target being gone.
+					$foreign	= !empty($parent) && (int) $parent['id_owner'] !== (int) $targetPlanet['id_owner'];
+					$homeID		= $foreign ? $db->selectSingle('SELECT id_planet FROM %%USERS%% WHERE id = :owner;', array(
+						':owner'	=> $targetPlanet['id_owner']
+					), 'id_planet') : $planetID;
 
 
-					$sql		= 'UPDATE %%FLEETS%% SET
+					$sql		= 'UPDATE %%FLEETS%% JOIN %%PLANETS%% home ON home.id = :planetId SET
 					fleet_start_type		= 1,
-					fleet_start_id			= :planetId
+					fleet_start_galaxy		= home.galaxy,
+					fleet_start_system		= home.`system`,
+					fleet_start_planet		= home.planet,
+					fleet_start_id			= home.id
 					WHERE fleet_start_id	= :moonId;';
 
 					$db->update($sql, array(
-						':planetId'	=> $planetID,
+						':planetId'	=> $homeID,
 						':moonId'	=> $targetPlanet['id']
 					));
 
+					if (!$foreign) {
 					$sql		= 'UPDATE %%FLEETS%% SET
 					fleet_end_type	= 1,
-					fleet_end_id	= :moonId,
+					fleet_end_id	= :planetId,
 					fleet_mission	= IF(fleet_mission = 9, 1, fleet_mission)
-					WHERE fleet_end_id = :planetId
+					WHERE fleet_end_id = :moonId
 					AND fleet_id != :fleetId;';
 
 					$db->update($sql, array(
@@ -535,15 +536,22 @@ HTML;
 						':planetId'	=> $planetID,
 						':moonId'	=> $targetPlanet['id']
 					));
+					}
 
 					PlayerUtil::deletePlanet($targetPlanet['id']);
+					if ($targetPlanet['planet_type'] == 3 && $targetPlanet['id_owner'] > 0
+						&& $targetPlanet['id_owner'] != $this->_fleet['fleet_owner']) {
+						// Achievement for the owner who lost the moon.
+						$db->update('UPDATE %%USERS%% SET ach_moon_destroyed = 1 WHERE id = :owner',
+							[':owner' => $targetPlanet['id_owner']]);
+					}
 
 					$reportInfo['moonDestroySuccess'] = 1;
 				} else {
 					$reportInfo['moonDestroySuccess'] = 0;
 				}
 
-				$fleetDestroyChance	= round(sqrt($targetPlanet['diameter']) / 2);
+				$fleetDestroyChance	= $chances['fleet'];
 
 				$randChance	= mt_rand(1, 100);
 				if ($randChance <= $fleetDestroyChance)
@@ -581,6 +589,7 @@ HTML;
 		}
 
 		require_once 'includes/classes/missions/functions/GenerateReport.php';
+		require_once 'includes/classes/CombatReportCodec.class.php';
 		$reportData	= GenerateReport($combatResult, $reportInfo);
 
 		$reportID	= md5(uniqid('', true).TIMESTAMP);
@@ -594,7 +603,7 @@ HTML;
 
 		$db->insert($sql, array(
 			':reportId'		=> $reportID,
-			':reportData'	=> serialize($reportData),
+			':reportData'	=> CombatReportCodec::encode($reportData),
 			':time'			=> $this->_fleet['fleet_start_time'],
 			':attackers'	=> implode(',', array_keys($userAttack)),
 			':defenders'	=> implode(',', array_keys($userDefend))
@@ -651,7 +660,7 @@ HTML;
 
 				$db->insert($sql, array(
 					':reportId'	=> $reportID,
-					':userRole'	=> 1,
+					':userRole'	=> $i + 1,
 					':username'	=> $userName,
 					':userId'	=> $userID
 				));
@@ -660,24 +669,15 @@ HTML;
 			$i++;
 		}
 
-		if($this->_fleet['fleet_end_type'] == 3)
-		{
-			$debrisType	= 'id_luna';
-		}
-		else
-		{
-			$debrisType	= 'id';
-		}
-
 		$sql = 'UPDATE %%PLANETS%% SET
-		der_metal	= :metal,
-		der_crystal	= :crystal
-		WHERE '.$debrisType.' = :planetId;';
+		der_metal	= der_metal + :metal,
+		der_crystal	= der_crystal + :crystal
+		WHERE id = :planetId;';
 
 		$db->update($sql, array(
-			':metal'	=> $planetDebris[901],
-			':crystal'	=> $planetDebris[902],
-			':planetId'	=> $this->_fleet['fleet_end_id']
+			':metal'	=> $debris[901],
+			':crystal'	=> $debris[902],
+			':planetId'	=> $debrisPlanetId
 		));
 
 		$sql = 'UPDATE %%PLANETS%% SET
@@ -693,19 +693,22 @@ HTML;
 			':planetId'		=> $this->_fleet['fleet_end_id']
 		));
 
+		require_once 'includes/classes/BattleHall.class.php';
 		$sql = 'INSERT INTO %%TOPKB%% SET
 		units 		= :units,
 		rid			= :reportId,
 		time		= :time,
 		universe	= :universe,
-		result		= :result;';
+		result		= :result,
+		moon		= :moon;';
 
 		$db->insert($sql, array(
 			':units'	=> $combatResult['unitLost']['attacker'] + $combatResult['unitLost']['defender'],
 			':reportId'	=> $reportID,
 			':time'		=> $this->_fleet['fleet_start_time'],
 			':universe'	=> $this->_fleet['fleet_universe'],
-			':result'	=> $combatResult['won']
+			':result'	=> $combatResult['won'],
+			':moon'		=> BattleHall::moonOutcome($reportInfo['moonDestroySuccess'])
 		));
 
 		$sql = 'UPDATE %%USERS%% SET
@@ -738,6 +741,10 @@ HTML;
 			':destroyedUnits'	=> $combatResult['unitLost']['attacker']
 		));
 
+		if (!empty($respawn)) {
+			CorsairMoons::respawn((int) $targetPlanet['id'], (int) $this->_fleet['fleet_start_time'], $this->_fleet['fleet_universe']);
+		}
+
 		$this->setState(FLEET_RETURN);
 		$this->SaveFleet();
 	}
@@ -760,14 +767,14 @@ HTML;
 		$Message	= sprintf(
 			$LNG['sys_fleet_won'],
 			$planetName,
-			GetTargetAddressLink($this->_fleet, ''),
+			GetStartAddressLink($this->_fleet, ''),
 			pretty_number($this->_fleet['fleet_resource_metal']), $LNG['tech'][901],
 			pretty_number($this->_fleet['fleet_resource_crystal']), $LNG['tech'][902],
 			pretty_number($this->_fleet['fleet_resource_deuterium']), $LNG['tech'][903]
 		);
 
-		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 4, $LNG['sys_mess_fleetback'],
-			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5, $LNG['sys_mess_fleetback'],
+			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::BACK);
 
 		$this->RestoreFleet();
 	}

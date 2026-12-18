@@ -24,6 +24,27 @@ class ShowVertifyPage extends AbstractLoginPage
 		parent::__construct();
 	}
 
+	public static function activate($validationID, $validationKey, $universe)
+	{
+		$db = Database::get();
+		$db->beginTransaction();
+		try {
+			$user = $db->selectSingle('SELECT * FROM %%USERS_VALID%% WHERE validationID = :id
+				AND validationKey = :key AND universe = :uni FOR UPDATE',
+				[':id' => $validationID, ':key' => $validationKey, ':uni' => $universe]);
+			if ($user) {
+				[$user['userID'], $user['planetID']] = PlayerUtil::createPlayer($universe,
+					$user['userName'], $user['password'], $user['email'], $user['language']);
+				$db->delete('DELETE FROM %%USERS_VALID%% WHERE validationID = :id', [':id' => $validationID]);
+			}
+			$db->commit();
+			return $user;
+		} catch (Throwable $e) {
+			$db->rollBack();
+			throw $e;
+		}
+	}
+
 	private function _activeUser()
 	{
 		global $LNG;
@@ -33,30 +54,14 @@ class ShowVertifyPage extends AbstractLoginPage
 
 		$db = Database::get();
 
-		$sql = "SELECT * FROM %%USERS_VALID%%
-		WHERE validationID	= :validationID
-		AND validationKey	= :validationKey
-		AND universe		= :universe;";
-
-		$userData = $db->selectSingle($sql, array(
-			':validationKey'	=> $validationKey,
-			':validationID'		=> $validationID,
-			':universe'			=> Universe::current()
-		));
-
-		if(empty($userData))
-		{
+		$userData = self::activate($validationID, $validationKey, Universe::current());
+		if (empty($userData)) {
 			$this->printMessage($LNG['vertifyNoUserFound']);
 		}
 
-		$config	= Config::get();
-
-		$sql = "DELETE FROM %%USERS_VALID%% WHERE validationID = :validationID;";
-		$db->delete($sql, array(
-			':validationID'	=> $validationID
-		));
-
-		list($userID, $planetID) = PlayerUtil::createPlayer($userData['universe'], $userData['userName'], $userData['password'], $userData['email'], $userData['language']);
+		$userID = $userData['userID'];
+		$planetID = $userData['planetID'];
+		$config = Config::get();
 
 		if($config->mail_active == 1)
 		{
@@ -111,7 +116,10 @@ class ShowVertifyPage extends AbstractLoginPage
 
 		$senderName = $LNG['registerWelcomePMSenderName'];
 		$subject 	= $LNG['registerWelcomePMSubject'];
-		$message 	= sprintf($LNG['registerWelcomePMText'], $config->game_name, $userData['universe']);
+		require_once 'includes/classes/cronjob/DmMailCronjob.class.php';
+		$LNG->includeData(array('TECH'));
+		$message 	= sprintf($LNG['registerWelcomePMText'], $config->game_name, $userData['universe'],
+			DmMailCronjob::rulesText($LNG, $userData['universe']));
 
 		PlayerUtil::sendMessage($userID, 1, $senderName, 1, $subject, $message, TIMESTAMP);
 		

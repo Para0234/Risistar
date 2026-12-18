@@ -1,38 +1,20 @@
 {include file="overall_header.tpl"}
-<form action="" method="post">
-<table width="50%">
-<tr>
-<td colspan="3" align="left"><a href="?page=accounteditor">
-<img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$LNG.ad_back_to_menu}</a></td>
-</tr><tr>
-	<th colspan="2">{$LNG.resources_title}</th>
-</tr><tr>
-	<td>{$LNG.input_id_p_m}</td>
-	<td><input name="id" type="text" value="0" size="3"></td>
-</tr><tr>
-	<td>{$LNG.tech.901}</td>
-	<td><input name="metal" type="text" value="0"></td>
-</tr><tr>
-	<td>{$LNG.tech.902}</td>
-	<td><input name="cristal" type="text" value="0"></td>
-</tr><tr>
-	<td>{$LNG.tech.903}</td>
-	<td><input name="deut" type="text" value="0"></td>
-</tr><tr>
-	<th colspan="2">{$LNG.tech.921}</th>
-</tr><tr>
-	<td>{$LNG.input_id_user}</td>
-	<td><input name="id_dark" type="text" value="0" size="3"></td>
-</tr><tr>
-	<td>{$LNG.tech.921}</td>
-	<td><input name="dark" type="text" value="0"></td>
-</tr><tr>
-	<td colspan="2">
-	<input type="reset" value="{$LNG.button_reset}"><br><br>
-	<input type="Submit" value="{$LNG.button_add}" name="add">&nbsp;
-	<input type="Submit" value="{$LNG.button_delete}" name="delete"></td>
-</tr>
-</table>
+{include file="EditorAssets.tpl"}
+<form class="ed" method="post" action="">
+<input type="hidden" name="token" value="{$adm_token}">
+	<a href="?page=accounteditor">‹ {$LNG.ad_back_to_menu}</a>
+	<h2>{$LNG.resources_title}</h2>
+	{include file="EditorTarget.tpl" slot="id" caption=$LNG.input_id_p_m}
+	<section class="ed-grid" data-for="id">
+		{include file="EditorItem.tpl" number=901 field="metal" amount=0}
+		{include file="EditorItem.tpl" number=902 field="cristal" amount=0}
+		{include file="EditorItem.tpl" number=903 field="deut" amount=0}
+	</section>
+	<h2>{$LNG.tech.921}</h2>
+	{include file="EditorTarget.tpl" slot="id_dark" caption=$LNG.input_id_user}
+	<section class="ed-grid" data-for="id_dark">
+		{include file="EditorItem.tpl" number=921 field="dark" amount=0}
+	</section>
+	{include file="EditorActions.tpl" delta=true}
 </form>
-</body>
 {include file="overall_footer.tpl"}

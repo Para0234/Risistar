@@ -22,12 +22,15 @@ define('ROOT_PATH', str_replace('\\', '/',dirname(__FILE__)).'/');
 
 require 'includes/common.php';
 require 'includes/classes/class.Log.php';
+require_once 'includes/classes/AdminInput.class.php';
 
 if ($USER['authlevel'] == AUTH_USR)
 {
 	HTTP::redirectTo('game.php');
 }
 
+$page = HTTP::_GP('page', '');
+try {
 $session	= Session::create();
 if($session->adminAccess != 1)
 {
@@ -40,10 +43,29 @@ $uni	= HTTP::_GP('uni', 0);
 
 if($USER['authlevel'] == AUTH_ADM && !empty($uni))
 {
+	requireAdminToken();
 	Universe::setEmulated($uni);
+	$back = ['page' => HTTP::_GP('page', '')];
+	if (isset($_GET['sid'])) {
+		$back['sid'] = session_id();
+	}
+	HTTP::redirectTo('admin.php?'.http_build_query($back));
 }
 
-$page	= HTTP::_GP('page', '');
+// Limit the admin forms and their write lists to the season's catalogue.
+if (in_array($page, ['activation', 'giveaway', 'accounteditor', 'accountdata', 'qeditor'], true)) {
+    $excluded = array_merge([417], range(256, 279));
+    // The staff-only ships are switched on the activation page and given in the account editor only.
+    if (!in_array($page, ['accounteditor', 'activation'], true)) {
+        $excluded = array_merge($excluded, StaffRoles::STAFF_ONLY_SHIPS);
+    }
+    foreach (['fleet', 'defense', 'missile', 'build'] as $group) {
+        $reslist[$group] = array_values(array_diff($reslist[$group] ?? [], $excluded));
+    }
+    foreach ($reslist['allow'] as $type => $ids) {
+        $reslist['allow'][$type] = array_values(array_diff($ids, $excluded));
+    }
+}
 switch($page)
 {
 	case 'telemetry':
@@ -54,9 +76,10 @@ switch($page)
 		include_once('includes/pages/adm/ShowLogoutPage.php');
 		ShowLogoutPage();
 	break;
+	case 'activity':
 	case 'infos':
 		include_once('includes/pages/adm/ShowInformationPage.php');
-		ShowInformationPage();
+		ShowInformationPage($page === 'activity');
 	break;
 	case 'rights':
 		include_once('includes/pages/adm/ShowRightsPage.php');
@@ -74,25 +97,29 @@ switch($page)
 		include_once('includes/pages/adm/ShowChatConfigPage.php');
 		ShowChatConfigPage();
 	break;
-	case 'teamspeak':
-		include_once('includes/pages/adm/ShowTeamspeakPage.php');
-		ShowTeamspeakPage();
-	break;
-	case 'facebook':
-		include_once('includes/pages/adm/ShowFacebookPage.php');
-		ShowFacebookPage();
-	break;
 	case 'module':
 		include_once('includes/pages/adm/ShowModulePage.php');
 		ShowModulePage();
 	break;
+	case 'lairs':
+		include_once('includes/pages/adm/ShowLairsPage.php');
+		ShowLairsPage();
+	break;
+	case 'corsair':
+		include_once('includes/pages/adm/ShowCorsairPage.php');
+		ShowCorsairPage();
+	break;
+	case 'postmail':
+		include_once('includes/pages/adm/ShowPostMailPage.php');
+		ShowPostMailPage();
+	break;
+	case 'activation':
+		include_once('includes/pages/adm/ShowActivationPage.php');
+		ShowActivationPage();
+	break;
 	case 'statsconf':
 		include_once('includes/pages/adm/ShowStatsPage.php');
 		ShowStatsPage();
-	break;
-	case 'disclamer':
-		include_once('includes/pages/adm/ShowDisclamerPage.php');
-		ShowDisclamerPage();
 	break;
 	case 'create':
 		include_once('includes/pages/adm/ShowCreatorPage.php');
@@ -130,10 +157,6 @@ switch($page)
 		include_once('includes/pages/adm/ShowSupportPage.php');
 		new ShowSupportPage();
 	break;
-	case 'password':
-		include_once('includes/pages/adm/ShowPassEncripterPage.php');
-		ShowPassEncripterPage();
-	break;
 	case 'search':
 		include_once('includes/pages/adm/ShowSearchPage.php');
 		ShowSearchPage();
@@ -154,17 +177,9 @@ switch($page)
 		include_once('includes/pages/adm/ShowNewsPage.php');
 		ShowNewsPage();
 	break;
-	case 'topnav':
-		include_once('includes/pages/adm/ShowTopnavPage.php');
-		ShowTopnavPage();
-	break;
 	case 'overview':
 		include_once('includes/pages/adm/ShowOverviewPage.php');
 		ShowOverviewPage();
-	break;
-	case 'menu':
-		include_once('includes/pages/adm/ShowMenuPage.php');
-		ShowMenuPage();
 	break;
 	case 'clearcache':
 		include_once('includes/pages/adm/ShowClearCachePage.php');
@@ -182,10 +197,6 @@ switch($page)
 		include_once('includes/pages/adm/ShowLogPage.php');
 		ShowLog();
 	break;
-	case 'vertify':
-		include_once('includes/pages/adm/ShowVertify.php');
-		ShowVertify();
-	break;
 	case 'cronjob':
 		include_once('includes/pages/adm/ShowCronjobPage.php');
 		ShowCronjob();
@@ -202,8 +213,35 @@ switch($page)
 		include_once('includes/pages/adm/ShowDumpPage.php');
 		ShowDumpPage();
 	break;
-	default:
-		include_once('includes/pages/adm/ShowIndexPage.php');
-		ShowIndexPage();
+	case 'combatEngine':
+		include_once('includes/pages/adm/ShowCombatEnginePage.php');
+		ShowCombatEnginePage();
 	break;
+	case 'expeditionStats':
+		include_once('includes/pages/adm/ShowExpeditionStatsPage.php');
+		ShowExpeditionStatsPage();
+	break;
+	case 'expeditions':
+		include_once('includes/pages/adm/ShowExpeditionsPage.php');
+		ShowExpeditionsPage();
+	break;
+	default:
+		// Unknown or retired route: show the overview and highlight it in the sidebar.
+		define('ADMIN_ROUTE', 'overview');
+		include_once('includes/pages/adm/ShowOverviewPage.php');
+		ShowOverviewPage();
+	break;
+}
+} catch (AdminInputError $e) {
+	if ($page === 'qeditor') {
+		http_response_code(422);
+		exit($e->getMessage());
+	}
+	template::printMessage($e->getMessage());
+} catch (Exception $e) {
+	if ($e->getMessage() !== 'Permission error!') {
+		throw $e;
+	}
+	http_response_code(403);
+	template::printMessage($LNG['admin_denied']);
 }

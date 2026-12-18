@@ -22,6 +22,15 @@ class statbuilder
 	public $time;
 	public $recordData;
 	public $Unis;
+	/** Accounts listed without points, at the bottom of the player ranking (unranked()), by universe. */
+	private $unrankedIds = array();
+
+	/** Staff the settings leave out, banned players and Corsair accounts: in the ranking, at the bottom, without points. */
+	public static function unranked(array $user): bool
+	{
+		return (in_array(Config::get()->stat, array(1, 2)) && $user['authlevel'] >= Config::get()->stat_level)
+			|| !empty($user['bana']) || !empty($user['class_corsair']);
+	}
 
 	function __construct()
 	{
@@ -110,51 +119,57 @@ class statbuilder
 		}
 		
 		$Return['Fleets'] 	= $FlyingFleets;		
-		$Return['Planets']	= $database->select('SELECT SQL_BIG_RESULT DISTINCT '.$select_buildings.' p.id, p.universe, p.id_owner, u.authlevel, u.bana, u.username FROM %%PLANETS%% as p LEFT JOIN %%USERS%% as u ON u.id = p.id_owner;');
-		$Return['Users']	= $database->select('SELECT SQL_BIG_RESULT DISTINCT '.$selected_tech.$select_fleets.$select_defenses.' u.id, u.ally_id, u.authlevel, u.bana, u.universe, u.username, s.tech_rank AS old_tech_rank, s.build_rank AS old_build_rank, s.defs_rank AS old_defs_rank, s.fleet_rank AS old_fleet_rank, s.total_rank AS old_total_rank FROM %%USERS%% as u LEFT JOIN %%STATPOINTS%% as s ON s.stat_type = 1 AND s.id_owner = u.id LEFT JOIN %%PLANETS%% as p ON u.id = p.id_owner GROUP BY s.id_owner, u.id, u.authlevel;');
+		$Return['Planets']	= $database->select('SELECT SQL_BIG_RESULT DISTINCT '.$select_buildings.' p.id, p.universe, p.id_owner, u.authlevel, u.bana, u.is_corsair, u.class_corsair, u.username FROM %%PLANETS%% as p LEFT JOIN %%USERS%% as u ON u.id = p.id_owner;');
+		$Return['Users']	= $database->select('SELECT SQL_BIG_RESULT DISTINCT '.$selected_tech.$select_fleets.$select_defenses.' u.id, u.ally_id, u.authlevel, u.bana, u.is_corsair, u.class_corsair, u.universe, u.username, s.tech_rank AS old_tech_rank, s.build_rank AS old_build_rank, s.defs_rank AS old_defs_rank, s.fleet_rank AS old_fleet_rank, s.total_rank AS old_total_rank FROM %%USERS%% as u LEFT JOIN %%STATPOINTS%% as s ON s.stat_type = 1 AND s.id_owner = u.id LEFT JOIN %%PLANETS%% as p ON u.id = p.id_owner GROUP BY s.id_owner, u.id, u.authlevel;');
 		$Return['Alliance']	= $database->select('SELECT SQL_BIG_RESULT DISTINCT a.id, a.ally_universe, s.tech_rank AS old_tech_rank, s.build_rank AS old_build_rank, s.defs_rank AS old_defs_rank, s.fleet_rank AS old_fleet_rank, s.total_rank AS old_total_rank FROM %%ALLIANCE%% as a LEFT JOIN %%STATPOINTS%% as s ON s.stat_type = 2 AND s.id_owner = a.id;');
 	
 		return $Return;
 	}
 	
-	private function setRecords($userID, $elementID, $amount)
+	private function setRecords(array $owner, $elementID, $amount)
 	{
-		$this->recordData[$elementID][$amount][]	= $userID;
+		// Record eligibility is independent of the setting that can rank administrators.
+		if (!isset($owner['authlevel']) || $owner['authlevel'] >= AUTH_ADM || !empty($owner['bana'])
+			|| !empty($owner['is_corsair']) || !empty($owner['class_corsair']) || $amount <= 0) {
+			return;
+		}
+
+		$best =& $this->recordData[$owner['universe']][$elementID];
+		if (!isset($best) || $amount > $best['level']) {
+			$best = ['level' => $amount, 'holders' => []];
+		}
+		if ($amount == $best['level']) {
+			// A player can reach the same building level on several planets.
+			$best['holders'][$owner['id_owner'] ?? $owner['id']] = true;
+		}
 	}
-	
+
 	private function writeRecordData()
 	{
-		$QueryData	= array();
-		foreach($this->recordData as $elementID => $elementArray) {
-			krsort($elementArray, SORT_NUMERIC);
-			$userWinner		= reset($elementArray);
-			$maxAmount		= key($elementArray);
-			$userWinner		= array_unique($userWinner);
-
-			if(count($userWinner) > 3)
-			{
-				$keys			= array_rand($userWinner, 3);
-
-				foreach($keys as $key)
-				{
-					$QueryData[]	= "(".$userWinner[$key].",".$elementID.",".$maxAmount.")";
-				}
-			}
-			else
-			{
-				foreach($userWinner as $userID) {
-					$QueryData[]	= "(".$userID.",".$elementID.",".$maxAmount.")";
+		$rows = [];
+		foreach ($this->recordData as $records) {
+			foreach ($records as $elementID => $best) {
+				foreach ($best['holders'] as $userID => $_) {
+					$rows[] = sprintf('(%d,%d,%s)', $userID, $elementID, $best['level']);
 				}
 			}
 		}
-		
-		if(!empty($QueryData)) {
-			$SQL	= "TRUNCATE TABLE %%RECORDS%%;";
-			$SQL	.= "INSERT INTO %%RECORDS%% (userID, elementID, level) VALUES ".implode(', ', $QueryData).";";
-			$this->SaveDataIntoDB($SQL);
+
+		// Publish all ties together, even when no eligible records remain.
+		$db = Database::get();
+		$db->beginTransaction();
+		try {
+			$db->nativeQuery('DELETE FROM %%RECORDS%%');
+			foreach (array_chunk($rows, 1000) as $batch) {
+				$db->nativeQuery('INSERT INTO %%RECORDS%% (userID, elementID, level) VALUES '.implode(',', $batch));
+			}
+			$db->commit();
+		} catch (Throwable $e) {
+			$db->rollBack();
+			throw $e;
 		}
 	}
-	
+
 	private function SaveDataIntoDB($Data)
 	{
 		$queries	= explode(';', $Data);
@@ -163,6 +178,33 @@ class statbuilder
 		{
 			Database::get()->nativeQuery($query);
 		}
+	}
+
+	/**
+	 * Resources spent on levels 1 to $level of an element whose level 1 costs $cost and each further
+	 * level $factor times more: $cost x (factor^level - 1) / (factor - 1). A factor of 0 or 1 means
+	 * every level costs $cost (as BuildFunctions::getElementPrice prices them).
+	 */
+	public static function investedResources($cost, $factor, $level)
+	{
+		$level	= (int) $level;
+		$factor	= (float) $factor;
+		if ($level <= 0) {
+			return 0;
+		}
+		if ($factor == 0 || abs($factor - 1.0) < 1e-9) {
+			return $cost * $level;
+		}
+
+		return $cost * (pow($factor, $level) - 1) / ($factor - 1);
+	}
+
+	/** Metal, crystal and deuterium of level 1 of an element. */
+	private static function baseCost($element)
+	{
+		global $pricelist;
+
+		return $pricelist[$element]['cost'][901] + $pricelist[$element]['cost'][902] + $pricelist[$element]['cost'][903];
 	}
 
 	private function GetTechnoPoints($USER) 
@@ -175,21 +217,11 @@ class statbuilder
 		{
 			if($USER[$resource[$Techno]] == 0) continue;
 
-            // Points = (All resources / PointsPerCost) * Factor * ( 2 * ( Factor ^ Level ) - Factor) + 1)
-            // PointsPerCot == Config::get()->stat_settings
+			// Points = resources spent on every level / stat_settings
 			$TechCounts		+= $USER[$resource[$Techno]];
-            $TechPoints     +=
-               ($pricelist[$Techno]['cost'][901] / $pricelist[$Techno]['factor'] + $pricelist[$Techno]['cost'][902] / $pricelist[$Techno]['factor'] + $pricelist[$Techno]['cost'][903] / $pricelist[$Techno]['factor'])
- //               * $pricelist[$Techno]['factor']
-                * (
-                    2 * (
-                        pow($pricelist[$Techno]['factor'], $USER[$resource[$Techno]]) - $pricelist[$Techno]['factor']
-                    ) + 1
-                );
-				
+			$TechPoints		+= self::investedResources(self::baseCost($Techno), $pricelist[$Techno]['factor'], $USER[$resource[$Techno]]);
 
-
-            $this->setRecords($USER['id'], $Techno, $USER[$resource[$Techno]]);
+			$this->setRecords($USER, $Techno, $USER[$resource[$Techno]]);
 		}
 		
 		return array('count' => $TechCounts, 'points' => ($TechPoints / Config::get()->stat_settings));
@@ -205,21 +237,11 @@ class statbuilder
 		{
 			if($PLANET[$resource[$Build]] == 0) continue;
 
-            // Points = (All resources / PointsPerCost) * Factor * ( 2 * ( Factor ^ Level ) - Factor) + 1)
-            // PointsPerCot == Config::get()->stat_settings
-            $BuildPoints     +=
-/*			  ($pricelist[$Build]['cost'][901] / $pricelist[$Build]['factor'] + $pricelist[$Build]['cost'][902] / $pricelist[$Build]['factor'] + $pricelist[$Build]['cost'][903] / $pricelist[$Build]['factor'])
-                * $pricelist[$Build]['factor']
-                * (
-                    2 * (
-                        pow($pricelist[$Build]['factor'], $PLANET[$resource[$Build]]) - $pricelist[$Build]['factor']
-                    ) + 1
-                );*/
-				(($pricelist[$Build]['cost'][901] + $pricelist[$Build]['cost'][902] + $pricelist[$Build]['cost'][903]) * pow($pricelist[$Build]['factor'], $PLANET[$resource[$Build]]));
-
+			// Points = resources spent on every level / stat_settings
+			$BuildPoints	+= self::investedResources(self::baseCost($Build), $pricelist[$Build]['factor'], $PLANET[$resource[$Build]]);
 			$BuildCounts	+= $PLANET[$resource[$Build]];
 			
-			$this->setRecords($PLANET['id_owner'], $Build, $PLANET[$resource[$Build]]);
+			$this->setRecords($PLANET, $Build, $PLANET[$resource[$Build]]);
 		}
 		return array('count' => $BuildCounts, 'points' => ($BuildPoints / Config::get()->stat_settings));
 	}
@@ -237,7 +259,7 @@ class statbuilder
 			$DefensePoints += $Units * $USER[$resource[$Defense]];
 			$DefenseCounts += $USER[$resource[$Defense]];
 		
-			$this->setRecords($USER['id'], $Defense, $USER[$resource[$Defense]]);
+			$this->setRecords($USER, $Defense, $USER[$resource[$Defense]]);
 		}
 		
 		return array('count' => $DefenseCounts, 'points' => ($DefensePoints / Config::get()->stat_settings));
@@ -256,7 +278,7 @@ class statbuilder
 			$FleetPoints   += $Units * $USER[$resource[$Fleet]];
 			$FleetCounts   += $USER[$resource[$Fleet]];
 			
-			$this->setRecords($USER['id'], $Fleet, $USER[$resource[$Fleet]]);
+			$this->setRecords($USER, $Fleet, $USER[$resource[$Fleet]]);
 		}
 		
 		return array('count' => $FleetCounts, 'points' => ($FleetPoints / Config::get()->stat_settings));
@@ -285,9 +307,10 @@ class statbuilder
 			{
 				Database::get()->nativeQuery('SELECT @i := 0;');
 
+				$last = empty($this->unrankedIds[$uni]) ? '' : 'id_owner IN ('.implode(',', array_map('intval', $this->unrankedIds[$uni])).') ASC, ';
 				$sql = 'UPDATE %%STATPOINTS_BUILD%% SET '.$type.'_rank = (SELECT @i := @i + 1)
 				WHERE universe = :uni AND stat_type = :type
-				ORDER BY '.$type.'_points DESC, id_owner ASC;';
+				ORDER BY '.$last.$type.'_points DESC, id_owner ASC;';
 
 				Database::get()->update($sql, array(
 					':uni'	=> $uni,
@@ -318,7 +341,7 @@ class statbuilder
 
 		foreach($TotalData['Planets'] as $PlanetData)
 		{		
-			if((in_array(Config::get()->stat, array(1, 2)) && $PlanetData['authlevel'] >= Config::get()->stat_level) || !empty($PlanetData['bana'])) continue;
+			if((in_array(Config::get()->stat, array(1, 2)) && $PlanetData['authlevel'] >= Config::get()->stat_level) || !empty($PlanetData['bana']) || !empty($PlanetData['is_corsair'])) continue;
 			
  			if(!isset($UserPoints[$PlanetData['id_owner']])) {
 				$UserPoints[$PlanetData['id_owner']]['build']['count'] = $UserPoints[$PlanetData['id_owner']]['build']['points'] = 0;
@@ -335,14 +358,21 @@ class statbuilder
 
 		foreach($TotalData['Users'] as $UserData)
 		{
-		    $i++;
-			if(!isset($UniData[$UserData['universe']]))
-				$UniData[$UserData['universe']] = 0;
-			
-			$UniData[$UserData['universe']]++;
+			// The lair account is out of the ranking; unranked accounts are in it without points. Only ranked players count.
+			if(!empty($UserData['is_corsair']) && empty($UserData['class_corsair']))
+				continue;
+
+			if(!self::unranked($UserData)) {
+				$i++;
+				if(!isset($UniData[$UserData['universe']]))
+					$UniData[$UserData['universe']] = 0;
+
+				$UniData[$UserData['universe']]++;
+			}
 				
-			if ((in_array(Config::get()->stat, array(1, 2)) && $UserData['authlevel'] >= Config::get()->stat_level) || !empty($UserData['bana']))
-			{	
+			if (self::unranked($UserData))
+			{
+				$this->unrankedIds[$UserData['universe']][] = (int) $UserData['id'];
 				$FinalSQL  .= "(".$UserData['id'].",".$UserData['ally_id'].",1,".$UserData['universe'].",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), ";
 				continue;
 			}
@@ -466,6 +496,9 @@ class statbuilder
 
 		$this->SetNewRanks();
 		$this->publishStatpointsBuildTable();
+
+		require_once ROOT_PATH . 'includes/classes/RankingHistory.class.php';
+		RankingHistory::capture($this->time);
 
 		$this->CheckUniverseAccounts($UniData);		
 		$this->writeRecordData();

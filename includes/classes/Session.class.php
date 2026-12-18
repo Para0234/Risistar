@@ -20,6 +20,11 @@ class Session
 	static private $obj = NULL;
 	static private $iniSet	= false;
 	private $data = NULL;
+	/** Not serialized (see __sleep): only lives for the current request. */
+	private $closed = false;
+
+	/** Seconds between two writes of the session row and users.onlinetime for one session. */
+	const DB_WRITE_INTERVAL = 60;
 
 	/**
 	 * Set PHP session settings
@@ -46,6 +51,7 @@ class Session
 		@ini_set('session.bug_compat_warn', '0');
 		@ini_set('session.bug_compat_42', '0');
 		@ini_set('session.cookie_httponly', true);
+		@ini_set('session.cookie_samesite', 'Lax');
 		@ini_set('session.save_path', CACHE_PATH.'sessions');
 		@ini_set('upload_tmp_dir', CACHE_PATH.'sessions');
 		
@@ -197,10 +203,53 @@ class Session
 		return isset($this->data[$name]);
 	}
 
+	/** Id of the PHP session (unit tests pin it: PHP refuses a new id once output has started). */
+	protected function sessionId()
+	{
+		return session_id();
+	}
+
+	/**
+	 * Release the PHP session lock for the rest of the request without writing anything back
+	 * (cronjob.php: a long job must not block the player's pages).
+	 */
+	public function close()
+	{
+		$this->closed = true;
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			@session_write_close();
+		}
+	}
+
+	/**
+	 * True when the session row and users.onlinetime were written less than DB_WRITE_INTERVAL
+	 * seconds ago for the same account, address and browser.
+	 */
+	public function isDbWriteFresh($userIpAddress, $userClient, $now = TIMESTAMP)
+	{
+		if (empty($this->data['dbWrite']) || !is_array($this->data['dbWrite'])) {
+			return false;
+		}
+
+		$last = $this->data['dbWrite'];
+
+		return isset($last['time'], $last['userId'], $last['userIp'], $last['userClient'])
+			&& $last['userId'] == $this->data['userId']
+			&& $last['userIp'] === $userIpAddress
+			&& $last['userClient'] === $userClient
+			&& $now >= $last['time']
+			&& $now - $last['time'] < self::DB_WRITE_INTERVAL;
+	}
+
 	public function save()
 	{
+	    // cronjob.php released the session: the page that asked for the job already saved it.
+	    if($this->closed) {
+	        return;
+	    }
+
 	    // do not save an empty session
-	    $sessionId = session_id();
+	    $sessionId = $this->sessionId();
 	    if(empty($sessionId)) {
 	        return;
 	    }
@@ -211,53 +260,88 @@ class Session
 		  return;
 	    }
         $userIpAddress = self::getClientIp();
-
-		$sql	= 'REPLACE INTO %%SESSION%% SET
-		sessionID	= :sessionId,
-		userID		= :userId,
-		lastonline	= :lastActivity,
-		created		= :created,
-		userIP		= :userAddress;';
+		$userClient    = isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 255) : 'CLI';
 
 		$db		= Database::get();
-		$sql_created = 'SELECT created FROM %%SESSION%% WHERE sessionID = :sessionId AND userID = :userId;';
 
-		$created = $db->selectSingle($sql_created, array(
-			':sessionId'	=> session_id(),
-			':userId'		=> $this->data['userId'],
-		), 'created');
+		// Kept in the PHP session: read from the table only once, for sessions saved before it was kept.
+		$created = isset($this->data['created']) ? $this->data['created'] : NULL;
+		if(empty($created)) {
+			$sql_created = 'SELECT created FROM %%SESSION%% WHERE sessionID = :sessionId AND userID = :userId;';
+
+			$created = $db->selectSingle($sql_created, array(
+				':sessionId'	=> $sessionId,
+				':userId'		=> $this->data['userId'],
+			), 'created');
+		}
 
 		if(empty($created)) { $created = time(); }
+		$this->data['created'] = $created;
 
-		$db->replace($sql, array(
-			':sessionId'	=> session_id(),
-			':userId'		=> $this->data['userId'],
-			':lastActivity'	=> TIMESTAMP,
-			':created'	=> $created,
-			':userAddress'	=> $userIpAddress,
-		));
+		// The session row and users.onlinetime are written at most once a minute per session
+		// (a new session, another account, address or browser is written at once). Planet
+		// activity in the galaxy comes from planets.last_update and is not affected.
+		if(!$this->isDbWriteFresh($userIpAddress, $userClient)) {
+			$ownTransaction = $db->getTransactionDepth() === 0;
+			if($ownTransaction) {
+				$db->beginTransaction();
+			}
+
+			try {
+				$sql	= 'REPLACE INTO %%SESSION%% SET
+				sessionID	= :sessionId,
+				userID		= :userId,
+				lastonline	= :lastActivity,
+				created		= :created,
+				userIP		= :userAddress;';
+
+				$db->replace($sql, array(
+					':sessionId'	=> $sessionId,
+					':userId'		=> $this->data['userId'],
+					':lastActivity'	=> TIMESTAMP,
+					':created'	=> $created,
+					':userAddress'	=> $userIpAddress,
+				));
 
 
-		$sql = 'UPDATE %%USERS%% SET
-		onlinetime	= :lastActivity,
-		user_lastip = :userAddress,
-		user_lastclient = :userClient
-		WHERE
-		id = :userId;';
+				$sql = 'UPDATE %%USERS%% SET
+				onlinetime	= :lastActivity,
+				user_lastip = :userAddress,
+				user_lastclient = :userClient
+				WHERE
+				id = :userId;';
 
-		$db->update($sql, array(
-		   ':userAddress'	=> $userIpAddress,
-		   ':lastActivity'	=> TIMESTAMP,
-		   ':userClient'	=> isset($_SERVER['HTTP_USER_AGENT']) ? substr($_SERVER['HTTP_USER_AGENT'], 0, 255) : 'CLI',
-		   ':userId'		=> $this->data['userId'],
-		));
-		// Remove multisessions
-		if(PREVENT_MULTISESSIONS == true) {
-			$sql	= 'DELETE FROM %%SESSION%% WHERE (userID = :userId AND sessionID != :sessionId);';
-			$db->delete($sql, array(
-				':userId'	=> $this->data['userId'],
-				':sessionId'	=> session_id(),
-			)); }
+				$db->update($sql, array(
+				   ':userAddress'	=> $userIpAddress,
+				   ':lastActivity'	=> TIMESTAMP,
+				   ':userClient'	=> $userClient,
+				   ':userId'		=> $this->data['userId'],
+				));
+				// Remove multisessions
+				if(PREVENT_MULTISESSIONS == true) {
+					$sql	= 'DELETE FROM %%SESSION%% WHERE (userID = :userId AND sessionID != :sessionId);';
+					$db->delete($sql, array(
+						':userId'	=> $this->data['userId'],
+						':sessionId'	=> $sessionId,
+					)); }
+
+				if($ownTransaction) {
+					$db->commit();
+				}
+			} catch (\Throwable $error) {
+				if($ownTransaction) {
+					$db->rollBack();
+				}
+				throw $error;
+			}
+
+			$this->data['dbWrite'] = array(
+				'time'			=> TIMESTAMP,
+				'userId'		=> $this->data['userId'],
+				'userIp'		=> $userIpAddress,
+				'userClient'	=> $userClient,
+			);
+		}
 
 
 		// Remove old sessions
@@ -266,12 +350,12 @@ class Session
 
 		$db->delete($sql, array(
 			':userId'		=> $this->data['userId'],
-			':sessionId'	=> session_id(),
+			':sessionId'	=> $sessionId,
 		));}
 
 
 		$this->data['lastActivity']  = TIMESTAMP;
-		$this->data['sessionId']	 = session_id();
+		$this->data['sessionId']	 = $sessionId;
 		$this->data['userIpAddress'] = $userIpAddress;
 		$this->data['requestPath']	 = $this->getRequestPath();
 

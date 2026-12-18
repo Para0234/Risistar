@@ -87,5 +87,5 @@
 {if $recaptchaEnable}
 <script type="text/javascript" src="https://www.google.com/recaptcha/api.js?hl={$lang}"></script>
 {/if}
-<script type="text/javascript" src="scripts/login/register.js"></script>
+<script type="text/javascript" src="scripts/login/register.js?v={$REV}"></script>
 {/block}

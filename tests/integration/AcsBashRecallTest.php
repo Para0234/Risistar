@@ -19,6 +19,8 @@ class AcsBashRecallTest extends IntegrationTestCase
     private static array $createdFleetIds = [];
     /** @var int[] */
     private static array $createdAcsIds = [];
+    /** @var int[] */
+    private static array $createdUserIds = [];
 
     public static function tearDownAfterClass(): void
     {
@@ -32,6 +34,8 @@ class AcsBashRecallTest extends IntegrationTestCase
         foreach (self::$createdAcsIds as $acsId) {
             self::cleanupAcs($acsId);
         }
+        self::deletePlayers(self::$createdUserIds);
+        self::$createdUserIds = [];
     }
 
     public static function setUpBeforeClass(): void
@@ -66,39 +70,24 @@ class AcsBashRecallTest extends IntegrationTestCase
         }
     }
 
+    /** Two new players, the attacker with 1,000 heavy fighters; deleted in tearDownAfterClass(). */
     private static function seedPlayers(): void
     {
         global $resource;
 
-        $users = self::$db->select(
-            'SELECT id, username FROM %%USERS%% WHERE urlaubs_modus = 0 ORDER BY id ASC LIMIT 2;'
-        );
-
-        if (count($users) < 2) {
-            throw new \RuntimeException('Need at least two active users in the database.');
-        }
-
-        self::$attackerId = (int) $users[0]['id'];
-        self::$defenderId = (int) $users[1]['id'];
-
-        self::$attackerPlanet = self::$db->selectSingle(
-            'SELECT id, galaxy, `system`, planet, planet_type FROM %%PLANETS%% WHERE id_owner = :ownerId ORDER BY id ASC LIMIT 1;',
-            [':ownerId' => self::$attackerId]
-        );
-        self::$defenderPlanet = self::$db->selectSingle(
-            'SELECT id, galaxy, `system`, planet, planet_type FROM %%PLANETS%% WHERE id_owner = :ownerId ORDER BY id ASC LIMIT 1;',
-            [':ownerId' => self::$defenderId]
-        );
-
-        if (empty(self::$attackerPlanet) || empty(self::$defenderPlanet)) {
-            throw new \RuntimeException('Attacker or defender has no planet.');
-        }
-
         self::ensureGameGlobals();
+        self::$attackerId = (int) self::newPlayer()['id'];
+        self::$createdUserIds[] = self::$attackerId;
+        self::$defenderId = (int) self::newPlayer()['id'];
+        self::$createdUserIds[] = self::$defenderId;
+
+        $planet = 'SELECT id, galaxy, `system`, planet, planet_type FROM %%PLANETS%% WHERE id_owner = :ownerId ORDER BY id ASC LIMIT 1;';
+        self::$attackerPlanet = self::$db->selectSingle($planet, [':ownerId' => self::$attackerId]);
+        self::$defenderPlanet = self::$db->selectSingle($planet, [':ownerId' => self::$defenderId]);
 
         $shipCol = $resource[204];
         self::$db->update(
-            "UPDATE %%PLANETS%% SET {$shipCol} = {$shipCol} + 1000 WHERE id = :planetId;",
+            "UPDATE %%PLANETS%% SET {$shipCol} = 1000 WHERE id = :planetId;",
             [':planetId' => self::$attackerPlanet['id']]
         );
     }

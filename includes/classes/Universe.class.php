@@ -65,10 +65,9 @@ class Universe {
 		{
 			throw new Exception('Unknown universe ID: '.$universeId);
 		}
-		$gloubiboulga;
 		$session	= Session::load();
 		$session->emulatedUniverse	= $universeId;
-		$session->save();
+		// GameRequest saves the session after the admin action (including login or logout).
 
 		self::$emulatedUniverse	= $universeId;
 		

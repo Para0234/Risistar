@@ -5,7 +5,7 @@ if (window.frameElement && window.frameElement.id === 'fancybox-frame') {
 }
 </script>
 <header class="dialog-chrome">
-	<h1 class="dialog-chrome-title" id="dialogChromeTitle"></h1>
+	<h1 class="dialog-chrome-title" id="dialogChromeTitle">{block name="dialog_title"}{/block}</h1>{block name="dialog_actions"}{/block}
 </header>
 <div id="content">{block name="content"}{/block}
 </div>

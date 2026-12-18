@@ -194,7 +194,8 @@ body#spyReports .spy-planet-sticky .spy-header-tools button {
 
 .empire-settings-menu {
 	position: fixed;
-	z-index: 40;
+	/* Above the fixed page header once the page scrolls. */
+	z-index: 41;
 	min-width: 230px;
 	max-width: calc(100vw - 16px);
 	padding: 6px 0;
@@ -255,6 +256,25 @@ body#spyReports .spy-planet-sticky .spy-header-tools button {
 	border-color: #47758a;
 	background: #243844;
 	color: #fff;
+}
+
+/* A list of options puts the close button on its first line. */
+.empire-settings-menu:has(> .empire-settings-body > label:first-child) > .empire-settings-bar {
+	position: absolute;
+	top: 6px;
+	right: 8px;
+	z-index: 1;
+	padding: 0;
+}
+
+.empire-settings-menu:has(> .empire-settings-body > label:first-child) > .empire-settings-body {
+	padding-top: 6px;
+}
+
+.empire-settings-body > label:first-child {
+	min-height: 28px;
+	box-sizing: border-box;
+	padding-right: 44px;
 }
 
 .empire-settings-body {
@@ -348,6 +368,99 @@ body#spyReports .spy-planet-sticky .spy-header-tools button {
 	position: sticky;
 	left: 5px;
 	display: inline-block;
+}
+
+/* Title row: title on the left, column paging buttons kept at the right edge of the visible area. */
+.empire-title-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.empire-title-right {
+	position: sticky;
+	right: 5px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+}
+
+.empire-title-right .empire-page-nav {
+	position: static;
+}
+
+.empire-planets-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 22px;
+	box-sizing: border-box;
+	padding: 0 8px;
+	border: 1px solid #355a6b;
+	border-radius: 3px;
+	background: rgba(10, 21, 26, 0.72);
+	font-size: 11px;
+	line-height: 1;
+	letter-spacing: 0.01em;
+	white-space: nowrap;
+}
+
+.empire-planets-label {
+	color: #9cb8c6;
+	font-weight: 500;
+}
+
+.empire-planets-val {
+	color: #eef7fb;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.empire-page-nav {
+	position: sticky;
+	right: 5px;
+	display: inline-flex;
+	gap: 4px;
+	flex: 0 0 auto;
+}
+
+.empire-page-nav[hidden] {
+	display: none;
+}
+
+.empire-page-btn {
+	min-width: 28px;
+	height: 22px;
+	padding: 0 6px;
+	border: 1px solid #47758a;
+	border-radius: 3px;
+	background: rgba(10, 21, 26, 0.85);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 18px;
+	cursor: pointer;
+}
+
+.empire-page-btn:hover:not(:disabled),
+.empire-page-btn:focus-visible {
+	border-color: #7fb6cc;
+	background: #1d3a47;
+}
+
+.empire-page-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+@media (max-width: 760px) {
+	.empire-page-btn {
+		min-width: 36px;
+		height: 30px;
+		font-size: 20px;
+	}
 }
 
 .empire-section-head th {
@@ -506,6 +619,12 @@ body#imperium .empire-table tbody > tr:not(.empire-section-head):hover > td:nth-
 	box-shadow: 0 0 0 1px #070b0e, 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
+/* A transparent sphere needs no frame. */
+.empire-page .empire-planet-thumb.planet-sphere {
+	border: 0;
+	box-shadow: none;
+}
+
 body#spyReports .spy-planet-head .empire-settings-cell {
 	border-bottom: 0;
 	background: #0b0e11 !important;
@@ -631,6 +750,11 @@ body#spyReports .spy-actions-head .spy-purge-cell {
 	height: 18px;
 	width: auto;
 	margin: 0 auto 2px;
+}
+
+/* The icons are 3x images: never wider than the old 42 px one, even where images fall back to their own size. */
+body#resources .resources-res img {
+	max-width: 42px;
 }
 
 .resources-res-name {
@@ -879,27 +1003,6 @@ html.resources-fading * {
 	display: none !important;
 }
 
-.resources-factor-help-pop {
-	position: fixed;
-	z-index: 70;
-	box-sizing: border-box;
-	max-width: min(240px, calc(100vw - 24px));
-	padding: 8px 10px;
-	border: 1px solid #4ec8e0;
-	border-radius: 4px;
-	background: rgba(8, 16, 22, 0.96);
-	color: #cfe6ee;
-	font-size: 13px;
-	font-weight: 500;
-	line-height: 1.35;
-	text-align: left;
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-}
-
-.resources-factor-help-pop[hidden] {
-	display: none !important;
-}
-
 .resources-fader-picker {
 	position: fixed;
 	z-index: 50;
@@ -1062,6 +1165,10 @@ body#spyReports .empire-table {
 	body#imperium .empire-wrap > .empire-table,
 	body#spyReports .empire-wrap > .empire-table {
 		width: min(100%, var(--empire-preferred-width));
+	}
+
+	html.hide-moons body#imperium .empire-wrap > .empire-table {
+		width: min(100%, var(--empire-moonless-width));
 	}
 }
 
@@ -1298,228 +1405,6 @@ html.spy-resize-hover * {
 	min-height: max(220px, calc(100dvh - 155px));
 	padding: 28px 16px 136px;
 	text-align: center;
-}
-
-.spy-empty-transmission {
-	position: relative;
-	box-sizing: border-box;
-	width: min(322px, 72vw);
-	padding: 1px;
-	background: linear-gradient(135deg, #73d2e5 0, #274b59 34%, #172a33 68%, #6ab9ca 100%);
-	clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
-	filter:
-		drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72))
-		drop-shadow(0 0 10px rgba(66, 175, 205, 0.16));
-}
-
-.spy-empty-visual {
-	position: relative;
-	overflow: hidden;
-	background: #080d12;
-}
-
-.spy-empty-image {
-	display: block;
-	width: 100%;
-	height: auto;
-	max-height: min(42dvh, 320px);
-	object-fit: contain;
-	filter: saturate(0.82) contrast(1.08) blur(0.25px);
-	animation: spy-empty-signal 6s steps(1, end) infinite;
-}
-
-.spy-empty-visual::before,
-.spy-empty-visual::after {
-	content: "";
-	position: absolute;
-	z-index: 1;
-	right: 0;
-	left: 0;
-	pointer-events: none;
-}
-
-.spy-empty-visual::before {
-	inset: 0;
-	background:
-		repeating-linear-gradient(
-			0deg,
-			rgba(194, 240, 250, 0.035) 0,
-			rgba(194, 240, 250, 0.035) 1px,
-			rgba(0, 0, 0, 0.09) 1px,
-			rgba(0, 0, 0, 0.09) 3px
-		),
-		linear-gradient(90deg, rgba(30, 180, 205, 0.05), transparent 22%, transparent 78%, rgba(30, 180, 205, 0.05));
-}
-
-.spy-empty-visual::after {
-	top: -18%;
-	height: 16%;
-	background: linear-gradient(180deg, transparent, rgba(140, 226, 241, 0.1), rgba(255, 255, 255, 0.035), transparent);
-	animation: spy-empty-scan 4.8s linear infinite;
-}
-
-.spy-empty-glitch {
-	position: absolute;
-	z-index: 2;
-	inset: 0;
-	background: url("../../images/spy-reports-empty.png") center / 100% 100% no-repeat;
-	opacity: 0;
-	pointer-events: none;
-	will-change: transform, opacity, filter;
-}
-
-.spy-empty-glitch-one {
-	clip-path: polygon(0 16%, 100% 16%, 100% 29%, 0 29%);
-	animation: spy-empty-glitch-one 3.7s steps(1, end) infinite;
-}
-
-.spy-empty-glitch-two {
-	clip-path: polygon(0 47%, 100% 47%, 100% 59%, 0 59%);
-	animation: spy-empty-glitch-two 5.1s steps(1, end) 0.8s infinite;
-}
-
-.spy-empty-glitch-three {
-	clip-path: polygon(0 71%, 100% 71%, 100% 84%, 0 84%);
-	animation: spy-empty-glitch-three 4.3s steps(1, end) 1.9s infinite;
-}
-
-.spy-empty-label {
-	position: relative;
-	margin: 10px 0 0;
-	padding: 8px 30px;
-	color: #d9edf3;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: 0.1em;
-	line-height: 1.4;
-	text-shadow: 0 1px 2px #000, 0 0 8px rgba(89, 202, 229, 0.28);
-}
-
-.spy-empty-label::after {
-	content: "";
-	position: absolute;
-	right: 12%;
-	bottom: 0;
-	left: 12%;
-	height: 1px;
-	background: linear-gradient(90deg, transparent, #397f91, transparent);
-	box-shadow: 0 0 5px rgba(78, 200, 224, 0.3);
-}
-
-@keyframes spy-empty-signal {
-	0%, 17.8%, 18.5%, 42%, 43%, 67.5%, 68.3%, 88%, 88.7%, 100% {
-		transform: translateX(0);
-		filter: saturate(0.82) contrast(1.08) blur(0.25px);
-	}
-	18%, 42.2%, 67.7%, 88.2% {
-		transform: translateX(2px) skewX(-0.25deg);
-		filter: saturate(0.55) contrast(1.32) blur(1px);
-	}
-	18.25%, 42.55%, 68%, 88.45% {
-		transform: translateX(-2px);
-		filter: saturate(1.05) contrast(1.2) blur(0.6px);
-	}
-}
-
-@keyframes spy-empty-scan {
-	from { transform: translateY(0); }
-	to { transform: translateY(740%); }
-}
-
-@keyframes spy-empty-glitch-one {
-	0%, 27.9%, 29%, 63.9%, 65%, 100% {
-		opacity: 0;
-		transform: translateX(0);
-	}
-	28% {
-		opacity: 0.92;
-		transform: translateX(11px);
-		filter: contrast(1.35) saturate(0.55);
-	}
-	28.35% {
-		opacity: 0.75;
-		transform: translateX(-7px);
-		filter: contrast(1.2) hue-rotate(12deg);
-	}
-	28.7% {
-		opacity: 0.88;
-		transform: translateX(4px);
-	}
-	64% {
-		opacity: 0.85;
-		transform: translateX(-13px);
-		filter: contrast(1.45) saturate(0.45);
-	}
-	64.45% {
-		opacity: 0.68;
-		transform: translateX(6px);
-	}
-	64.75% {
-		opacity: 0.9;
-		transform: translateX(-3px);
-	}
-}
-
-@keyframes spy-empty-glitch-two {
-	0%, 14.9%, 16%, 51.9%, 53%, 82.9%, 84%, 100% {
-		opacity: 0;
-		transform: translateX(0);
-	}
-	15% {
-		opacity: 0.9;
-		transform: translateX(-9px);
-		filter: contrast(1.4) hue-rotate(-14deg);
-	}
-	15.4% {
-		opacity: 0.74;
-		transform: translateX(14px);
-	}
-	15.7% {
-		opacity: 0.82;
-		transform: translateX(-4px);
-	}
-	52%, 83% {
-		opacity: 0.9;
-		transform: translateX(12px);
-		filter: contrast(1.3) saturate(0.5);
-	}
-	52.35%, 83.35% {
-		opacity: 0.7;
-		transform: translateX(-8px);
-	}
-	52.7%, 83.7% {
-		opacity: 0.85;
-		transform: translateX(3px);
-	}
-}
-
-@keyframes spy-empty-glitch-three {
-	0%, 34.9%, 36%, 74.9%, 76%, 100% {
-		opacity: 0;
-		transform: translateX(0);
-	}
-	35%, 75% {
-		opacity: 0.88;
-		transform: translateX(15px);
-		filter: contrast(1.45) saturate(0.4) brightness(1.1);
-	}
-	35.35%, 75.35% {
-		opacity: 0.72;
-		transform: translateX(-11px);
-		filter: contrast(1.25) hue-rotate(16deg);
-	}
-	35.7%, 75.7% {
-		opacity: 0.9;
-		transform: translateX(5px);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.spy-empty-image,
-	.spy-empty-visual::after,
-	.spy-empty-glitch {
-		animation: none;
-	}
 }
 
 @media (max-width: 640px) and (orientation: portrait) {
@@ -1944,6 +1829,25 @@ body#spyReports .empire-table thead tr.empire-colhead th.spy-col-new,
 }
 
 @media (max-width: 640px) {
+	body#imperium .empire-title-bar {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+	}
+
+	body#imperium .empire-title-right {
+		left: 5px;
+		right: auto;
+	}
+
+	body#imperium .spy-label-text,
+	body#imperium .spy-label-text .spy-label-scroll {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		padding-right: 0;
+		animation: none;
+	}
+
 	body#imperium .empire-page,
 	body#spyReports .empire-page,
 	body#resources .empire-page {
@@ -2097,31 +2001,6 @@ body#spyReports .empire-table thead tr.empire-colhead th.spy-col-new,
 		line-height: 1.1;
 	}
 
-	.resources-factor-help {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		box-sizing: border-box;
-		width: 16px;
-		height: 16px;
-		margin: 0;
-		padding: 0;
-		border: 1px solid #7aa0b4;
-		border-radius: 50%;
-		background: transparent;
-		color: #9fd4e8;
-		font-size: 11px;
-		font-weight: 700;
-		line-height: 1;
-		cursor: pointer;
-	}
-
-	.resources-factor-help[aria-expanded="true"] {
-		border-color: #4ec8e0;
-		background: #1a3340;
-		color: #fff;
-	}
-
 	.resources-slider {
 		display: none;
 	}
@@ -2169,3 +2048,257 @@ body#spyReports .empire-table thead tr.empire-colhead th.spy-col-new,
 	}
 
 }
+
+/* ---- Spy reports, card view (setting "vue Cartes") ---- */
+/* Maquette B v3 : seul ajout au CSS du jeu, pour la grille de cartes et le panneau de détail. */
+body#spyReports #content { min-width: 0; }
+/* 5 cards of at most 380 px per row: on very wide screens the page stays centred instead of stretching the cards */
+.spy-cards-page { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: var(--spy-width, 1940px); margin-inline: auto; width: 100%; font-size: 12px; }
+.spy-cards-page .rs-panel { max-width: none; margin: 0; }
+.spy-cards-bar .rs-panel-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.spy-cards-count { color: var(--panel-muted); font-size: 11px; }
+.spy-cards-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; }
+.spy-cards-tools .sp { flex: 1 1 0; }
+.spy-cards-search { box-sizing: border-box; flex: 1 1 160px; min-width: 140px; max-width: 280px; margin: 0; padding: 3px 6px; border: 1px solid #3d5563; border-radius: 3px; background: #0d1116; color: #ddd; font-size: 12px; }
+.spy-cards-search:focus { border-color: #5c8799; }
+
+/* Keep the existing widths for 1, 3, 5 and 7. Dense layouts allow smaller cards. */
+.spy-cards-page[data-max-cols="1"] { --spy-cols: 1; --spy-width: 640px; }
+.spy-cards-page[data-max-cols="2"] { --spy-cols: 2; --spy-width: 840px; }
+.spy-cards-page[data-max-cols="3"] { --spy-cols: 3; --spy-width: 1200px; }
+.spy-cards-page[data-max-cols="4"] { --spy-cols: 4; --spy-width: 1570px; }
+.spy-cards-page[data-max-cols="5"] { --spy-cols: 5; --spy-width: 1940px; }
+.spy-cards-page[data-max-cols="6"] { --spy-cols: 6; --spy-width: 2190px; --spy-min: 220px; }
+.spy-cards-page[data-max-cols="7"] { --spy-cols: 7; --spy-width: 2440px; --spy-min: 220px; }
+.spy-cards-page[data-max-cols="8"] { --spy-cols: 8; --spy-width: 2790px; --spy-min: 220px; }
+.spy-cards-page[data-max-cols="9"] { --spy-cols: 9; --spy-width: 3140px; --spy-min: 220px; }
+.spy-cards-page[data-max-cols="10"] { --spy-cols: 10; --spy-width: 3490px; --spy-min: 220px; }
+.spy-cards {
+	display: grid;
+	gap: 10px;
+	--spy-track: calc((100% + 10px) / var(--spy-cols, 5) - 10px);
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--spy-min, 290px), var(--spy-track))), 1fr));
+	align-items: stretch;
+}
+
+/* Spy cards sort & display popover (S20 UI) */
+.spy-cards-popover {
+	box-sizing: border-box;
+	min-width: min(272px, calc(100vw - 16px));
+	max-width: min(312px, calc(100vw - 16px));
+	padding: 0;
+	border: 1px solid #2b4a5c;
+	border-radius: 6px;
+	background: #0b1319;
+	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+	overflow: auto;
+}
+.spy-pop-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px 7px 12px;
+	background: linear-gradient(180deg, #16252f, #101b23);
+	border-bottom: 1px solid #223846;
+}
+.spy-pop-title {
+	font-size: 12px;
+	font-weight: 700;
+	color: #e6f2f8;
+	letter-spacing: 0.01em;
+}
+.spy-pop-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid rgba(111, 159, 181, 0.28);
+	border-radius: 4px;
+	background: rgba(20, 34, 43, 0.7);
+	color: #b7d3e0;
+	font: 16px/1 Arial, sans-serif;
+	cursor: pointer;
+}
+.spy-pop-close:hover,
+.spy-pop-close:focus-visible {
+	border-color: #4f8ca3;
+	background: #1f3440;
+	color: #fff;
+}
+.spy-pop-body {
+	padding: 10px 12px 12px;
+}
+.spy-pop-form {
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	margin: 0;
+}
+.spy-pop-section {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+.spy-pop-label {
+	font-size: 10px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #88a8b8;
+}
+.spy-pop-selects {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 6px;
+}
+.spy-pop-selects select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	height: 30px;
+	margin: 0;
+	padding: 0 6px;
+	border: 1px solid #2a4250;
+	border-radius: 4px;
+	background: #0f1920;
+	color: #e2eff5;
+	font-size: 12px;
+	cursor: pointer;
+}
+.spy-pop-selects select:hover,
+.spy-pop-selects select:focus {
+	border-color: #4f8ca3;
+	outline: none;
+}
+.spy-cols-row {
+	grid-template-columns: 1fr 60px;
+	align-items: center;
+}
+.spy-cols-row select {
+	text-align: center;
+	font-weight: 600;
+}
+@media (max-width: 767px) {
+	.spy-pop-selects select { font-size: 16px; height: 36px; }
+}
+
+/* Une carte = un cadre rs-panel en colonne : le tableau rs-panel en haut, le pied de carte poussé en bas,
+   pour que toutes les cartes d'une ligne aient la même hauteur et le même pied. */
+.rs-panel.spy-card { display: flex; flex-direction: column; height: 100%; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 255px; }
+.spy-card > table.rs-panel.spy-card-table { width: 100%; max-width: none; margin: 0; table-layout: fixed; border: 0; box-shadow: none; background: none; }
+.spy-card > .spy-card-foot { margin-top: auto; padding: 6px 12px; border-top: 1px solid var(--panel-row); }
+.spy-card-head { padding-right: 22px; position: relative; }
+.spy-card-del { position: absolute; top: 0; right: 0; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; background: url("../../../theme/gow/pic/abort.svg") no-repeat center / 16px 16px; cursor: pointer; }
+.spy-card-del:hover, .spy-card-del:focus-visible { filter: brightness(1.3); }
+.spy-hist-del { width: 18px; height: 18px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.spy-hist-del:hover { filter: brightness(1.3); }
+.rs-panel.spy-card:hover { --panel-border: #31566a; }
+.rs-panel.spy-card.is-open { --panel-border: #47758a; }
+.rs-panel.spy-card.is-pinned { --panel-border: #6b5520; }
+.spy-card-head { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.spy-card-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
+.spy-card-planet { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.spy-card-name .spy-card-coords { flex: none; }
+.spy-card-head .spy-card-user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spy-card .spy-card-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spy-card-name .spy-moon-icon { margin-right: -1px; align-self: center; }
+.spy-card-coords { color: #7fd0ea; }
+.spy-card-user { color: #7fd0ea; font-weight: 600; letter-spacing: 0.02em; }
+.spy-card-meta { margin-top: 3px; color: var(--panel-muted); font-size: 11px; font-weight: 400; letter-spacing: 0; text-shadow: none; }
+.spy-card-meta b { font-weight: 600; color: var(--panel-text); }
+.spy-counter { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+.spy-card-meta b.is-old, .spy-old-line { color: #e0b552; }
+.spy-old-line .rs-icon { width: 12px; height: 12px; color: #e0b552; margin-right: 3px; }
+.spy-link { margin: 0; padding: 0; border: 0; background: none; color: #7fd0ea; font: inherit; text-decoration: underline; cursor: pointer; }
+table.rs-panel.spy-card-table > tbody > tr > td { padding: 4px 12px; }
+table.rs-panel.spy-card-table > tbody > tr > th.spy-card-sub { padding: 5px 12px; font-size: 11px; }
+.spy-card-sub span { float: right; color: var(--panel-muted); font-weight: 400; letter-spacing: 0; }
+.spy-card-sub span b { color: var(--panel-strong); font-weight: 600; }
+td.spy-res { color: var(--panel-muted); text-align: left; }
+table.rs-panel.spy-card-table > tbody > tr > td, table.rs-panel.spy-detail > tbody > tr > td { text-align: left; }
+table.rs-panel.spy-card-table > tbody > tr > td.spy-val { text-align: right; }
+td.spy-res img, .spy-top img, .spy-detail td img { width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; border: 1px solid #203541; }
+td.spy-val { text-align: right; color: var(--panel-strong); font-weight: 600; white-space: nowrap; }
+.spy-top { display: flex; align-items: center; min-width: 0; }
+.spy-top span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spy-top em { margin-left: auto; padding-left: 8px; font-style: normal; color: var(--panel-muted); white-space: nowrap; }
+.spy-none { color: var(--panel-ok); }
+.spy-unseen { color: var(--panel-muted); font-style: italic; }
+.spy-card-table .spy-unknown, .spy-card-sub span b.spy-unknown, .spy-drawer .spy-unknown { color: #e0b252; font-weight: 700; cursor: help; }
+.spy-bonus { color: #7fcf9a; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.spy-card-foot { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; white-space: nowrap; }
+.spy-card-foot .spy-action { width: auto; gap: 4px; font-size: 11px; font-weight: 600; }
+.spy-card-foot .spy-action:hover { filter: brightness(1.25); text-decoration: none; }
+.spy-card-count { color: var(--panel-muted); font-size: 11px; }
+button.spy-card-count { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 11px; cursor: pointer; }
+button.spy-card-count:hover, button.spy-card-count:focus-visible, button.spy-card-count[aria-expanded="true"] { color: #9fd4e8; }
+.spy-recent-menu .spy-history-option b { display: inline-block; width: 3.2em; color: #fff; font-weight: 600; }
+.spy-recent-row { display: flex; align-items: center; }
+.spy-recent-row .spy-history-option { flex: 1 1 auto; width: auto; min-width: 0; padding-right: 6px; }
+.spy-recent-del { flex: 0 0 auto; width: 12px; height: 12px; margin: 0 10px 0 2px; padding: 0; border: 0; background: url("../../../theme/gow/pic/abort.svg") no-repeat center / 10px 10px; opacity: 0.55; cursor: pointer; }
+.spy-recent-del:hover, .spy-recent-del:focus-visible { opacity: 1; }
+span.spy-recent-del { background: none; cursor: default; }
+.spy-recent-menu .spy-history-option[aria-selected="true"] b { color: #9fd4e8; }
+.spy-recent-menu .spy-badge { margin-left: 6px; }
+.spy-recent-menu .spy-recent-all { margin-top: 3px; padding-top: 7px; border-top: 1px solid #2a3a45; color: #9fd4e8; }
+.spy-drawer.is-loading { opacity: 0.7; cursor: progress; }
+.rs-icon-pin { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M9 3h6l-1 6 4 4H6l4-4z'/%3E%3Cpath d='M12 13v8'/%3E%3C/svg%3E"); }
+.spy-purge-toggle .rs-icon { width: 12px; height: 12px; }
+.spy-purge-option .spy-purge-n { margin-left: auto; padding-left: 12px; color: #9fb6c2; font-weight: 600; }
+
+/* detail panel */
+.spy-drawer-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(4, 8, 12, 0.68); }
+.rs-panel.spy-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(760px, 100vw); max-width: none; margin: 0; display: flex; flex-direction: column; font-size: 12px; }
+@media (min-width: 2200px) { .rs-panel.spy-drawer { width: 980px; } }
+.spy-drawer .rs-panel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.spy-drawer .empire-settings-close { grid-row: span 2; }
+.spy-drawer-body { flex: 1; overflow: auto; padding: 10px 12px 30px; }
+@media (max-width: 560px) { .spy-drawer-body { padding: 10px 6px 30px; } }
+.spy-drawer-state { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 0 0 10px; color: var(--panel-muted); }
+.spy-drawer-state .sp { flex: 1 1 0; }
+.spy-drawer-acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 0 12px; }
+.spy-drawer-acts .spy-action { width: auto; gap: 4px; font-size: 12px; font-weight: 600; }
+.spy-drawer-acts .sp { flex: 1 1 0; }
+.spy-detail-grid { display: grid; gap: 10px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 700px) { .spy-detail-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 2200px) { .spy-detail-grid { grid-template-columns: 1fr 1fr 1fr; } }
+table.rs-panel.spy-detail { width: 100%; margin: 0 0 10px; }
+.spy-detail-grid table.rs-panel.spy-detail { margin: 0; }
+table.rs-panel.spy-detail > tbody > tr > td { padding: 4px 10px; }
+table.rs-panel.spy-detail > tbody > tr > td.num { text-align: right; white-space: nowrap; }
+table.rs-panel.spy-detail > tbody > tr.spy-colhead > td { color: var(--panel-muted); font-size: 11px; border-top: 0; }
+table.rs-panel.spy-detail > tbody > tr.is-zero > td { color: #5d7480; }
+table.rs-panel.spy-detail th span { float: right; color: var(--panel-muted); font-weight: 400; letter-spacing: 0; }
+table.spy-hist > tbody > tr[data-view] { cursor: pointer; }
+table.spy-hist > tbody > tr[data-view]:hover > td { background: rgba(255, 255, 255, 0.04); }
+table.spy-hist > tbody > tr.is-latest > td { background: rgba(49, 86, 106, 0.25); }
+table.spy-hist > tbody > tr.is-view > td { background: rgba(224, 181, 82, 0.10); color: #e0b552; }
+.spy-badge { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #31566a; border-radius: 3px; color: #9fd4e8; font-size: 10px; }
+tr.is-view .spy-badge { border-color: #6b5520; color: #e0b552; }
+@media (max-width: 560px) { .spy-hide-sm { display: none; } table.spy-hist > tbody > tr > td { padding: 4px 5px !important; font-size: 11px; } }
+.spy-cards-empty { grid-column: 1 / -1; }
+
+/* Class icon of the biggest fleet or defence element (SVG drawn in the text colour). */
+.spy-card.is-loading { opacity: 0.7; cursor: progress; }
+.spy-card.is-new { --panel-border: #3f8f74; box-shadow: 0 0 0 1px rgba(63, 143, 116, 0.35), 0 0 14px rgba(63, 143, 116, 0.18); }
+.spy-cards-new { margin-left: 8px; color: #8fe0c0; font-weight: 600; }
+.spy-card-destroyed { color: #e07a6a; }
+a.spy-card-coords { text-decoration: none; }
+.spy-hist-date { white-space: nowrap; }
+.spy-purge-option[disabled] { opacity: 0.45; cursor: default; }
+.spy-cards-empty[hidden], .spy-card[hidden], .spy-drawer[hidden], .spy-drawer-scrim[hidden] { display: none !important; }
+.spy-drawer-state .spy-card-meta { margin: 0; }
+
+/* empty cards page: the Empire view's transmission picture, without its full-height padding */
+.spy-empty-state[hidden] { display: none; }
+.spy-empty-state.spy-cards-empty-state { grid-column: 1 / -1; min-height: max(220px, calc(100dvh - 300px)); padding: 24px 16px 48px; }
+.spy-detail td .spy-class-icon { display: inline-block; vertical-align: middle; }
+.spy-cards-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 6px 0 14px; }
+.spy-cards-more[hidden] { display: none; }
+.spy-cards-more-btn { padding: 6px 18px; border: 1px solid #31566a; border-radius: 3px; background: #0b141a; color: #9fd4e8; font-weight: 600; cursor: pointer; }
+.spy-cards-more-btn:hover, .spy-cards-more-btn:focus-visible { border-color: #4f8aa3; color: #d9edf3; }
+.spy-cards-more.is-loading .spy-cards-more-btn { opacity: 0.6; cursor: progress; }

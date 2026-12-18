@@ -1,7 +1,7 @@
 <div class="container">
 	<footer>
-		<p class="pull-right"><a href="#">Back to top</a></p>
-		<p>© 2017 {$gameName}, Inc. · <a href="http://2moons.de">by 2moons.de</a> · <a href="https://github.com/HikeGame/2moons-1.9">github</a></p>
+		<p class="pull-right"><a href="#">{$LNG.back_to_top|default:'Haut de page'}</a></p>
+		<p>© {$smarty.now|date_format:'%Y'} {$gameName} · Basé sur 2Moons · <a href="https://github.com/Para0234/Risistar" target="_blank" rel="noopener">GitHub</a></p>
 	</footer>
 </div>
 <div id="dialog" style="display:none;"></div>

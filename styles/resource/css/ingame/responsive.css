@@ -28,8 +28,12 @@ body.full #leftmenu {
 	position: relative;
 }
 
+/* The page starts under the menu and keeps the menu width as padding: the top bar can then run
+   from the window's left edge, behind the menu, even where #page clips its overflow. */
 body.full #page {
-	margin-left: var(--nav-offset);
+	box-sizing: border-box;
+	margin-left: 0;
+	padding-left: var(--nav-offset);
 }
 
 /* --- Nav toggle --- */
@@ -209,8 +213,48 @@ body.full #page {
 	box-shadow: 0 0 0 1px rgba(12, 22, 28, 0.45);
 }
 
+/* Staff only: this link is switched off for players. */
+.nav-staff-off {
+	flex: 0 0 auto;
+	margin-left: 4px;
+	padding: 1px 4px;
+	border: 1px solid rgba(111, 57, 64, 0.7);
+	border-radius: 2px;
+	background: rgba(42, 22, 26, 0.75);
+	color: #e3b3b8;
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+html.nav-collapsed #menu a.nav-link .nav-staff-off {
+	display: none;
+}
+
+/* Staff only: what players do not get, said on the page. */
+.staff-module-off {
+	max-width: 640px;
+	margin: 0 auto 10px;
+	padding: 6px 10px;
+	border: 1px solid rgba(111, 57, 64, 0.7);
+	border-radius: 4px;
+	background: rgba(42, 22, 26, 0.85);
+	color: #e3b3b8;
+	font-size: 12px;
+	text-align: center;
+}
+
 .nav-badge:empty {
 	display: none;
+}
+
+/* Achievements ready to claim: the gold of the Claim button. */
+#menu a.nav-link .nav-badge-achievements {
+	background: #f5c451;
+	color: #1b1405;
+	box-shadow: 0 0 0 1px rgba(12, 22, 28, 0.45), 0 0 6px rgba(245, 196, 81, 0.6);
 }
 
 #menu a.nav-link #newmes {
@@ -627,7 +671,9 @@ html.nav-collapsed #menu .nav-favorite-item > a.nav-link {
 
 .nav-overview { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3Cellipse cx='12' cy='12' rx='11' ry='3.2' transform='rotate(-22 12 12)'/%3E%3C/svg%3E"); }
 .nav-imperium { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Cpath d='M18 7V5H6l7 7-7 7h12v-2'/%3E%3C/svg%3E"); }
-.nav-spyreports { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+.nav-expeditions { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M17 7l-3 7-7 3 3-7z'/%3E%3C/svg%3E"); }
+.nav-spyreports,
+.rs-icon-spy { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
 .nav-research { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M9 3h6M10 3v6L6 17a4 4 0 0 0 3.5 6h5A4 4 0 0 0 18 17l-4-8V3'/%3E%3C/svg%3E"); }
 .nav-buildings { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 21V8l8-5 8 5v13'/%3E%3Cpath d='M9 21v-8h6v8'/%3E%3C/svg%3E"); }
 .nav-shipyard { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M7.2 1.5l5.8 16-5.8-3.2-5.8 3.2z'/%3E%3Cpath d='M19.3 5.7v7.6M15.5 9.5h7.6'/%3E%3C/svg%3E"); }
@@ -641,27 +687,70 @@ html.nav-collapsed #menu .nav-favorite-item > a.nav-link {
 .nav-technology { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='18' cy='6' r='3'/%3E%3Ccircle cx='12' cy='18' r='3'/%3E%3Cpath d='M8.5 8l2.5 7M15.5 8l-2.5 7'/%3E%3C/svg%3E"); }
 .nav-resources { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3l8 4-8 4-8-4 8-4zM4 11l8 4 8-4M4 16l8 4 8-4'/%3E%3C/svg%3E"); }
 .nav-achievements { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='8' r='5'/%3E%3Cpath d='M8 13l-2 8 6-3 6 3-2-8'/%3E%3C/svg%3E"); }
+.nav-classes { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E"); }
 .nav-galaxy { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='4'/%3E%3Cpath d='M12 3v18'/%3E%3C/svg%3E"); }
 .nav-alliance { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m11 17 2 2a1 1 0 1 0 3-3'/%3E%3Cpath d='m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4'/%3E%3Cpath d='m21 3 1 11h-2'/%3E%3Cpath d='M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3'/%3E%3Cpath d='M3 4h8'/%3E%3C/svg%3E"); }
 .nav-forums { --nav-icon: url("../../images/nav-discord.svg"); }
 .nav-statistics { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 20V10h6V5h6v9h6v6H3z'/%3E%3Cpath d='M9 10v10'/%3E%3Cpath d='M15 14v6'/%3E%3C/svg%3E"); }
 .nav-records { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M8 4h8v4a4 4 0 0 1-8 0V4z'/%3E%3Cpath d='M8 4H5v2a3 3 0 0 0 3 3M16 4h3v2a3 3 0 0 1-3 3M12 12v8M8 20h8'/%3E%3C/svg%3E"); }
 .nav-topkb { --nav-icon: url("../../images/nav-laurel.svg"); }
-.nav-search { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E"); }
+.nav-search,
+.rs-icon-search { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E"); }
 .nav-chat { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 5h14v10H8l-3 3V5z'/%3E%3C/svg%3E"); }
 .nav-support { --nav-icon: url("../../images/nav-support.svg"); }
 .nav-faq { --nav-icon: url("../../images/nav-faq.svg"); }
 .nav-banned { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M6 6l12 12'/%3E%3C/svg%3E"); }
 .nav-rules { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4z'/%3E%3Cpath d='M8 8h8M8 12h8'/%3E%3C/svg%3E"); }
 .nav-battlesim { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 4l6 6M14 14l6 6M14 10l6-6M4 20l6-6'/%3E%3C/svg%3E"); }
-.nav-messages { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 7 9-7'/%3E%3C/svg%3E"); }
+.nav-messages,
+.rs-icon-message { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 7 9-7'/%3E%3C/svg%3E"); }
 .nav-notes { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M7 3h8l5 5v13H7V3z'/%3E%3Cpath d='M15 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E"); }
-.nav-buddylist { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M14 20c.4-2 1.8-3.2 3.5-3.2 1.6 0 2.8.9 3.5 3.2'/%3E%3C/svg%3E"); }
+.nav-buddylist,
+.rs-icon-buddy { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M14 20c.4-2 1.8-3.2 3.5-3.2 1.6 0 2.8.9 3.5 3.2'/%3E%3C/svg%3E"); }
+.rs-icon-check { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.rs-icon-close { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E"); }
 .nav-options { --nav-icon: url("../../images/nav-options.svg"); }
 .nav-logout { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2M4 12h11M12 8l4 4-4 4'/%3E%3C/svg%3E"); }
 .nav-administration { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M14 4l6 6-8 8H6v-6l8-8z'/%3E%3Cpath d='M12 6l6 6'/%3E%3C/svg%3E"); }
 
+
+/* --- Action icons (galaxy, player card, settings, lists): same set as the menu --- */
+
+.rs-icon {
+	display: inline-block;
+	flex: 0 0 16px;
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+	color: #b4c6cf;
+	background-color: currentColor;
+	-webkit-mask: var(--nav-icon) center / contain no-repeat;
+	mask: var(--nav-icon) center / contain no-repeat;
+}
+
+a:hover > .rs-icon,
+a:focus-visible > .rs-icon {
+	color: #ffffff;
+}
+
+.rs-icon-missile { --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M20 4c-3.2.1-6 1.3-8.2 3.5L7.5 11.8l4.7 4.7 4.3-4.3C18.7 10 19.9 7.2 20 4z'/%3E%3Cpath d='M9 10.3L5.5 10 3 12.5l3.3 1M13.7 15l.3 3.5-2.5 2.5-1-3.3'/%3E%3Cpath d='M7 17l-3 3'/%3E%3C/svg%3E"); }
+
 /* --- Header / resources --- */
+
+/* Full-width bar from edge to edge, passing behind the menu. No frame: one dark line below
+   separates it from the content. Its items start where the content blocks start. */
+body.full #header {
+	box-sizing: border-box;
+	margin: 0 0 0 calc(-1 * var(--nav-offset));
+	height: auto;
+	/* Align the bottom border with the Empire divider (78 + 15), unless resources wrap. */
+	min-height: 94px;
+	padding: 5px 20px 5px calc(var(--nav-offset) + 20px);
+	border: 0;
+	border-bottom: 1px solid #16242c;
+	background: linear-gradient(180deg, rgba(10, 16, 22, 0.97) 0%, rgba(7, 11, 15, 0.97) 100%);
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
 
 body.full #headerTable {
 	display: flex;
@@ -700,6 +789,12 @@ body.full #resourceTable {
 	margin: 0;
 }
 
+/* Resources sit on one line: the chips with one value line (energy, dark matter) start at the
+   top like the others, so every icon and name lines up. */
+body.full #resourceTable {
+	align-items: flex-start;
+}
+
 body.full .res-chip {
 	display: flex;
 	flex-direction: column;
@@ -707,6 +802,7 @@ body.full .res-chip {
 	justify-content: center;
 	min-width: 90px;
 	padding: 2px 6px;
+	font-size: 11px;
 	text-align: center;
 }
 
@@ -717,10 +813,218 @@ body.full .res-chip img {
 	margin: 0 auto;
 }
 
+/* Resource icons, wherever they show (top bar, prices, fleet, reports): a light frame, and in a square
+   the middle of the wide picture instead of a squeezed one. */
+img[src*="images/901."],
+img[src*="images/902."],
+img[src*="images/903."],
+img[src*="images/904."],
+img[src*="images/911."],
+img[src*="images/metal."],
+img[src*="images/crystal."],
+img[src*="images/deuterium."],
+img[src*="images/energy."],
+img[src*="images/darkmatter."] {
+	box-sizing: border-box;
+	border: 1px solid rgba(160, 185, 215, 0.45);
+	border-radius: 2px;
+	object-fit: cover;
+}
+
 body.full .res_max,
 body.full .res_current,
 body.full .res_current_max {
 	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Same red family as the theme, lighter for contrast on the dark bar:
+   names, full stock and negative energy. */
+body.full .res_name,
+body.full .res_current_max,
+body.full .res_negative {
+	color: #ff5a5a;
+}
+
+/* Stock at 95 % of the storage or more. */
+body.full .res_current_warn:not(.res_current_max) {
+	color: #ffa53d;
+}
+
+/* --- Planet selector, new list (Options > planet list) --- */
+/* Closed field in the panel colours. Phones keep the native select, 40px high;
+   wider screens show a button that opens the list below (scripts/game/planetList.js). */
+
+body.full .planet-select-s20 #planetSelector,
+body.full .planet-select-s20 .ps-button {
+	box-sizing: border-box;
+	height: 28px;
+	min-width: 190px;
+	max-width: 260px;
+	padding: 0 28px 0 10px;
+	border: 1px solid #1f3742;
+	border-radius: 2px;
+	background: #0a1016 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2355b8d9' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center / 10px 6px;
+	color: #edf7fc;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+body.full .planet-select-s20 #planetSelector {
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+body.full .planet-select-s20 #planetSelector option {
+	background: #0a1016;
+	color: #edf7fc;
+}
+
+body.full .planet-select-s20 #planetSelector:hover,
+body.full .planet-select-s20 #planetSelector:focus-visible,
+body.full .planet-select-s20 .ps-button:hover,
+body.full .planet-select-s20 .ps-button:focus-visible {
+	border-color: #55b8d9;
+	outline: none;
+	box-shadow: 0 0 0 1px rgba(85, 184, 217, 0.35);
+}
+
+body.full .planet-select-s20 .ps-button {
+	display: none;
+	overflow: hidden;
+	font-family: inherit;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A single planet: the same field without the arrow, nothing to choose. */
+body.full .planet-select-single .ps-single {
+	display: block;
+	box-sizing: border-box;
+	min-width: 190px;
+	max-width: 260px;
+	padding: 0 10px;
+	border: 1px solid #1f3742;
+	border-radius: 2px;
+	background: #0a1016;
+	line-height: 26px;
+	overflow: hidden;
+	color: #edf7fc;
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (min-width: 641px) {
+	body.full .planet-select-s20.ps-enhanced #planetSelector {
+		display: none;
+	}
+
+	body.full .planet-select-s20.ps-enhanced .ps-button {
+		display: block;
+	}
+}
+
+.ps-pop {
+	position: fixed;
+	z-index: 60;
+	box-sizing: border-box;
+	max-width: calc(100vw - 16px);
+	margin: 0;
+	padding: 4px 0;
+	overflow-y: auto;
+	border: 2px solid #203541;
+	background: linear-gradient(180deg, #0a1016 0%, #070b0f 100%);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(85, 184, 217, 0.08);
+	list-style: none;
+	font-size: 12px;
+	line-height: 1.3;
+	color: #d6e0e5;
+}
+
+.ps-pop[hidden] {
+	display: none;
+}
+
+.ps-pop:focus {
+	outline: none;
+}
+
+.ps-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 30px;
+	padding: 3px 10px 3px 9px;
+	border-left: 3px solid transparent;
+	cursor: pointer;
+}
+
+.ps-item + .ps-item {
+	border-top: 1px solid rgba(45, 107, 132, 0.35);
+}
+
+.ps-item img {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+}
+
+.ps-item .ps-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ps-item .ps-coords {
+	flex: none;
+	color: #8fb0bf;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A moon is shown smaller and muted; under its planet it is indented. */
+.ps-item.ps-moon {
+	min-height: 26px;
+}
+
+.ps-item.ps-moon img {
+	width: 18px;
+	height: 18px;
+	margin: 0 3px;
+}
+
+.ps-item.ps-moon .ps-name {
+	color: #8fb0bf;
+}
+
+.ps-item.ps-nested {
+	padding-left: 30px;
+}
+
+.ps-item .ps-tag {
+	flex: none;
+	padding: 0 4px;
+	border: 1px solid rgba(45, 107, 132, 0.6);
+	border-radius: 2px;
+	color: #8fb0bf;
+	font-size: 10px;
+	line-height: 14px;
+}
+
+.ps-item.is-active {
+	background: rgba(85, 184, 217, 0.08);
+	box-shadow: inset 0 0 0 1px rgba(85, 184, 217, 0.45);
+}
+
+.ps-item.is-current {
+	border-left-color: #55b8d9;
+	background: rgba(85, 184, 217, 0.14);
+	color: #f3fbff;
+	font-weight: 600;
 }
 
 /* --- Zero rows --- */
@@ -731,6 +1035,10 @@ body.full .res_current_max {
 }
 
 html:not(.show-zeros) .is-zero {
+	display: none !important;
+}
+
+html.hide-moons .empire-moon {
 	display: none !important;
 }
 
@@ -871,6 +1179,7 @@ body#galaxy #content,
 body#achievements #content,
 body#messages #content,
 body#statistics #content,
+body#records #content,
 body#battleHall #content {
 	margin: 10px 10px 8px;
 	padding: 0;
@@ -892,7 +1201,7 @@ body#battleHall #content {
 
 	body.full #header {
 		min-width: 0 !important;
-		height: auto;
+		min-height: 0;
 		overflow: visible;
 	}
 
@@ -1003,9 +1312,30 @@ body#battleHall #content {
 	}
 }
 
+/* Ticket form: each bubble sits in its cell above the field instead of over the row above. */
+body#ticket .formErrorOuter {
+	display: block;
+}
+
+body#ticket .formErrorOuter .formError {
+	display: inline-block;
+	position: static !important;
+	margin-top: 0 !important;
+}
+
 @media (max-width: 640px) {
+	body#ticket .formError .formErrorContent {
+		width: max-content;
+		max-width: 32vw;
+	}
+
 	html.nav-expanded .favorite-dock {
 		z-index: 20;
+	}
+
+	/* The chat ends with its send button at the bottom right, under the favourites tab: room to scroll it clear. */
+	body#chat #content {
+		padding-bottom: calc(60px + env(safe-area-inset-bottom));
 	}
 
 	body.full,
@@ -1042,7 +1372,7 @@ body#battleHall #content {
 		justify-content: center;
 		width: 100%;
 		padding: 4px 0 6px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		border-bottom: 1px solid #16242c;
 	}
 
 	body.full #planetSelectorWrapper {
@@ -1070,6 +1400,20 @@ body#battleHall #content {
 
 	body.full .res_name {
 		display: none;
+	}
+
+	body.full .res-chip {
+		font-size: 12px;
+	}
+
+	body.full .planet-select-s20 #planetSelector {
+		height: 40px;
+		font-size: 14px;
+	}
+
+	body.full .planet-select-single .ps-single {
+		line-height: 38px;
+		font-size: 14px;
 	}
 
 	.res-chip {
@@ -1154,3 +1498,311 @@ body#logout td {
 }
 
 /* The tech tree keeps its desktop table layout at every width. */
+
+/* Goulag Orbital: picture in its own panel under the banned players list. */
+body#banList table.ban-list-art-box {
+	width: auto;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+body#banList td.ban-list-art-cell {
+	padding: 10px;
+}
+
+body#banList .ban-list-art {
+	display: block;
+	width: 255px;
+	max-width: 100%;
+	height: auto;
+	margin: 0 auto;
+}
+
+/* Empty-state "transmission" picture (spy reports, friends list): frame, scan lines, flicker and glitch bands.
+   The glitch bands show the spy picture unless the page sets their background-image. */
+.spy-empty-transmission {
+	position: relative;
+	box-sizing: border-box;
+	width: min(322px, 72vw);
+	padding: 1px;
+	background: linear-gradient(135deg, #73d2e5 0, #274b59 34%, #172a33 68%, #6ab9ca 100%);
+	clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+	filter:
+		drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72))
+		drop-shadow(0 0 10px rgba(66, 175, 205, 0.16));
+}
+
+.spy-empty-visual {
+	position: relative;
+	overflow: hidden;
+	background: #080d12;
+}
+
+/* Nothing to show (no friend, no laboratory, no shipyard): the picture and its line stand on the page,
+   under the title bar, without a panel behind. */
+.page-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: max(220px, calc(100dvh - 300px));
+	padding: 28px 16px 96px;
+	text-align: center;
+}
+.page-empty-frame {
+	width: min(257px, 72vw);
+}
+
+.spy-empty-image {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: min(42dvh, 320px);
+	object-fit: contain;
+	filter: saturate(0.82) contrast(1.08) blur(0.25px);
+	animation: spy-empty-signal 6s steps(1, end) infinite;
+}
+
+.spy-empty-visual::before,
+.spy-empty-visual::after {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	right: 0;
+	left: 0;
+	pointer-events: none;
+}
+
+.spy-empty-visual::before {
+	inset: 0;
+	background:
+		repeating-linear-gradient(
+			0deg,
+			rgba(194, 240, 250, 0.035) 0,
+			rgba(194, 240, 250, 0.035) 1px,
+			rgba(0, 0, 0, 0.09) 1px,
+			rgba(0, 0, 0, 0.09) 3px
+		),
+		linear-gradient(90deg, rgba(30, 180, 205, 0.05), transparent 22%, transparent 78%, rgba(30, 180, 205, 0.05));
+}
+
+.spy-empty-visual::after {
+	top: -18%;
+	height: 16%;
+	background: linear-gradient(180deg, transparent, rgba(140, 226, 241, 0.1), rgba(255, 255, 255, 0.035), transparent);
+	animation: spy-empty-scan 4.8s linear infinite;
+}
+
+.spy-empty-glitch {
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	background: url("../../images/spy-reports-empty.png") center / 100% 100% no-repeat;
+	opacity: 0;
+	pointer-events: none;
+	will-change: transform, opacity, filter;
+}
+
+.spy-empty-glitch-one {
+	clip-path: polygon(0 16%, 100% 16%, 100% 29%, 0 29%);
+	animation: spy-empty-glitch-one 3.7s steps(1, end) infinite;
+}
+
+.spy-empty-glitch-two {
+	clip-path: polygon(0 47%, 100% 47%, 100% 59%, 0 59%);
+	animation: spy-empty-glitch-two 5.1s steps(1, end) 0.8s infinite;
+}
+
+.spy-empty-glitch-three {
+	clip-path: polygon(0 71%, 100% 71%, 100% 84%, 0 84%);
+	animation: spy-empty-glitch-three 4.3s steps(1, end) 1.9s infinite;
+}
+
+.spy-empty-label {
+	position: relative;
+	margin: 10px 0 0;
+	padding: 8px 30px;
+	color: #d9edf3;
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	line-height: 1.4;
+	text-shadow: 0 1px 2px #000, 0 0 8px rgba(89, 202, 229, 0.28);
+}
+
+.spy-empty-label::after {
+	content: "";
+	position: absolute;
+	right: 12%;
+	bottom: 0;
+	left: 12%;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, #397f91, transparent);
+	box-shadow: 0 0 5px rgba(78, 200, 224, 0.3);
+}
+
+@keyframes spy-empty-signal {
+	0%, 17.8%, 18.5%, 42%, 43%, 67.5%, 68.3%, 88%, 88.7%, 100% {
+		transform: translateX(0);
+		filter: saturate(0.82) contrast(1.08) blur(0.25px);
+	}
+	18%, 42.2%, 67.7%, 88.2% {
+		transform: translateX(2px) skewX(-0.25deg);
+		filter: saturate(0.55) contrast(1.32) blur(1px);
+	}
+	18.25%, 42.55%, 68%, 88.45% {
+		transform: translateX(-2px);
+		filter: saturate(1.05) contrast(1.2) blur(0.6px);
+	}
+}
+
+@keyframes spy-empty-scan {
+	from { transform: translateY(0); }
+	to { transform: translateY(740%); }
+}
+
+@keyframes spy-empty-glitch-one {
+	0%, 27.9%, 29%, 63.9%, 65%, 100% {
+		opacity: 0;
+		transform: translateX(0);
+	}
+	28% {
+		opacity: 0.92;
+		transform: translateX(11px);
+		filter: contrast(1.35) saturate(0.55);
+	}
+	28.35% {
+		opacity: 0.75;
+		transform: translateX(-7px);
+		filter: contrast(1.2) hue-rotate(12deg);
+	}
+	28.7% {
+		opacity: 0.88;
+		transform: translateX(4px);
+	}
+	64% {
+		opacity: 0.85;
+		transform: translateX(-13px);
+		filter: contrast(1.45) saturate(0.45);
+	}
+	64.45% {
+		opacity: 0.68;
+		transform: translateX(6px);
+	}
+	64.75% {
+		opacity: 0.9;
+		transform: translateX(-3px);
+	}
+}
+
+@keyframes spy-empty-glitch-two {
+	0%, 14.9%, 16%, 51.9%, 53%, 82.9%, 84%, 100% {
+		opacity: 0;
+		transform: translateX(0);
+	}
+	15% {
+		opacity: 0.9;
+		transform: translateX(-9px);
+		filter: contrast(1.4) hue-rotate(-14deg);
+	}
+	15.4% {
+		opacity: 0.74;
+		transform: translateX(14px);
+	}
+	15.7% {
+		opacity: 0.82;
+		transform: translateX(-4px);
+	}
+	52%, 83% {
+		opacity: 0.9;
+		transform: translateX(12px);
+		filter: contrast(1.3) saturate(0.5);
+	}
+	52.35%, 83.35% {
+		opacity: 0.7;
+		transform: translateX(-8px);
+	}
+	52.7%, 83.7% {
+		opacity: 0.85;
+		transform: translateX(3px);
+	}
+}
+
+@keyframes spy-empty-glitch-three {
+	0%, 34.9%, 36%, 74.9%, 76%, 100% {
+		opacity: 0;
+		transform: translateX(0);
+	}
+	35%, 75% {
+		opacity: 0.88;
+		transform: translateX(15px);
+		filter: contrast(1.45) saturate(0.4) brightness(1.1);
+	}
+	35.35%, 75.35% {
+		opacity: 0.72;
+		transform: translateX(-11px);
+		filter: contrast(1.25) hue-rotate(16deg);
+	}
+	35.7%, 75.7% {
+		opacity: 0.9;
+		transform: translateX(5px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spy-empty-image,
+	.spy-empty-visual::after,
+	.spy-empty-glitch {
+		animation: none;
+	}
+}
+
+/* Help "?" button and its popover (layout.js), on any page. */
+.rs-help {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	padding: 0;
+	vertical-align: middle;
+	border: 1px solid #7aa0b4;
+	border-radius: 50%;
+	background: transparent;
+	color: #9fd4e8;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.rs-help:hover, .rs-help[aria-expanded="true"] {
+	border-color: #4ec8e0;
+	background: #1a3340;
+	color: #fff;
+}
+
+.rs-help-pop {
+	position: fixed;
+	z-index: 70;
+	box-sizing: border-box;
+	max-width: min(240px, calc(100vw - 24px));
+	padding: 8px 10px;
+	border: 1px solid #4ec8e0;
+	border-radius: 4px;
+	background: rgba(8, 16, 22, 0.96);
+	color: #cfe6ee;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.35;
+	text-align: left;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.rs-help-pop[hidden] {
+	display: none !important;
+}

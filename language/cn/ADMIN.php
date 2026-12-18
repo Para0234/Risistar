@@ -130,6 +130,9 @@ $LNG['ad_offi_title'] ='官员';
 $LNG['ad_offi'] ='官员';
 $LNG['ad_add_offi_success'] ='官员登记成功！';
 $LNG['ad_delete_offi_success'] ='官员移除成功！';
+$LNG['ad_offi_class_conflict'] = '请先移除%s职业。';
+$LNG['ad_offi_select_one_class'] = '只能选择一个主职业。';
+$LNG['ad_corsairs_disabled'] = '海盗模块已关闭。';
 
 //	Recursos
 $LNG['ad_add_res_sucess'] ='资源添加成功！';
@@ -313,7 +316,6 @@ $LNG['ma_modes']                = array('Game','Mail','Game & Mail');
 
 //---------------	Pagina Inicial	------------------------//
 $LNG['ow_title'] ='欢迎来到2Moons!';
-$LNG['ow_donate'] ='Donate';
 $LNG['ow_welcome_text'] ='欢迎来到2Moons！ (:';
 $LNG['ow_overview'] ='管理';
 $LNG['ow_support'] ='客服';
@@ -549,7 +551,6 @@ $LNG['ad_authlevel_succes']             ='Status changed successfully';
 $LNG['ad_authlevel_error']              ='You have that authority!';
 $LNG['ad_authlevel_error_2']            ='Enter a single user!';
 $LNG['ad_authlevel_error_3']            ='There you can change the location to the creator of the game!';
-$LNG['ad_authlevel_insert_id']          ='Enter ID manually (optional)';
 $LNG['ad_authlevel_aa']                 ='[查看管理员]';
 $LNG['ad_authlevel_oo']                 ='[查看操作员]';
 $LNG['ad_authlevel_mm']                 ='[See Moderators]';
@@ -628,6 +629,7 @@ $LNG['mu_user_logs']				    ='管理员日志';
 $LNG['mu_support']                      ='Support Tickets';
 $LNG['mu_chat']                         ='聊天室设置';
 $LNG['mu_module']                       ='模块';
+$LNG['mu_lairs'] = '海盗巢穴';
 $LNG['mu_mod_update']              		='检查MOD版本更新';
 $LNG['mu_fb_options'] 					='关联到Facebook';
 $LNG['mu_ts_options']                   ='团队语音选项';
@@ -636,30 +638,13 @@ $LNG['mu_vaild_users']				    ='玩家激活';
 $LNG['mu_news']					        ='新闻';
 $LNG['mu_multiip_page']					='Multiple IPs'; 
 $LNG['mu_clear_cache']					='清空缓存'; 
-$LNG['mu_vertify']				     	='检查游戏文件'; 
 $LNG['mu_cronjob']					= '定时任务'; 
 $LNG['mu_logs']						= '管理员日志';
 $LNG['mu_giveaway']					= 'Giveaways';
 $LNG['mu_disclamer']				= '设置联系方式';
 $LNG['mu_dump']						= '数据库备份';
 
-$LNG['vt_error']					='Hashfile is not available! - Run Update!';
-$LNG['vt_fail']						='改动过的文件';
-$LNG['vt_info']						='This list contains the files that were modified and does not correspond to the original.<br>If not did you change even the game, you must replace the files with the originals.';
 
-$LNG['vt_head']						='验证游戏文件';
-$LNG['vt_filephp']					='PHP文件';
-$LNG['vt_filetpl']					='临时文件';
-$LNG['vt_filecss']					='CSS文件';
-$LNG['vt_filejs']					='JavaScript文件';
-$LNG['vt_fileimg']					='图形文件';
-$LNG['vt_filehtaccess']				='.htaccess文件';
-$LNG['vt_all']						='全部文件';
-$LNG['vt_fileok']					='File Ok';
-$LNG['vt_filefail']					='文件发生变化';
-$LNG['vt_filenew']					='新文件';
-$LNG['vt_fileerror']				='错误';
-$LNG['vt_loadfile']					='正在载入文件列表';
 
 //###########################################################//
 
@@ -978,57 +963,38 @@ $LNG['sp_admin_open']                   ='%s reopened the Ticket to %s';
 
 $LNG['qe_name']                         ='项目名称';
 $LNG['qe_send']							='发送';
-$LNG['qe_reset']						='重置';
 $LNG['qe_build']						='建筑';
 $LNG['qe_tech']							='研究';
 $LNG['qe_officier']						='官员';
 $LNG['qe_fleet']						='舰队';
 $LNG['qe_defensive']					='防卫';
 $LNG['qe_resources']					='资源';
-$LNG['qe_id']							='ID';
 $LNG['qe_username']						='用户名';
 $LNG['qe_planetname']					='行星';
-$LNG['qe_level']						='级别';
-$LNG['qe_count']						='可用';
-$LNG['qe_input']						='编辑';
 $LNG['qe_edit_planet_sucess']			='行星 %s [%d:%d:%d] 编辑成功！';
 $LNG['qe_edit_player_sucess']			='玩家 %s (ID: %d) 编辑成功！';
-$LNG['qe_info']							='Info';
-$LNG['qe_owner']						='拥有者';
 $LNG['qe_fields']						='面积';
 $LNG['qe_password']						='密码';
-$LNG['qe_coords']						='坐标';
-$LNG['qe_hpcoords']						='母星坐标';
 $LNG['qe_temp']							='温度';
 $LNG['qe_change']						='Change';
 $LNG['qe_authattack']					='Protection of Administrator';
-$LNG['qe_submit']						='提交';
 $LNG['qe_resetr']						='重置';
 $LNG['qe_allowmulti']					='允许多点登陆'; //Allow Multi IP
 	
 //----------------------------------------------------------------------------//
 // Configuração do TeamSpeak
-$LNG['ts_settings']                     ='团队语音';
 $LNG['ts_active']                       ='启用团队语音Mod？';
 $LNG['ts_version']                      ='服务端版本：';
 $LNG['ts_udpport']                      ='TCP端口';
 $LNG['ts_tcpport']                      ='UDP端口';
 $LNG['ts_serverip']                     ='服务器IP';
 $LNG['ts_timeout']                      ='超时'; 
-$LNG['ts_server_query']                 ='查询服务器端口'; 
 $LNG['ts_login']						='ServerQuery User';
 $LNG['ts_pass']							='ServerQuery Password';
 $LNG['ts_cron']							='Update rate';
 
 //----------------------------------------------------------------------------//
 // Facebook App
-$LNG['fb_settings']                     = 'Facebook连接设置';
-$LNG['fb_active']                       = '启用Facebook连接？';
-$LNG['fb_api_key']                      = 'Facebook API Key';
-$LNG['fb_secrectkey']                   = 'Facebook Secret Key';
-$LNG['fb_info']                         = 'With Facebook Connect users who are logged on to Facebook, log in with my click, or register. <br>  to use this feature, you must be registered with Faceebok itself. In addition, you must create an Application. This you can do to <a href="http://www.facebook.com/developers/"> http://www.facebook.com/developers/ </ a>. As Connect URL, you must enter the URL to the game. Then you are carrying here the Keys and your game should be ready Facebook. <br> <font Color="red"> for FB Connect, the mail delivery will be available! (SMTP settings)</font>';
-$LNG['fb_curl_yes']                     = '<span style="color:green">cURL已安装！</span>';
-$LNG['fb_curl_no']                      = '<span style="color:red">cURL未安装！Facebook扩展需要安装cURL才能工作！</span>';
 
 //----------------------------------------------------------------------------//
 //GameModule.php
@@ -1075,6 +1041,84 @@ $LNG['modul_37']                       = 'Statistics Banner';
 $LNG['modul_26']                       = '搜索';
 $LNG['modul_27']                       = 'Support Tickets';
 $LNG['modul_28']                       = '科技树';
+$LNG['modul_44'] = '海盗';
+$LNG['lairs_module_off'] = '海盗模块已关闭，无法修改巢穴。';
+$LNG['lairs_no_template'] = '此宇宙没有巢穴模板。';
+$LNG['lairs_season'] = '赛季与 NPC 账号';
+$LNG['lairs_name'] = '账号和巢穴名称';
+$LNG['lairs_account_missing'] = '没有 NPC 账号：此名称已被其他账号使用。';
+$LNG['lairs_start'] = '赛季第 1 天';
+$LNG['lairs_start_auto'] = '留空：第一位玩家注册的日期';
+$LNG['lairs_today'] = '今天：第 %d 天 · 下次刷新：%s';
+$LNG['lairs_save_season'] = '保存';
+$LNG['lairs_season_saved'] = '名称和第 1 天已保存。';
+$LNG['lairs_scaling'] = '强度成长';
+$LNG['lairs_scaling_mode'] = '模式';
+$LNG['lairs_scaling_auto'] = '自动：价值和驻军按赛季天数沿曲线变化';
+$LNG['lairs_scaling_fixed'] = '固定：固定价值，战术驻军按输入数量';
+$LNG['lairs_fixed_value'] = '每次掠夺的固定价值';
+$LNG['lairs_leaning'] = '倾向比例';
+$LNG['lairs_milestones'] = '曲线节点';
+$LNG['lairs_day'] = '天';
+$LNG['lairs_value'] = '价值';
+$LNG['lairs_force'] = '驻军强度（×）';
+$LNG['lairs_bonus'] = '战斗加成（%）';
+$LNG['lairs_add_milestone'] = '添加节点';
+$LNG['lairs_remove_milestone'] = '移除';
+$LNG['lairs_preview'] = '预览';
+$LNG['lairs_preview_today'] = '今天（第 %d 天）';
+$LNG['lairs_preview_day'] = '第 %d 天';
+$LNG['lairs_depot'] = '仓库（1.2×）';
+$LNG['lairs_garrison_target'] = '目标驻军';
+$LNG['lairs_save_scaling'] = '保存强度成长';
+$LNG['lairs_scaling_saved'] = '强度成长已保存，现有巢穴已更新。';
+$LNG['lairs_doctrines'] = '战术（每个巢穴每天一种）';
+$LNG['lairs_doctrine'] = '战术';
+$LNG['lairs_min_day'] = '起始天';
+$LNG['lairs_active_today'] = '今日轮换中';
+$LNG['lairs_yes'] = '是';
+$LNG['lairs_no'] = '否';
+$LNG['lairs_ship'] = '舰船';
+$LNG['lairs_entered'] = '输入';
+$LNG['lairs_today_short'] = '今日';
+$LNG['lairs_today_counts'] = '按已保存设置今日放置的舰船';
+$LNG['lairs_garrison_value_today'] = '今日驻军价值';
+$LNG['lairs_save_doctrines'] = '保存战术';
+$LNG['lairs_doctrines_saved'] = '战术已保存，现有巢穴已更新。';
+$LNG['lairs_universe'] = '宇宙中的巢穴';
+$LNG['lairs_target'] = '巢穴数量';
+$LNG['lairs_count'] = '现有';
+$LNG['lairs_save_targets'] = '应用';
+$LNG['lairs_add'] = '添加巢穴';
+$LNG['lairs_galaxy'] = '星系';
+$LNG['lairs_system'] = '太阳系';
+$LNG['lairs_position'] = '位置';
+$LNG['lairs_add_button'] = '添加';
+$LNG['lairs_coords'] = '坐标';
+$LNG['lairs_leaning_resource'] = '倾向';
+$LNG['lairs_doctrine_now'] = '当前战术';
+$LNG['lairs_fleets'] = '占用';
+$LNG['lairs_busy_short'] = '是';
+$LNG['lairs_remove'] = '移除';
+$LNG['lairs_none'] = '没有巢穴。';
+$LNG['lairs_synced'] = '已创建 %d 个巢穴，移除 %d 个。%d 个多余巢穴因被占用而保留。%d 个巢穴未找到空闲太阳系。';
+$LNG['lairs_added'] = '巢穴已添加。';
+$LNG['lairs_removed'] = '巢穴已移除。';
+$LNG['lairs_unknown_lair'] = '未知巢穴。';
+$LNG['lairs_bad_position'] = '坐标无效。巢穴使用位置 1 至 15。';
+$LNG['lairs_position_taken'] = '该位置已被占用，或其太阳系中已有巢穴或海盗职业账号的星球。';
+$LNG['lairs_busy'] = '该巢穴被占用：有外部舰队飞往或驻扎，或其区域内有残骸。';
+$LNG['lairs_name_taken'] = '宇宙中已有其他账号使用此名称。';
+$LNG['lairs_bad_name'] = '名称无效：1 至 20 个字符，字母、数字、空格、- _ 和点。';
+$LNG['lairs_bad_date'] = '日期无效。';
+$LNG['lairs_bad_scaling'] = '数值无效：固定价值须为正数，倾向比例在 0 到 1 之间。';
+$LNG['lairs_bad_curve'] = '节点无效：天数 1 至 65535 且不重复，价值至少为 1，强度在 0 到 1000 之间，战斗加成在 0 到 1000% 之间，最多 12 个节点，自动模式下至少一个。';
+$LNG['lairs_bad_doctrines'] = '战术无效：1 至 8 种战术，每种有名称、至少为 1 的天数、0.01 至 100 的强度系数和至少一艘舰船，其中一种从第 1 天开始，不含海盗护卫舰。';
+$LNG['lairs_renewal_hour'] = '刷新时刻';
+$LNG['lairs_bad_hour'] = '刷新时刻无效：0 至 23 的整数。';
+$LNG['lairs_doctrine_force'] = '强度系数（×）';
+$LNG['lairs_max_raid'] = '每次突袭最大收益（× 价值）';
+$LNG['lairs_cargo_today'] = '今天每个巢穴至少加入 %d 艘%s 来装载仓库。';
 $LNG['modul_41']                       = 'Facebook应用';
 $LNG['mod_module']                      = '模块';
 $LNG['mod_info']                        = '游戏中的模块';
@@ -1101,17 +1145,8 @@ $LNG['nws_content']                     = 'Contents';
 
 // Controlo de MOD's
 
-$LNG['mvc_title']                       = '标题';
-$LNG['mvc_author']                      = '作者';
-$LNG['mvc_version']                     = '版本';
-$LNG['mvc_link']                        = '链接';
 $LNG['mvc_update_yes']                  = 'An update is available!';
 $LNG['mvc_update_no']                   = 'Latest version is installed!';
-$LNG['mvc_update_version']              = 'Latest Version';
-$LNG['mvc_update_date']                 = 'Released';
-$LNG['mvc_announcement']                = 'Announcement';
-$LNG['mvc_download']                    = '下载';
-$LNG['mvc_desc']                        = '描述';
 
 // Página de Universo
 $LNG['uvs_id']							='宇宙ID';
@@ -1321,3 +1356,32 @@ $LNG['du_select_all_tables']		= '全部表';
 $LNG['du_choose_tables']			= '选择表';
 $LNG['du_success']					= '备份创建成功! 备份文件如下: %s';
 $LNG['du_not_tables_selected']		= '您尚未选择需要备份的表！';
+
+// Corsair moons and the Corsair account of the creator.
+$LNG['cm_admin'] = '海盗卫星';
+$LNG['cm_mobile_moons'] = '每个海盗的移动卫星数';
+$LNG['cm_mobile_chance'] = '移动卫星被摧毁（正常几率的 %）';
+$LNG['cm_bastion_chance'] = '堡垒被摧毁（正常几率的 %）';
+$LNG['cm_respawns'] = '会重现';
+$LNG['cm_respawn_hours'] = '重现时间';
+$LNG['cm_trip_hours'] = '航行时间';
+$LNG['cm_add'] = '添加移动卫星';
+$LNG['cm_added'] = '已添加移动卫星。';
+$LNG['cm_not_corsair'] = '该账号不是海盗。';
+$LNG['cm_no_stop'] = '没有可供新卫星停靠的空位。';
+$LNG['cm_save'] = '保存';
+$LNG['cm_saved'] = '设置已保存。';
+$LNG['cm_bad_number'] = '无效值：请输入字段范围内的整数。';
+$LNG['cm_stops'] = '移动卫星停靠点';
+$LNG['cm_stops_lairs'] = '巢穴';
+$LNG['cm_stops_players'] = '巢穴和玩家星球';
+$LNG['cm_bad_stops'] = '停靠点选择无效。';
+$LNG['cm_moon'] = '卫星';
+$LNG['cm_owner'] = '账号';
+$LNG['cm_none'] = '没有海盗卫星。';
+$LNG['cs_name'] = '海盗名称';
+$LNG['cs_create'] = '创建海盗账号';
+$LNG['cs_created'] = '账号 %s 已在 [%d:%d:%d] 创建。其密码在账号编辑器中设置。';
+$LNG['cs_bad_name'] = '名称无效。';
+$LNG['cs_name_taken'] = '该名称已被使用。';
+$LNG['cs_no_position'] = '保留星系中没有空位。';

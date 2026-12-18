@@ -85,9 +85,10 @@ class ShowFleetTablePage extends AbstractGamePage
 		
 		$db = Database::get();
 
-        $sql = "SELECT fleet_start_time, fleet_end_id, fleet_group, fleet_mess FROM %%FLEETS%% WHERE fleet_id = :fleetID;";
+        $sql = "SELECT fleet_start_time, fleet_end_id, fleet_group, fleet_mess FROM %%FLEETS%% WHERE fleet_id = :fleetID AND fleet_owner = :owner AND fleet_mission = 1 FOR UPDATE;";
         $fleetData = $db->selectSingle($sql, array(
-            ':fleetID'  => $fleetID
+            ':fleetID'  => $fleetID,
+            ':owner'    => $USER['id']
         ));
 
         if ($db->rowCount() != 1)
@@ -105,13 +106,14 @@ class ShowFleetTablePage extends AbstractGamePage
 			return array();
 			
 		$acsName	= HTTP::_GP('acsName', '', UTF8_SUPPORT);
-		if(!empty($acsName)) {
-			if(!PlayerUtil::isNameValid($acsName))
+		if (isset($_POST['acsName']) || $acsName !== '') {
+			$acsName = trim($acsName);
+			if ($acsName === '' || mb_strlen($acsName) > 50 || !PlayerUtil::isNameValid($acsName))
 			{
 				$this->sendJSON($LNG['fl_acs_newname_alphanum']);
 			}
 			
-			$sql = "UPDATE %%AKS%% SET name = acsName WHERE id = :acsID;";
+			$sql = "UPDATE %%AKS%% SET name = :acsName WHERE id = :acsID;";
             $db->update($sql, array(
                 ':acsName'  => $acsName,
                 ':acsID'    => $acsData['id']
@@ -133,6 +135,7 @@ class ShowFleetTablePage extends AbstractGamePage
 
 		$newUser		= HTTP::_GP('username', '', UTF8_SUPPORT);
 		$statusMessage	= "";
+		$invited = false;
 		if(!empty($newUser))
 		{
 			$sql = "SELECT id FROM %%USERS%% WHERE universe = :universe AND username = :username;";
@@ -155,10 +158,12 @@ class ShowFleetTablePage extends AbstractGamePage
                 ));
 
                 $invitedUsers[$newUserID]	= $newUser;
+				$invited = true;
 				
 				$inviteTitle			= $LNG['fl_acs_invitation_title'];
 				$inviteMessage 			= $LNG['fl_player'] . $USER['username'] . $LNG['fl_acs_invitation_message'];
 				PlayerUtil::sendMessage($newUserID, $USER['id'], $USER['username'], 1, $inviteTitle, $inviteMessage, TIMESTAMP);
+				PlayerTelemetry::action('fleet.invite', target: $newUserID, ref: $fleetID);
 			}
 		}
 		
@@ -167,12 +172,14 @@ class ShowFleetTablePage extends AbstractGamePage
 			'acsName'		=> $acsData['name'],
 			'mainFleetID'	=> $fleetID,
 			'statusMessage'	=> $statusMessage,
+			'invited'       => $invited,
+			'arrival'       => _date($LNG['php_tdformat'], $fleetData['fleet_start_time'], $USER['timezone']),
 		);
 	}
 	
 	public function show()
 	{
-		global $USER, $PLANET, $reslist, $resource, $LNG;
+		global $USER, $PLANET, $reslist, $resource, $LNG, $requeriments, $pricelist, $requirementsAny;
 		
 		$acsData			= array();
 		$FleetID			= HTTP::_GP('fleetID', 0);
@@ -187,7 +194,7 @@ class ShowFleetTablePage extends AbstractGamePage
 			switch($GetAction){
 				case "sendfleetback":
 					if (FleetFunctions::SendFleetBack($USER, $FleetID)) {
-						PlayerTelemetry::action('fleet.recall');
+						PlayerTelemetry::action('fleet.recall', ref: $FleetID);
 					}
 				break;
 				case "acs":
@@ -201,7 +208,7 @@ class ShowFleetTablePage extends AbstractGamePage
 		if ($techExpedition >= 1)
 		{
 			$activeExpedition   = FleetFunctions::GetCurrentFleets($USER['id'], 15, true);
-			$maxExpedition 		= floor(sqrt($techExpedition));
+			$maxExpedition 		= FleetFunctions::getExpeditionLimit($USER);
 		}
 		else
 		{
@@ -228,7 +235,7 @@ class ShowFleetTablePage extends AbstractGamePage
 		
 		foreach ($fleetResult as $fleetsRow)
 		{
-			$FleetList[$fleetsRow['fleet_id']] = FleetFunctions::unserialize($fleetsRow['fleet_array']);
+			$FleetList[$fleetsRow['fleet_id']] = FleetFunctions::displayFleet(FleetFunctions::unserialize($fleetsRow['fleet_array']));
 			
 			if($fleetsRow['fleet_mission'] == 4 && $fleetsRow['fleet_mess'] == FLEET_OUTWARD)
 			{
@@ -258,21 +265,75 @@ class ShowFleetTablePage extends AbstractGamePage
 			);
 		}
 		
+		require_once 'includes/pages/game/ShowTechtreePage.class.php';
+		$orderedFleet	= ShowTechtreePage::orderFleet((array) $reslist['fleet']);
 		$FleetsOnPlanet	= array();
-		
-		foreach($reslist['fleet'] as $FleetID)
+		$stationary = array();
+
+		foreach($orderedFleet as $FleetID)
 		{
 			if ($PLANET[$resource[$FleetID]] == 0)
 				continue;
-				
-			$FleetsOnPlanet[]	= array(
+
+			$row = array(
 				'id'	=> $FleetID,
 				'speed'	=> FleetFunctions::GetFleetMaxSpeed($FleetID, $USER),
 				'count'	=> $PLANET[$resource[$FleetID]],
 			);
+			if ($row['speed'] > 0) {
+				$FleetsOnPlanet[] = $row;
+			} else {
+				$stationary[] = $row;
+			}
 		}
-		
+		$FleetsOnPlanet = array_merge($FleetsOnPlanet, $stationary);
+
+		$presetPlanets = array();
+		foreach (($USER['PLANETS'] ?? array()) as $pRow) {
+			$presetPlanets[] = array(
+				'id'		=> (int) $pRow['id'],
+				'name'		=> (string) $pRow['name'],
+				'galaxy'	=> (int) $pRow['galaxy'],
+				'system'	=> (int) $pRow['system'],
+				'planet'	=> (int) $pRow['planet'],
+				'type'		=> (int) $pRow['planet_type'],
+			);
+		}
+		$hiddenClasses = ShowTechtreePage::loadHiddenShipClasses();
+		$filterUser = is_array($USER) ? $USER : array();
+		if (isset($resource[651])) {
+			$filterUser[$resource[651]] = 0;
+		}
+		$visibleFleet = ShowTechtreePage::filterElements(
+			$orderedFleet,
+			(array) ($requeriments ?? array()),
+			$filterUser,
+			(array) $resource,
+			$hiddenClasses['containers'],
+			$hiddenClasses['carried'],
+			ShowTechtreePage::resolveAlwaysVisibleElements((array) ($pricelist ?? array())),
+			(array) ($requirementsAny ?? array())
+		);
+		$visibleFleet = array_diff($visibleFleet, Corsairs::hiddenElements());
+		$presetShips = array();
+		$cargoShips = FleetFunctions::cargoShips($USER);
+		foreach ($visibleFleet as $FleetID) {
+			if (FleetFunctions::GetFleetMaxSpeed($FleetID, $USER) <= 0) {
+				continue;
+			}
+			$presetShips[] = array(
+				'id'		=> (int) $FleetID,
+				'name'		=> (string) ($LNG['tech'][$FleetID] ?? ('#' . $FleetID)),
+				'available'	=> (int) ($PLANET[$resource[$FleetID]] ?? 0),
+				'cargo'		=> in_array($FleetID, $cargoShips),
+			);
+		}
+
 		$this->assign(array(
+			'presetUserKey'			=> 'u' . Universe::current() . '_p' . (int) $USER['id'],
+			'presetPlanets'			=> $presetPlanets,
+			'presetShips'			=> $presetShips,
+			'fleetSpeeds'			=> FleetFunctions::speedChoices(),
 			'FleetsOnPlanet'		=> $FleetsOnPlanet,
 			'FlyingFleetList'		=> $FlyingFleetList,
 			'activeExpedition'		=> $activeExpedition,

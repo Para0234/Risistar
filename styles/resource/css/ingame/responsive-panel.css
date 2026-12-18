@@ -1,0 +1,741 @@
+/* Shared panel in the merchant panel style: a dark gradient box, a 2px
+   border and a title bar. Used by the information notice, fleet sent,
+   the overview block, the element info popup and the phalanx. */
+
+.rs-panel {
+	--panel-border: #203541;
+	--panel-line: rgba(45, 107, 132, 0.62);
+	--panel-row: rgba(85, 184, 217, 0.35);
+	--panel-text: #d6e0e5;
+	--panel-muted: #8fb0bf;
+	--panel-strong: #f3fbff;
+	--panel-ok: #8be29a;
+	--panel-btn-border: #3e87a3;
+	--panel-btn-border-hover: #55b8d9;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: min(640px, 100%);
+	margin: 0 auto 12px;
+	border: 2px solid var(--panel-border);
+	background: linear-gradient(180deg, #0a1016 0%, #070b0f 100%);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.55),
+		inset 0 1px 0 rgba(124, 197, 220, 0.06),
+		0 4px 12px rgba(0, 0, 0, 0.28);
+	color: var(--panel-text);
+	text-align: left;
+}
+
+.rs-panel-wide {
+	max-width: none;
+}
+
+/* .table519 pins 519px with !important. */
+table.rs-panel.table519 {
+	width: 100% !important;
+	min-width: 0 !important;
+}
+
+/* main.css gives page and form tables max-width: 95%. */
+.full #content > table.rs-panel:not(.rs-panel-wide),
+.full form > table.rs-panel:not(.rs-panel-wide) {
+	max-width: min(640px, 100%);
+}
+
+/* --- Block panel (information notice) --- */
+
+.rs-panel *,
+.rs-panel *::before,
+.rs-panel *::after {
+	box-sizing: border-box;
+}
+
+.rs-panel-head {
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--panel-line);
+	background: rgba(7, 14, 20, 0.88);
+	box-shadow: inset 0 -1px 0 rgba(85, 184, 217, 0.08);
+}
+
+.rs-panel-title {
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--panel-strong);
+	text-shadow: 0 1px 2px #000;
+}
+
+.rs-panel-body {
+	padding: 16px 14px;
+	text-align: center;
+}
+
+.rs-panel-text {
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.rs-panel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.rs-panel .rs-panel-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 150px;
+	min-height: 32px;
+	padding: 6px 18px;
+	border: 1px solid var(--panel-btn-border);
+	border-radius: 3px;
+	background: linear-gradient(180deg, #17485c 0%, #0b2a38 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(218, 246, 255, 0.12),
+		0 2px 6px rgba(0, 0, 0, 0.42);
+	color: var(--panel-strong);
+	font-weight: 600;
+	text-decoration: none;
+	text-shadow: 0 1px 1px #000;
+}
+
+.rs-panel .rs-panel-btn:hover,
+.rs-panel .rs-panel-btn:focus-visible {
+	border-color: var(--panel-btn-border-hover);
+	background: linear-gradient(180deg, #1d5a72 0%, #0e3446 100%);
+	color: #fff;
+	text-decoration: none;
+}
+
+.rs-notice {
+	margin-top: 16px;
+}
+
+/* In the dialog, the dialog bar shows the title. */
+body.popup.in-dialog .rs-notice {
+	width: auto;
+	margin: 12px;
+}
+
+body.popup.in-dialog .rs-notice .rs-panel-head {
+	display: none;
+}
+
+/* --- Table panel: same box on an existing table --- */
+
+table.rs-panel {
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
+table.rs-panel > tbody > tr > th,
+table.rs-panel > thead > tr > th {
+	padding: 8px 12px;
+	border: 0;
+	border-bottom: 1px solid var(--panel-line);
+	background: rgba(7, 14, 20, 0.88) none;
+	box-shadow: inset 0 -1px 0 rgba(85, 184, 217, 0.08);
+	color: var(--panel-strong);
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-align: left;
+	text-shadow: 0 1px 2px #000;
+}
+
+table.rs-panel > tbody > tr:not(:first-child) > th {
+	border-top: 1px solid var(--panel-line);
+}
+
+table.rs-panel > tbody > tr > th.success {
+	color: var(--panel-ok);
+}
+
+table.rs-panel > tbody > tr > th a {
+	color: var(--panel-strong);
+}
+
+/* Overview title: planet name on the left, player name on the right in the accent colour. */
+.overview-table .ov-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 2px 12px;
+}
+
+.overview-table .ov-rename {
+	margin-left: 8px;
+	color: #7d8b94;
+	font-size: 11px;
+	font-weight: 400;
+	text-decoration: none;
+}
+
+.overview-table .ov-rename:hover,
+.overview-table .ov-rename:focus-visible {
+	color: #cfe6ee;
+	text-decoration: underline;
+}
+
+/* Rename / abandon dialog. */
+.ov-action {
+	margin: 0;
+	padding: 4px 0;
+}
+
+.ov-action p {
+	margin: 0 0 10px;
+}
+
+.ov-action-row {
+	display: flex;
+	gap: 8px;
+}
+
+.ov-action-row input:not([type=submit]) {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	text-align: left;
+}
+
+.ov-action-row input[type=submit] {
+	margin: 0;
+}
+
+/* Rename: the S20 field and main button; abandon stays compact. */
+#ov-rename-panel:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 100%;
+}
+
+#ov-rename-panel input[type=text] {
+	box-sizing: border-box;
+	height: 34px;
+	padding: 0 10px;
+	border: 1px solid #264352;
+	border-radius: 3px;
+	background: #060b10;
+	color: #edf7fc;
+	font-size: 13px;
+}
+
+#ov-rename-panel .ov-dice {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #6f8794;
+	cursor: pointer;
+	transition: color 0.15s, transform 0.3s;
+}
+
+#ov-rename-panel .ov-dice:hover,
+#ov-rename-panel .ov-dice:focus-visible {
+	color: #cfe6ee;
+	transform: rotate(90deg);
+}
+
+#ov-rename-panel input[type=text]:focus {
+	border-color: #55b8d9;
+	outline: none;
+}
+
+#ov-rename-panel input[type=submit] {
+	height: 34px;
+	padding: 0 14px;
+	border: 1px solid #55b8d9;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #1b6580 0%, #103c4d 100%);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+#ov-rename-panel input[type=submit]:hover {
+	background: linear-gradient(180deg, #227a99 0%, #144a5f 100%);
+}
+
+.overview-table .ov-owner {
+	color: #7fd0ea;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-decoration: none;
+}
+
+.overview-table .ov-owner:hover,
+.overview-table .ov-owner:focus-visible {
+	color: #fff;
+	text-decoration: underline;
+}
+
+table.rs-panel > tbody > tr > td {
+	padding: 6px 12px;
+	border: 0;
+	border-top: 1px solid var(--panel-row);
+	background: transparent;
+	color: var(--panel-text);
+}
+
+table.rs-panel > tbody > tr:first-child > td,
+table.rs-panel > tbody > tr > th + td {
+	border-top: 0;
+}
+
+/* Label / value rows: colours only, cells keep the theme alignment (centred). */
+table.rs-panel-kv > tbody > tr > td:first-child:not([colspan]) {
+	color: var(--panel-muted);
+}
+
+table.rs-panel-kv > tbody > tr > td:last-child:not(:first-child) {
+	color: var(--panel-strong);
+}
+
+table.rs-panel-kv > tbody > tr > td.fleets {
+	color: var(--panel-muted);
+	white-space: nowrap;
+}
+
+/* Fleet page tables: theme cell sizes (old compact rows); panel frame, colours and lines kept. */
+table.rs-panel.fleet-list > tbody > tr > th,
+table.rs-panel.fleet-ships > tbody > tr > th,
+table.rs-panel.fleet-bonus > tbody > tr > th {
+	padding: 4px 6px;
+	font-size: inherit;
+	font-weight: 700;
+	letter-spacing: normal;
+}
+
+table.rs-panel.fleet-list > tbody > tr > td,
+table.rs-panel.fleet-ships > tbody > tr > td,
+table.rs-panel.fleet-bonus > tbody > tr > td {
+	padding: 2px 3px;
+}
+
+/* Same phone size as responsive.css gives every cell. */
+@media (max-width: 640px) {
+	table.rs-panel.fleet-list > tbody > tr > th,
+	table.rs-panel.fleet-ships > tbody > tr > th,
+	table.rs-panel.fleet-bonus > tbody > tr > th {
+		font-size: 12px;
+	}
+}
+
+/* Tablet: the fleets in flight fit the page instead of scrolling sideways
+   (responsive.css sizes them to their content there). */
+@media (min-width: 641px) and (max-width: 1100px) {
+	body#fleetTable .fleet-scroll > table.fleet-list {
+		width: 100% !important;
+		min-width: 0 !important;
+	}
+}
+
+/* Dialog panels on a phone: text fields follow their cell, so the table fits the dialog. */
+@media (max-width: 640px) {
+	body.popup table.rs-panel {
+		max-width: 100%;
+	}
+
+	body.popup table.rs-panel td:has(> input[type="text"], > textarea) {
+		width: 60%;
+	}
+
+	body.popup table.rs-panel td > input[type="text"],
+	body.popup table.rs-panel td > textarea {
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+}
+
+/* Element info: level tables keep their own sticky look, in the same frame. */
+body#information .info-level-scroll {
+	border: 2px solid #203541;
+	background: linear-gradient(180deg, #0a1016 0%, #070b0f 100%);
+}
+
+@media (max-width: 480px) {
+	.rs-panel-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.rs-panel .rs-panel-btn {
+		width: 100%;
+	}
+
+	table.rs-panel > tbody > tr > th,
+	table.rs-panel > tbody > tr > td {
+		padding-left: 8px;
+		padding-right: 8px;
+	}
+}
+
+/* Player card: the dialog title is the player's name, a little smaller than other titles. */
+body#playerCard.popup.in-dialog .dialog-chrome-title {
+	font-size: 12px;
+}
+
+/* Player card: Points/Rank and Fights/Rate are column labels, not section titles. */
+body#playerCard table.rs-panel > tbody > tr.playercard-columns > td {
+	color: var(--panel-strong);
+	font-weight: 600;
+}
+
+/* Player card: section titles small and plain (11px, no letter-spacing), under the 12px dialog title. */
+body#playerCard table.rs-panel > tbody > tr > th {
+	padding-top: 5px;
+	padding-bottom: 5px;
+	font-size: 11px;
+	letter-spacing: 0;
+}
+
+/* Player card: the label column keeps the 40% the removed name row gave it. */
+body#playerCard table.rs-panel > tbody > tr > td:first-child {
+	width: 40%;
+}
+
+/* Buddy list: small player search under the title (search icon, field, results). */
+body#buddyList th.rs-buddy-head {
+	position: relative;
+	padding-right: 36px;
+}
+
+body#buddyList .rs-buddy-search-toggle {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin-top: -14px;
+	border-radius: 2px;
+}
+
+body#buddyList .rs-buddy-search-toggle[aria-expanded="true"] > .rs-icon {
+	color: #ffffff;
+}
+
+body#buddyList tr.rs-buddy-search {
+	display: none;
+}
+
+body#buddyList tr.rs-buddy-search.is-open {
+	display: table-row;
+}
+
+body#buddyList tr.rs-buddy-search > td {
+	padding: 8px 10px;
+	text-align: left;
+}
+
+body#buddyList #buddySearchInput {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 280px;
+	height: 30px;
+	padding: 4px 8px;
+	border: 1px solid var(--panel-btn-border);
+	background: rgba(4, 9, 13, 0.9);
+	color: var(--panel-strong);
+	font-size: 13px;
+	text-align: left;
+}
+
+body#buddyList #buddySearchInput:focus {
+	border-color: var(--panel-btn-border-hover);
+	outline: none;
+}
+
+body#buddyList .rs-buddy-search-list {
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+body#buddyList .rs-buddy-search-list > li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-height: 30px;
+	padding: 3px 0;
+	border-top: 1px solid rgba(45, 107, 132, 0.3);
+}
+
+body#buddyList .rs-buddy-search-name {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+body#buddyList .rs-buddy-search-ally,
+body#buddyList .rs-buddy-search-state,
+body#buddyList .rs-buddy-search-empty {
+	color: var(--panel-muted);
+}
+
+body#buddyList .rs-buddy-search-empty {
+	margin: 6px 0 0;
+}
+
+body#buddyList .rs-buddy-search-state {
+	flex: 0 0 auto;
+}
+
+body#buddyList .rs-buddy-search-add {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 7px;
+	border: 1px solid var(--panel-btn-border);
+	color: var(--panel-text);
+	text-decoration: none;
+}
+
+/* Phone: the button keeps only its icon. */
+@media (max-width: 640px) {
+	body#buddyList .rs-buddy-search-add {
+		padding: 5px 9px;
+	}
+
+	body#buddyList .rs-buddy-search-add > span:last-child {
+		display: none;
+	}
+}
+
+body#buddyList .rs-buddy-search-add:hover,
+body#buddyList .rs-buddy-search-add:focus-visible {
+	border-color: var(--panel-btn-border-hover);
+	color: #ffffff;
+}
+
+/* Buddy list tables (requests received, requests sent, friends): five aligned
+   columns on a wide screen, one compact card per player on a phone. */
+/* Tablet: responsive.css fixes the column widths of .table569; here they follow the content. */
+body#buddyList table.rs-buddy {
+	table-layout: auto;
+}
+
+body#buddyList table.rs-buddy > tbody > tr > th.rs-buddy-section {
+	text-align: center;
+}
+
+body#buddyList table.rs-buddy > tbody > tr.rs-buddy-cols > th {
+	padding: 5px 10px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--panel-muted);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td {
+	padding: 6px 10px;
+	text-align: left;
+	vertical-align: middle;
+}
+
+body#buddyList table.rs-buddy > tbody > tr > .rs-buddy-player,
+body#buddyList table.rs-buddy > tbody > tr > .rs-buddy-ally,
+body#buddyList table.rs-buddy > tbody > tr > .rs-buddy-coords {
+	width: 1%;
+	white-space: nowrap;
+}
+
+body#buddyList .rs-buddy-player a {
+	color: var(--panel-strong);
+	font-weight: 600;
+}
+
+body#buddyList .rs-buddy-ally,
+body#buddyList .rs-buddy-ally a {
+	color: var(--panel-muted);
+}
+
+body#buddyList .rs-buddy-ally a {
+	display: inline-block;
+	max-width: 140px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+}
+
+body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-text,
+body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-status {
+	width: 100%;
+}
+
+body#buddyList .rs-buddy-text {
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+body#buddyList .rs-buddy-online.is-on {
+	color: var(--panel-ok);
+}
+
+body#buddyList .rs-buddy-online.is-away {
+	color: #e6c35c;
+}
+
+body#buddyList .rs-buddy-online.is-off {
+	color: #e3867a;
+}
+
+body#buddyList table.rs-buddy > tbody > tr > .rs-buddy-actions,
+body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-actions {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+body#buddyList .rs-buddy-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin-left: 4px;
+	border: 1px solid var(--panel-btn-border);
+	border-radius: 2px;
+	text-decoration: none;
+	vertical-align: middle;
+}
+
+body#buddyList .rs-buddy-btn:first-child {
+	margin-left: 0;
+}
+
+body#buddyList .rs-buddy-btn.is-ok > .rs-icon {
+	color: var(--panel-ok);
+}
+
+body#buddyList .rs-buddy-btn.is-no > .rs-icon {
+	color: #e3867a;
+}
+
+body#buddyList .rs-buddy-btn:hover,
+body#buddyList .rs-buddy-btn:focus-visible {
+	border-color: var(--panel-btn-border-hover);
+}
+
+body#buddyList .rs-buddy-btn:hover > .rs-icon,
+body#buddyList .rs-buddy-btn:focus-visible > .rs-icon {
+	color: #ffffff;
+}
+
+/* Phone: no column titles; each player is a card
+   (name, alliance, coordinates / text or status, actions on the right). */
+@media (max-width: 640px) {
+	body#buddyList table.rs-buddy,
+	body#buddyList table.rs-buddy > tbody,
+	body#buddyList table.rs-buddy > tbody > tr,
+	body#buddyList table.rs-buddy > tbody > tr > th,
+	body#buddyList table.rs-buddy > tbody > tr > td {
+		display: block;
+		height: auto;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-search.is-open {
+		display: block;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-search:not(.is-open),
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-cols {
+		display: none;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row {
+		display: grid;
+		grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			"player ally coords actions"
+			"text text text actions";
+		align-items: center;
+		column-gap: 8px;
+		padding: 8px 10px;
+		border-top: 1px solid var(--panel-row);
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr:has(> th) + tr.rs-buddy-row {
+		border-top: 0;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td {
+		width: auto;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-player {
+		grid-area: player;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-ally {
+		grid-area: ally;
+		font-size: 12px;
+	}
+
+	body#buddyList .rs-buddy-ally a {
+		max-width: 100%;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-coords {
+		grid-area: coords;
+		font-size: 12px;
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-text,
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-status {
+		grid-area: text;
+		width: auto;
+		margin-top: 3px;
+		font-size: 12px;
+	}
+
+	body#buddyList .rs-buddy-text {
+		color: var(--panel-muted);
+	}
+
+	body#buddyList table.rs-buddy > tbody > tr.rs-buddy-row > td.rs-buddy-actions {
+		grid-area: actions;
+		width: auto;
+		padding-left: 4px;
+	}
+
+	body#buddyList .rs-buddy-btn {
+		width: 32px;
+		height: 32px;
+		margin-left: 6px;
+	}
+}
+
+#search-results #resulttable {
+	table-layout: auto;
+}
+
+#search-results #resulttable :is(th, td) {
+	white-space: nowrap;
+}

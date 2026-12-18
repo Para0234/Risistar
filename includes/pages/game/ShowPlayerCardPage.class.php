@@ -38,13 +38,14 @@ class ShowPlayerCardPage extends AbstractGamePage
 
 		$PlayerID 	= HTTP::_GP('id', 0);
 
+		// Lair accounts have no home planet.
 		$sql = "SELECT 
-				u.username, u.galaxy, u.system, u.planet, u.wons, u.loos, u.draws, u.kbmetal, u.kbcrystal, u.lostunits, u.desunits, u.ally_id,
+				u.username, u.galaxy, u.system, u.planet, u.wons, u.loos, u.draws, u.kbmetal, u.kbcrystal, u.lostunits, u.desunits, u.ally_id, u.authlevel, u.bana, u.class_corsair,
 				p.name,
 				s.tech_rank, s.tech_points, s.build_rank, s.build_points, s.defs_rank, s.defs_points, s.fleet_rank, s.fleet_points, s.total_rank, s.total_points,
 				a.ally_name
 				FROM %%USERS%% u
-				INNER JOIN %%PLANETS%% p ON p.id = u.id_planet
+				LEFT JOIN %%PLANETS%% p ON p.id = u.id_planet
 				LEFT JOIN %%STATPOINTS%% s ON s.id_owner = u.id AND s.stat_type = 1
 				LEFT JOIN %%ALLIANCE%% a ON a.id = u.ally_id
 				WHERE u.id = :playerID AND u.universe = :universe;";
@@ -52,6 +53,9 @@ class ShowPlayerCardPage extends AbstractGamePage
 			':universe'	=> Universe::current(),
 			':playerID'	=> $PlayerID
 		));
+		if (empty($query)) {
+			$this->printMessage($LNG['pl_not_exists']);
+		}
 
 		$totalfights = $query['wons'] + $query['loos'] + $query['draws'];
 		
@@ -65,6 +69,11 @@ class ShowPlayerCardPage extends AbstractGamePage
 			$drawsprozent               = 100 / $totalfights * $query['draws'];
 		}
 
+		// Accounts listed without points, like the ranking: a dash for every rank and score.
+		require_once 'includes/classes/class.statbuilder.php';
+		$unranked = empty($query['total_rank']) || statbuilder::unranked($query);
+		$stat = fn($key) => $unranked ? '–' : pretty_number($query[$key]);
+
 		$this->assign(array(
 			'id'			=> $PlayerID,
 			'yourid'		=> $USER['id'],
@@ -74,16 +83,16 @@ class ShowPlayerCardPage extends AbstractGamePage
 			'system'		=> $query['system'],
 			'planet'		=> $query['planet'],
 			'allyid'		=> $query['ally_id'],
-			'tech_rank'     => pretty_number($query['tech_rank']),
-			'tech_points'   => pretty_number($query['tech_points']),
-			'build_rank'    => pretty_number($query['build_rank']),
-			'build_points'  => pretty_number($query['build_points']),
-			'defs_rank'     => pretty_number($query['defs_rank']),
-			'defs_points'   => pretty_number($query['defs_points']),
-			'fleet_rank'    => pretty_number($query['fleet_rank']),
-			'fleet_points'  => pretty_number($query['fleet_points']),
-			'total_rank'    => pretty_number($query['total_rank']),
-			'total_points'  => pretty_number($query['total_points']),
+			'tech_rank'     => $stat('tech_rank'),
+			'tech_points'   => $stat('tech_points'),
+			'build_rank'    => $stat('build_rank'),
+			'build_points'  => $stat('build_points'),
+			'defs_rank'     => $stat('defs_rank'),
+			'defs_points'   => $stat('defs_points'),
+			'fleet_rank'    => $stat('fleet_rank'),
+			'fleet_points'  => $stat('fleet_points'),
+			'total_rank'    => $stat('total_rank'),
+			'total_points'  => $stat('total_points'),
 			'allyname'		=> $query['ally_name'],
 			'playerdestory' => sprintf($LNG['pl_destroy'], $query['username']),
 			'wons'          => pretty_number($query['wons']),

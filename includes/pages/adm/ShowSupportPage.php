@@ -20,6 +20,7 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 class ShowSupportPage
 {
 	private $ticketObj;
+	private $tplObj;
 	
 	function __construct() 
 	{
@@ -59,13 +60,17 @@ class ShowSupportPage
 	
 	function send() 
 	{
+		requireAdminToken(true);
 		global $USER, $LNG;
 				
 		$ticketID	= HTTP::_GP('id', 0);
 		$message	= HTTP::_GP('message', '', true);
 		$change		= HTTP::_GP('change_status', 0);
 		
-		$ticketDetail	= $GLOBALS['DATABASE']->getFirstRow("SELECT ownerID, subject, status FROM ".TICKETS." WHERE ticketID = ".$ticketID.";");
+		$ticketDetail	= $GLOBALS['DATABASE']->getFirstRow("SELECT ownerID, subject, status FROM ".TICKETS." WHERE ticketID = ".$ticketID." AND universe = ".Universe::getEmulated().";");
+		if (!$ticketDetail) {
+			template::printMessage($LNG['admin_ticket_missing'], true, ['?page=support', 3]);
+		}
 		
 		$status = ($change ? ($ticketDetail['status'] <= 1 ? 2 : 1) : 1);
 		
@@ -94,7 +99,7 @@ class ShowSupportPage
 		$subject	= sprintf($LNG['sp_answer_message_title'], $ticketID);
 		$text		= sprintf($LNG['sp_answer_message'], $ticketID);
 
-		PlayerUtil::sendMessage($ticketDetail['ownerID'], $USER['id'], $USER['username'], 4,
+		PlayerUtil::sendMessage($ticketDetail['ownerID'], $USER['id'], $USER['username'], 1,
 			$subject, $text, TIMESTAMP, NULL, 1, Universe::getEmulated());
 
 		HTTP::redirectTo('admin.php?page=support');
@@ -105,12 +110,12 @@ class ShowSupportPage
 		global $USER, $LNG;
 				
 		$ticketID			= HTTP::_GP('id', 0);
-		$answerResult		= $GLOBALS['DATABASE']->query("SELECT a.*, t.categoryID, t.status FROM ".TICKETS_ANSWER." a INNER JOIN ".TICKETS." t USING(ticketID) WHERE a.ticketID = ".$ticketID." ORDER BY a.answerID;");
+		$answerResult		= $GLOBALS['DATABASE']->query("SELECT a.*, t.categoryID, t.status FROM ".TICKETS_ANSWER." a INNER JOIN ".TICKETS." t USING(ticketID) WHERE a.ticketID = ".$ticketID." AND t.universe = ".Universe::getEmulated()." ORDER BY a.answerID;");
 		$answerList			= array();
 
 		$ticket_status		= 0;
 
-		require 'includes/classes/BBCode.class.php';
+		require_once 'includes/classes/BBCode.class.php';
 
 		while($answerRow = $GLOBALS['DATABASE']->fetch_array($answerResult)) {
 			if (empty($ticket_status))
@@ -124,6 +129,9 @@ class ShowSupportPage
 		
 		$GLOBALS['DATABASE']->free_result($answerResult);
 			
+		if (!$answerList) {
+			template::printMessage($LNG['admin_ticket_missing'], true, ['?page=support', 3]);
+		}
 		$categoryList	= $this->ticketObj->getCategoryList();
 		
 		$this->tplObj->assign_vars(array(

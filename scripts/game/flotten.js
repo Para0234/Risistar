@@ -1,77 +1,95 @@
 var acstime = 0;
-	
+
+// Speed choices of a speed slider (10 = 100 %), from FleetFunctions::speedChoices(). The slider value is the index.
+function fleetSpeeds(input)
+{
+	return JSON.parse(input.dataset.speeds);
+}
+
+// Index of the choice closest to $speed, the fastest one when $speed is not a number.
+function fleetSpeedIndex(input, speed)
+{
+	var speeds = fleetSpeeds(input), best = speeds.length - 1;
+	speed = parseFloat(speed);
+	if (isFinite(speed)) {
+		speeds.forEach(function (choice, i) {
+			if (Math.abs(choice - speed) < Math.abs(speeds[best] - speed)) best = i;
+		});
+	}
+	return best;
+}
+
 function updateFleetSpeed(input)
 {
 	if (!input) {
 		return;
 	}
-	var step = parseInt(input.value, 10);
-	if (isNaN(step)) {
-		step = 10;
+	var speed = setFleetSpeedSlider(input, document.getElementById('speed-label'));
+	document.getElementsByName('speed')[0].value = String(speed);
+	updateVars();
+}
+
+// Also used by the shortcut editor of the fleet page. Returns the chosen speed.
+function setFleetSpeedSlider(input, speedLabel)
+{
+	var speeds = fleetSpeeds(input);
+	var index = Math.round(parseFloat(input.value));
+	if (!isFinite(index)) {
+		index = speeds.length - 1;
 	}
-	step = Math.min(10, Math.max(1, step));
-	var ratio = (step - 1) / 9;
+	index = Math.min(speeds.length - 1, Math.max(0, index));
+	var speed = speeds[index];
+	input.value = String(index);
 	if (input.parentElement) {
-		input.parentElement.style.setProperty('--speed', String(ratio));
+		input.parentElement.style.setProperty('--speed', String(index / (speeds.length - 1)));
 	}
-	var label = step * 10 + ' %';
+	var label = Math.round(speed * 10) + ' %';
 	input.setAttribute('aria-valuetext', label);
-	var speedLabel = document.getElementById('speed-label');
 	if (speedLabel) {
 		speedLabel.textContent = label;
 	}
-	updateVars();
+	return speed;
+}
+
+// Flight to the typed target, as FleetFunctions::flightQuote() gives it. The last request wins.
+var quoteRequest = 0, dataFlyDistance, dataFlyTime, dataFlyConsumption, dataFlyCargoSpace;
+function showQuote(quote)
+{
+	if (!quote) return;
+	dataFlyDistance = quote.distance;
+	dataFlyTime = quote.duration;
+	dataFlyConsumption = quote.consumption;
+	dataFlyCargoSpace = data.fleetroom - quote.consumption;
+	refreshFormData();
+	FleetTime();
 }
 
 function updateVars()
 {
-	document.getElementsByName("fleet_group")[0].value = 0;
-	dataFlyDistance = GetDistance();
-	dataFlyTime = GetDuration();
-	dataFlyConsumption = GetConsumption();
-	dataFlyCargoSpace = storage();
-	refreshFormData();
-}
-
-function GetDistance() {
-	var thisGalaxy = data.planet.galaxy;
-	var thisSystem = data.planet.system;
-	var thisPlanet = data.planet.planet;
-	var targetGalaxy = document.getElementsByName("galaxy")[0].value;
-	var targetSystem = document.getElementsByName("system")[0].value;
-	var targetPlanet = document.getElementsByName("planet")[0].value;
-
-	if (targetGalaxy - thisGalaxy != 0) {
-		return Math.abs(targetGalaxy - thisGalaxy) * 20000;
-	} else if (targetSystem - thisSystem != 0) {
-		return Math.abs(targetSystem - thisSystem) * 5 * 19 + 2700;
-	} else if (targetPlanet - thisPlanet != 0) {
-		return Math.abs(targetPlanet - thisPlanet) * 5 + 1000;
-	} else {
-		return 5;
-	}
-}
-
-function GetDuration() {
-	var sp = document.getElementsByName("speed")[0].value;
-	return Math.max(Math.round((3500 / (sp * 0.1) * Math.pow(dataFlyDistance * 10 / data.maxspeed, 0.5) + 10) / data.gamespeed) * data.fleetspeedfactor, data.fleetMinDuration);
-}
-
-function GetConsumption() {
-	var dataFlyConsumption = 0;
-	var dataFlyConsumption2 = 0;
-	var basicConsumption = 0;
-	var i;
-	$.each(data.ships, function(shipid, ship){
-		spd = 35000 / ((dataFlyTime / data.fleetspeedfactor) * data.gamespeed - 10) * Math.sqrt(dataFlyDistance * 10 / ship.speed);
-		basicConsumption = ship.consumption * ship.amount;
-		dataFlyConsumption2 += basicConsumption * dataFlyDistance / 35000 * (spd / 10 + 1) * (spd / 10 + 1);
+	var group = document.getElementsByName('fleet_group')[0];
+	var target = ['galaxy', 'system', 'planet', 'type'].map(function (key) {
+		return Number(document.getElementById(key).value);
+	}).join(':');
+	acstime = 0;
+	document.querySelectorAll('.is-acs[data-group]').forEach(function (button) {
+		var selected = group.value === button.dataset.group;
+		if (selected && target !== button.dataset.target) {
+			group.value = '0';
+			selected = false;
+		}
+		button.setAttribute('aria-pressed', String(selected));
+		if (selected) acstime = startTime / 1000 + Number(button.dataset.remaining);
 	});
-	return Math.round(dataFlyConsumption + dataFlyConsumption2) + 1;
-}
-
-function storage() {
-	return data.fleetroom - dataFlyConsumption;
+	if (dataFlyTime === undefined) {
+		showQuote(data.quote);
+	}
+	var request = ++quoteRequest;
+	var field = function (name) { return document.getElementsByName(name)[0].value; };
+	$.getJSON('game.php?page=fleetStep1&mode=quote&' + $.param({
+		token: field('token'), speed: field('speed'), galaxy: field('galaxy'), system: field('system'), planet: field('planet')
+	}), function (quote) {
+		if (request === quoteRequest) showQuote(quote);
+	});
 }
 
 function refreshFormData() {
@@ -94,8 +112,8 @@ function refreshFormData() {
 
 function setACSTarget(galaxy, solarsystem, planet, type, tacs) {
 	setTarget(galaxy, solarsystem, planet, type);
-	updateVars();
 	document.getElementsByName("fleet_group")[0].value = tacs;
+	updateVars();
 }
 
 function setTarget(galaxy, solarsystem, planet, type) {
@@ -108,49 +126,32 @@ function setTarget(galaxy, solarsystem, planet, type) {
 	}
 }
 
-function FleetTime(){ 
-	var sekunden = serverTime.getSeconds();
-	var starttime = dataFlyTime;
+function FleetTime(){
+	if (dataFlyTime === undefined) return;
+	var starttime = Math.max(dataFlyTime, acstime - serverTime.getTime() / 1000);
 	var endtime	= starttime + dataFlyTime;
 	$("#arrival").html(getFormatedDate(serverTime.getTime()+1000*starttime, tdformat));
 	$("#return").html(getFormatedDate(serverTime.getTime()+1000*endtime, tdformat));
 }
 
-function setResource(id, val) {
-	if (document.getElementsByName(id)[0]) {
-		document.getElementsByName("resource" + id)[0].value = val;
-	}
+// A resource field of fleet step 2, read as fleet step 3 reads it: rounded, never below zero.
+function fleetResourceAmount(name) {
+	var n = Math.round(parseFloat(document.getElementsByName(name)[0].value));
+	return isFinite(n) && n > 0 ? n : 0;
 }
 
 function maxResource(id) {
 	var thisresource = getRessource(id);
-	var thisresourcechosen = parseInt(document.getElementsByName(id)[0].value);
-	if (isNaN(thisresourcechosen)) {
-		thisresourcechosen = 0;
-	}
 	if (isNaN(thisresource)) {
 		thisresource = 0;
 	}
-	
-	var storCap = data.fleetroom - data.consumption;
-
 	if (id == 'deuterium') {
 		thisresource -= data.consumption;
 	}
-	var metalToTransport = parseInt(document.getElementsByName("metal")[0].value);
-	var crystalToTransport = parseInt(document.getElementsByName("crystal")[0].value);
-	var deuteriumToTransport = parseInt(document.getElementsByName("deuterium")[0].value);
-	if (isNaN(metalToTransport)) {
-		metalToTransport = 0;
-	}
-	if (isNaN(crystalToTransport)) {
-		crystalToTransport = 0;
-	}
-	if (isNaN(deuteriumToTransport)) {
-		deuteriumToTransport = 0;
-	}
-	var freeCapacity = Math.max(storCap - metalToTransport - crystalToTransport - deuteriumToTransport, 0);
-	document.getElementsByName(id)[0].value = Math.min(freeCapacity + thisresourcechosen, thisresource);
+	var others = ['metal', 'crystal', 'deuterium'].reduce(function (sum, name) {
+		return name === id ? sum : sum + fleetResourceAmount(name);
+	}, 0);
+	document.getElementsByName(id)[0].value = Math.max(0, Math.floor(Math.min(data.storage - others, thisresource)));
 	calculateTransportCapacity();
 }
 
@@ -162,10 +163,7 @@ function maxResources() {
 }
 
 function calculateTransportCapacity() {
-	var metal = Math.abs(document.getElementsByName("metal")[0].value);
-	var crystal = Math.abs(document.getElementsByName("crystal")[0].value);
-	var deuterium = Math.abs(document.getElementsByName("deuterium")[0].value);
-	transportCapacity = data.fleetroom - data.consumption - metal - crystal - deuterium;
+	transportCapacity = data.storage - fleetResourceAmount('metal') - fleetResourceAmount('crystal') - fleetResourceAmount('deuterium');
 	if (transportCapacity < 0) {
 		document.getElementById("remainingresources").innerHTML = "<font color=red>" + NumberGetHumanReadable(transportCapacity) + "</font>";
 	} else {
@@ -214,24 +212,16 @@ function noShips() {
 	});
 }
 
-function setNumber(name, number) {
-	if (typeof document.getElementsByName("ship" + name)[0] != "undefined") {
-		var input = document.getElementsByName("ship" + name)[0];
-		input.value = number;
-		syncShipField(input);
-	}
-}
-
 function CheckTarget()
 {
-	kolo	= (typeof data.ships[208] == "object") ? 1 : 0;
-		
-	$.getJSON('game.php?page=fleetStep1&mode=checkTarget&galaxy='+document.getElementsByName("galaxy")[0].value+'&system='+document.getElementsByName("system")[0].value+'&planet='+document.getElementsByName("planet")[0].value+'&planet_type='+document.getElementsByName("type")[0].value+'&lang='+Lang+'&kolo='+kolo, function(data) {
-		if(data == "OK") {
+	$.getJSON('game.php?page=fleetStep1&mode=checkTarget&galaxy='+document.getElementsByName("galaxy")[0].value+'&system='+document.getElementsByName("system")[0].value+'&planet='+document.getElementsByName("planet")[0].value+'&planet_type='+document.getElementsByName("type")[0].value+'&lang='+Lang, function(data) {
+if(data == "OK") {
 			document.getElementById('form').submit();
 		} else {
-			NotifyBox(data);
+			fleetError(document.getElementById('form'), data);
 		}
+	}).fail(function () {
+		fleetError(document.getElementById('form'), 'Destination non vérifiée. Réessayez.');
 	});
 	return false;
 }
@@ -342,4 +332,67 @@ $(function() {
 		$(this).parent().find('input');
 		SaveShortcuts(true);
 	});
+});
+
+function fleetError(container, message) {
+	var notice = container.querySelector('.fleet-error');
+	if (!notice) {
+		NotifyBox(message);
+		return;
+	}
+	notice.textContent = message;
+	notice.scrollIntoView({block: 'nearest'});
+}
+
+$(function () {
+	$('.fleet-error').each(function () {
+		var notice = this;
+		var container = this.closest('form, .fleet-presets');
+		if (!container) return;
+		function clear() { notice.textContent = ''; }
+		container.addEventListener('input', clear);
+		container.addEventListener('change', clear);
+		container.addEventListener('click', clear, true);
+	});
+
+	var triggers = document.querySelectorAll('[data-fleet-tip]');
+	if (!triggers.length) return;
+	var tip = document.createElement('div');
+	tip.className = 'fleet-tip';
+	tip.id = 'fleet-tip';
+	tip.setAttribute('role', 'tooltip');
+	tip.hidden = true;
+	document.body.appendChild(tip);
+	var active, timer;
+	function hide() {
+		if (active) active.removeAttribute('aria-describedby');
+		active = null;
+		tip.hidden = true;
+	}
+	function show() {
+		clearTimeout(timer);
+		hide();
+		active = this;
+		active.setAttribute('aria-describedby', tip.id);
+		tip.textContent = active.getAttribute('data-fleet-tip');
+		tip.hidden = false;
+		tip.scrollTop = 0;
+		var rect = active.getBoundingClientRect();
+		var x = rect.left + (rect.width - tip.offsetWidth) / 2;
+		var y = rect.top - tip.offsetHeight - 5;
+		if (y < 8) y = rect.bottom + 5;
+		tip.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px';
+		tip.style.top = Math.max(8, Math.min(y, window.innerHeight - tip.offsetHeight - 8)) + 'px';
+	}
+	$(triggers).on('mouseenter focus click', show).on('mouseleave blur', function () {
+		timer = setTimeout(hide, 150);
+	});
+	tip.addEventListener('mouseenter', function () { clearTimeout(timer); });
+	tip.addEventListener('mouseleave', hide);
+	document.addEventListener('pointerdown', function (e) {
+		if (active && !active.contains(e.target) && !tip.contains(e.target)) hide();
+	});
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+	window.addEventListener('resize', hide);
+	window.addEventListener('scroll', hide);
 });

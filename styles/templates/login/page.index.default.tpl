@@ -6,7 +6,6 @@
 				<div class="col-sm-12 col-lg-12">
 					<h1>{$descHeader}</h1>
 					<p>{$descText}</p>
-					<p style="text-align: center;"><a class="btn btn-lg btn-success" href="index.php?page=screens">{$LNG.buttonScreenshot}</a></p>
 				</div>
 			</div>
 		</div>
@@ -60,7 +59,7 @@
                     {/foreach}
 					<div style="text-align: right; padding: 10px;">
 						<a href="index.php?page=news">
-							<button type="button" class="btn btn-success">All {$LNG.siteTitleNews}</button>
+							<button type="button" class="btn btn-success">{$LNG.menu_all_news|default:'Toutes les news'}</button>
 						</a>
 					</div>
 				</div>

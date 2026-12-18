@@ -52,6 +52,22 @@ class ShowBanListPage extends AbstractGamePage
 
 		$banList	= array();
 
+		// Ban authors link to their player card; their email address is no longer shown.
+		$authorIds	= array();
+		$authorNames	= array_values(array_unique(array_filter(array_column($banResult, 'author'), 'strlen')));
+		if (!empty($authorNames)) {
+			$placeholders	= array();
+			$params			= array(':universe' => Universe::current());
+			foreach ($authorNames as $index => $authorName) {
+				$placeholders[]				= ':author'.$index;
+				$params[':author'.$index]	= $authorName;
+			}
+			$sql = "SELECT id, username FROM %%USERS%% WHERE universe = :universe AND username IN (".implode(', ', $placeholders).");";
+			foreach ($db->select($sql, $params) as $authorRow) {
+				$authorIds[$authorRow['username']] = (int) $authorRow['id'];
+			}
+		}
+
 		foreach ($banResult as $banRow)
 		{
 			$banList[]	= array(
@@ -60,12 +76,28 @@ class ShowBanListPage extends AbstractGamePage
 				'from'		=> _date($LNG['php_tdformat'], $banRow['time'], $USER['timezone']),
 				'to'		=> _date($LNG['php_tdformat'], $banRow['longer'], $USER['timezone']),
 				'admin'		=> $banRow['author'],
-				'mail'		=> $banRow['email'],
-				'info'		=> sprintf($LNG['bn_writemail'], $banRow['author']),
+				'adminId'	=> isset($authorIds[$banRow['author']]) ? $authorIds[$banRow['author']] : 0,
+			);
+		}
+
+		$sql = "SELECT id, username, authlevel FROM %%USERS%% WHERE universe = :universe AND authlevel > :authlevel ORDER BY authlevel DESC, username ASC;";
+		$staffList = array();
+		foreach ($db->select($sql, array(
+			':universe'		=> Universe::current(),
+			':authlevel'	=> AUTH_USR,
+		)) as $staffRow)
+		{
+			$staffList[] = array(
+				'id'		=> (int) $staffRow['id'],
+				'name'		=> $staffRow['username'],
+				'role'		=> $LNG['user_level_'.(int) $staffRow['authlevel']],
 			);
 		}
 
 		$this->assign(array(
+			'staffList'	=> $staffList,
+			'canContact'	=> empty($USER['bana']) && isset($USER['id']),
+			'yourId'	=> isset($USER['id']) ? (int) $USER['id'] : 0,
 			'banList'	=> $banList,
 			'banCount'	=> $banCount,
 			'page'		=> $page,

@@ -31,7 +31,6 @@
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/main.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/base/jquery.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/base/jquery.fancybox.css?v={$REV}">
-	<link rel="stylesheet" type="text/css" href="./styles/resource/css/base/validationEngine.jquery.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="{$dpath}formate.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive.css?v={$REV}">
 	{assign var=responsivePage value=$smarty.get.page|default:'overview'}
@@ -39,20 +38,31 @@
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-build.css?v={$REV}">
 	{elseif $responsivePage == 'imperium' || $responsivePage == 'spyReports' || $responsivePage == 'resources'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-empire.css?v={$REV}">
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/class-icons.css?v={$REV}">
+	{elseif $responsivePage == 'expeditions'}
+	<link rel="stylesheet" href="./styles/resource/css/ingame/class-icons.css?v={$REV}">
+	<link rel="stylesheet" href="./styles/resource/css/ingame/expeditions.css?v={$REV}">
 	{elseif $responsivePage == 'galaxy'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-galaxy.css?v={$REV}">
 	{elseif $responsivePage == 'fleetTable' || $responsivePage == 'fleetStep1' || $responsivePage == 'fleetStep2' || $responsivePage == 'fleetStep3'}
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/fleet-speed.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-fleet.css?v={$REV}">
 	{elseif $responsivePage == 'battleSimulator' || $responsivePage == 'raport'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-combat.css?v={$REV}">
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/class-icons.css?v={$REV}">
 	{elseif $responsivePage == 'messages' || $responsivePage == 'notes'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-messages.css?v={$REV}">
 	{elseif $responsivePage == 'achievements' || $responsivePage == 'statistics' || $responsivePage == 'battleHall'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-rankings.css?v={$REV}">
 	{elseif $responsivePage == 'alliance'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-alliance.css?v={$REV}">
+	{elseif $responsivePage == 'trader'}
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-trader.css?v={$REV}">
 	{/if}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/base/dialog.css?v={$REV}">
+	{if $responsivePage == 'ticket'}
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/base/validationEngine.jquery.css?v={$REV}">
+	{/if}
 	<link rel="shortcut icon" href="./favicon.ico" type="image/x-icon">
 	<script type="text/javascript">
 	var ServerTimezoneOffset = {$Offset};
@@ -71,6 +81,7 @@
 	var tdformat	= "{$LNG.js_tdformat}";
 	var queryString	= "{$queryString|escape:'javascript'}";
 	var isPlayerCardActive	= "{$isPlayerCardActive|json}";
+	var combatReportInTab	= {$combatReportInTab|default:false|json};
 	var LayoutLNG = {
 		navExpand: {$LNG.nav_expand|default:'Afficher le menu'|json},
 		navCollapse: {$LNG.nav_collapse|default:'Réduire le menu'|json},
@@ -82,16 +93,27 @@
 		zeroHide: {$LNG.zero_hide|default:'Masquer les lignes à 0'|json}
 	};
 
+	// The clock moves by whole seconds of real time, so a tab the browser slowed down in the
+	// background catches up as soon as it wakes.
+	var serverClockTick = Date.now();
 	setInterval(function() {
-		serverTime.setSeconds(serverTime.getSeconds()+1);
+		var steps = Math.floor((Date.now() - serverClockTick) / 1000);
+		if (steps > 0) {
+			serverTime.setTime(serverTime.getTime() + steps * 1000);
+			serverClockTick += steps * 1000;
+		} else if (steps < 0) {
+			serverClockTick = Date.now();
+		}
 	}, 1000);
 	</script>
 	<script type="text/javascript" src="./scripts/base/jquery.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/base/jquery.ui.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/base/jquery.cookie.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/base/jquery.fancybox.js?v={$REV}"></script>
+	{if $responsivePage == 'ticket'}
 	<script type="text/javascript" src="./scripts/base/jquery.validationEngine.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/l18n/validationEngine/jquery.validationEngine-{$lang}.js?v={$REV}"></script>
+	{/if}
 	<script type="text/javascript" src="./scripts/base/tooltip.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/base/dialog.js?v={$REV}"></script>
 	<script type="text/javascript" src="./scripts/game/base.js?v={$REV}"></script>

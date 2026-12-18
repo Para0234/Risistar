@@ -31,6 +31,17 @@ class BuddyListPageTest extends GamePageTestCase
         $this->setUser($this->users[0]);
     }
 
+    public function testAnUnknownPlayerCannotBeAskedAsAFriend(): void
+    {
+        foreach (['request', 'send'] as $action) {
+            $this->message = null;
+            $GLOBALS['_REQUEST'] = ['id' => 999999999, 'text' => 'Hello'];
+            $this->callPage($this->buddyPage(), $action);
+            $this->assertSame($GLOBALS['LNG']['pl_not_exists'], $this->message, $action);
+        }
+        $this->assertEquals(0, self::$db->selectSingle('SELECT COUNT(*) AS n FROM %%BUDDY%% WHERE owner = 999999999;', [], 'n'));
+    }
+
     public function testSenderCannotAcceptTheirOwnRequest(): void
     {
         $buddyId = $this->createRequest(0, 1);
@@ -90,23 +101,14 @@ class BuddyListPageTest extends GamePageTestCase
         $this->callPage($this->buddyPage(), 'send');
 
         $this->assertSame($this->englishText('bu_new_request_title'), $this->lastMessage($this->users[1]['id']));
-    }
 
-    public function testAcceptMessageUsesTheOtherPlayerLanguage(): void
-    {
+        // The answers to a request reach its sender in the sender's language too.
         $this->createRequest(1, 0);
-
         $this->callPage($this->buddyPage(), 'accept');
-
         $this->assertSame($this->englishText('bu_accepted_request_title'), $this->lastMessage($this->users[1]['id']));
-    }
 
-    public function testRejectMessageUsesTheOtherPlayerLanguage(): void
-    {
         $this->createRequest(1, 0);
-
         $this->callPage($this->buddyPage(), 'delete');
-
         $this->assertSame($this->englishText('bu_rejected_request_title'), $this->lastMessage($this->users[1]['id']));
     }
 

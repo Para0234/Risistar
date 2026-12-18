@@ -40,7 +40,8 @@ class MissionCaseColonisation extends MissionFunctions implements Mission
 			$this->_fleet['fleet_end_system'], $this->_fleet['fleet_end_planet']);
 		$isPositionFree	= PlayerUtil::isPositionFree($this->_fleet['fleet_universe'], $this->_fleet['fleet_end_galaxy'],
 			$this->_fleet['fleet_end_system'], $this->_fleet['fleet_end_planet']);
-		$eventSize		= mt_rand(0, 100);
+		// An occupied coordinate always sends the fleet home.
+		$eventSize		= $isPositionFree ? mt_rand(0, 100) : 100;
 		if (!$isPositionFree || !$checkPosition)
 		{
 			$message = sprintf($LNG['sys_colo_notfree'], GetTargetAddressLink($this->_fleet, ''));
@@ -87,7 +88,7 @@ class MissionCaseColonisation extends MissionFunctions implements Mission
 		
 							if($NewOwnerPlanet === false)
 							{
-								$message = sprintf($LNG['sys_colo_badpos'], GetTargetAddressLink($this->_fleet, ''));
+								$message = sprintf($LNG['sys_colo_notfree'], GetTargetAddressLink($this->_fleet, ''));
 								$this->setState(FLEET_RETURN);
 							}
 							else
@@ -120,22 +121,25 @@ class MissionCaseColonisation extends MissionFunctions implements Mission
 									}
 							}
 						}
-						else
+						elseif($eventSize>=2)
 						{
 							$message = sprintf($LNG['sys_colo_badluck'], GetTargetAddressLink($this->_fleet, ''));
+						}
+						else
+						{
+							// The fleet is lost
+							$message = sprintf($LNG['sys_colo_reallybadluck'], GetTargetAddressLink($this->_fleet, ''));
+							$this->KillFleet();
 						}
 					}
 				}
 			}
 		}
 
-		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_colo_mess_from'], 4, $LNG['sys_colo_mess_report'],
+		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_colo_mess_from'], 5, $LNG['sys_colo_mess_report'],
 			$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
-		if($eventSize>=2)
-		{
-			$this->setState(FLEET_RETURN);
-			$this->SaveFleet();
-		}
+		$this->setState(FLEET_RETURN);
+		$this->SaveFleet();
 	}
 	
 	function EndStayEvent()

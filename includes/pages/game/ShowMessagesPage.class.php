@@ -19,9 +19,27 @@ class ShowMessagesPage extends AbstractGamePage
 {
     public static $requireModule = MODULE_MESSAGES;
 
+    /** The tabs, in display order, with their colour. Flottes (5) took the place of Système (4) and Transport. */
+    private static $tabColors = array(0 => '#FFFF00', 1 => '#FF6699', 2 => '#FF3300', 3 => '#FF9900', MessageKind::FLEET_TYPE => '#009933', 50 => '#666600', 100 => '#ABABAB', 999 => '#CCCCCC');
+
     function __construct()
     {
         parent::__construct();
+    }
+
+    /** The Flottes filter asked for, or 0: all fleet messages, and every other tab. */
+    private static function fleetKind(int $category, int $kind): int
+    {
+        return $category == MessageKind::FLEET_TYPE && in_array($kind, MessageKind::FILTERS, true) ? $kind : 0;
+    }
+
+    /** SQL keeping the owner's messages of the open tab (and Flottes filter); empty for "all messages". */
+    private static function tabScope(int $category, int $kind): string
+    {
+        if ($category == 100) {
+            return '';
+        }
+        return ' AND message_type = '.(int) $category.($kind ? ' AND message_kind = '.(int) $kind : '');
     }
 
     function view()
@@ -29,6 +47,8 @@ class ShowMessagesPage extends AbstractGamePage
         global $LNG, $USER;
         $MessCategory  	= HTTP::_GP('messcat', 100);
         $page  			= HTTP::_GP('site', 1);
+        $kind			= self::fleetKind($MessCategory, HTTP::_GP('kind', 0));
+        $kindSql		= $kind ? ' AND message_kind = '.$kind : '';
 
         $db = Database::get();
 
@@ -40,7 +60,7 @@ class ShowMessagesPage extends AbstractGamePage
 
         if($MessCategory == 999)  {
 
-            $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userId AND message_type != 50 AND message_deleted IS NULL;";
+            $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND outbox_hidden = 0;";
             $MessageCount = $db->selectSingle($sql, array(
                 ':userId'   => $USER['id'],
             ), 'state');
@@ -50,7 +70,7 @@ class ShowMessagesPage extends AbstractGamePage
 
             $sql = "SELECT message_id, message_time, CONCAT(username, ' [',galaxy, ':', `system`, ':', planet,']') as message_from, message_subject, message_sender, message_type, message_unread, message_text
 			FROM %%MESSAGES%% INNER JOIN %%USERS%% ON id = message_owner
-			WHERE message_sender = :userId AND message_type != 50 AND message_deleted IS NULL
+			WHERE message_sender = :userId AND message_type NOT IN (15, 50) AND outbox_hidden = 0
 			ORDER BY message_time DESC
 			LIMIT :offset, :limit;";
 
@@ -64,7 +84,7 @@ class ShowMessagesPage extends AbstractGamePage
 		{
             if ($MessCategory == 100)
 			{
-                $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_owner = :userId AND message_deleted IS NULL;";
+                $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_owner = :userId AND message_type <> 15 AND message_deleted IS NULL;";
                 $MessageCount = $db->selectSingle($sql, array(
                     ':userId'   => $USER['id'],
                 ), 'state');
@@ -74,7 +94,7 @@ class ShowMessagesPage extends AbstractGamePage
 
                 $sql = "SELECT message_id, message_time, message_from, message_subject, message_sender, message_type, message_unread, message_text
                            FROM %%MESSAGES%%
-                           WHERE message_owner = :userId AND message_deleted IS NULL
+                           WHERE message_owner = :userId AND message_type <> 15 AND message_deleted IS NULL
                            ORDER BY message_time DESC
                            LIMIT :offset, :limit";
 
@@ -86,7 +106,7 @@ class ShowMessagesPage extends AbstractGamePage
             }
 			else
 			{
-                $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_owner = :userId AND message_type = :messCategory AND message_deleted IS NULL;";
+                $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_owner = :userId AND message_type <> 15 AND message_type = :messCategory".$kindSql." AND message_deleted IS NULL;";
 
                 $MessageCount = $db->selectSingle($sql, array(
                     ':userId'       => $USER['id'],
@@ -95,7 +115,7 @@ class ShowMessagesPage extends AbstractGamePage
 
                 $sql = "SELECT message_id, message_time, message_from, message_subject, message_sender, message_type, message_unread, message_text
                            FROM %%MESSAGES%%
-                           WHERE message_owner = :userId AND message_type = :messCategory AND message_deleted IS NULL
+                           WHERE message_owner = :userId AND message_type <> 15 AND message_type = :messCategory".$kindSql." AND message_deleted IS NULL
                            ORDER BY message_time DESC
                            LIMIT :offset, :limit";
 
@@ -128,23 +148,77 @@ class ShowMessagesPage extends AbstractGamePage
         }
 
         if(!empty($MessagesID) && $MessCategory != 999) {
-            $sql = 'UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_id IN ('.implode(',', $MessagesID).') AND message_owner = :userID;';
+            $sql = 'UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_id IN ('.implode(',', $MessagesID).') AND message_owner = :userID AND message_type <> 15;';
             $db->update($sql, array(
                 ':userID'       => $USER['id'],
             ));
         }
 
+        // Contre-espionnage: a notice when spy reports wait unread on their own page.
+        $spyCounts = $MessCategory == 0 ? SpyReportStore::countByOwner((int) $USER['id']) : array('total' => 0, 'unread' => 0);
+
+        $fleetKinds = array();
+        if ($MessCategory == MessageKind::FLEET_TYPE) {
+            $fleetKinds = array_fill_keys(MessageKind::FILTERS, 0);
+            $sql = "SELECT message_kind, COUNT(*) AS count FROM %%MESSAGES%% WHERE message_owner = :userId AND message_type = :type AND message_deleted IS NULL GROUP BY message_kind;";
+            foreach ($db->select($sql, array(':userId' => $USER['id'], ':type' => MessageKind::FLEET_TYPE)) as $row) {
+                if (isset($fleetKinds[$row['message_kind']])) {
+                    $fleetKinds[$row['message_kind']] = (int) $row['count'];
+                }
+            }
+        }
+
+        // Tab counters and menu badge once this page is marked read, for message.js.
+        $counts = self::categoryCounts((int) $USER['id']);
+
         $this->assign(array(
-            'MessID'		=> $MessCategory,
-            'MessageCount'	=> $MessageCount,
-            'MessageList'	=> $MessageList,
-            'page'			=> $page,
-            'maxPage'		=> $maxPage,
+            'MessID'			=> $MessCategory,
+            'kind'				=> $kind,
+            'fleetKinds'		=> $fleetKinds,
+            'fleetTotal'		=> $counts['total'][MessageKind::FLEET_TYPE],
+            'tabCounts'			=> json_encode($counts),
+            'spyReportTotal'	=> $spyCounts['total'],
+            'spyReportUnread'	=> $spyCounts['unread'],
+            'MessageCount'		=> $MessageCount,
+            'MessageList'		=> $MessageList,
+            'page'				=> $page,
+            'maxPage'			=> $maxPage,
         ));
 
         $this->display('page.messages.view.tpl');
     }
 
+
+    private static function deleteMessages(int $userId, int $category, int $kind, string $action, array $selected): void
+    {
+        if (!in_array($action, ['deleteall', 'deletetypeall', 'deletemarked', 'deleteunmarked'], true)) {
+            return;
+        }
+        $sent = $category === 999;
+        $where = $sent
+            ? 'message_sender = :id AND message_type NOT IN (15, 50) AND outbox_hidden = 0'
+            : 'message_owner = :id AND message_type <> 15 AND message_deleted IS NULL'
+                .($action === 'deleteall' ? '' : self::tabScope($category, $kind));
+        if ($action === 'deletemarked' || $action === 'deleteunmarked') {
+            $ids = array_filter(array_keys($selected), static fn ($id) => is_int($id) && $id > 0);
+            if (!$ids) {
+                return;
+            }
+            $where .= ' AND message_id '.($action === 'deleteunmarked' ? 'NOT ' : '').'IN ('.implode(',', $ids).')';
+        }
+        $db = Database::get();
+        $params = [':id' => $userId];
+        if (Config::get()->message_delete_behavior != 1) {
+            // Immediate deletion only when there is no other mailbox still showing this row.
+            $otherGone = $sent ? 'message_deleted IS NOT NULL' : '(message_sender = 0 OR message_type = 50 OR outbox_hidden = 1)';
+            $db->delete('DELETE FROM %%MESSAGES%% WHERE '.$where.' AND '.$otherGone, $params);
+        }
+        $change = $sent ? 'outbox_hidden = 1' : 'message_deleted = :now';
+        if (!$sent) {
+            $params[':now'] = TIMESTAMP;
+        }
+        $db->update('UPDATE %%MESSAGES%% SET '.$change.' WHERE '.$where, $params);
+    }
 
     function action()
     {
@@ -153,10 +227,12 @@ class ShowMessagesPage extends AbstractGamePage
         $db = Database::get();
 
         $MessCategory  	= HTTP::_GP('messcat', 100);
-        $page		 	= HTTP::_GP('page', 1);
+        $page		 	= HTTP::_GP('side', 1);
+        $kind			= self::fleetKind($MessCategory, HTTP::_GP('kind', 0));
+        $kindSql		= $kind ? ' AND message_kind = '.$kind : '';
         $messageIDs		= HTTP::_GP('messageID', array());
 
-        $redirectUrl	= 'game.php?page=messages&category='.$MessCategory.'&side='.$page;
+        $redirectUrl	= 'game.php?page=messages&category='.$MessCategory.'&side='.$page.($kind ? '&kind='.$kind : '');
 
 		$action			= false;
 
@@ -182,16 +258,23 @@ class ShowMessagesPage extends AbstractGamePage
         if($action == 'readtypeall' && $MessCategory == 100)
             $action	= 'readall';
 
+        // Sent has its own visibility. An outbox action must never act on the inbox or mark mail read.
+        if ($MessCategory == 999 || in_array($action, ['deleteall', 'deletetypeall', 'deletemarked', 'deleteunmarked'], true)) {
+            self::deleteMessages((int) $USER['id'], $MessCategory, $kind, $action, $messageIDs);
+            $this->redirectTo($redirectUrl);
+            return;
+        }
+
         switch($action)
         {
             case 'readall':
-                $sql = "UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_owner = :userID;";
+                $sql = "UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_owner = :userID AND message_type <> 15;";
                 $db->update($sql, array(
                     ':userID'   => $USER['id']
                 ));
 			break;
             case 'readtypeall':
-                $sql = "UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_owner = :userID AND message_type = :messCategory;";
+                $sql = "UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_owner = :userID AND message_type <> 15 AND message_type = :messCategory".$kindSql.";";
                 $db->update($sql, array(
                     ':userID'       => $USER['id'],
                     ':messCategory' => $MessCategory
@@ -210,92 +293,10 @@ class ShowMessagesPage extends AbstractGamePage
                     $this->redirectTo($redirectUrl);
                 }
 
-                $sql = 'UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_id IN ('.implode(',', array_map('intval', array_keys($messageIDs))).') AND message_owner = :userID;';
+                $sql = 'UPDATE %%MESSAGES%% SET message_unread = 0 WHERE message_id IN ('.implode(',', array_map('intval', array_keys($messageIDs))).') AND message_owner = :userID AND message_type <> 15;';
                 $db->update($sql, array(
                     ':userID'       => $USER['id'],
                 ));
-			break;
-            case 'deleteall':
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = "UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_owner = :userID;";
-                    $db->update($sql, array(
-                        ':timestamp'    => TIMESTAMP,
-                        ':userID'       => $USER['id']
-                    ));
-                } else {
-                    $sql = "DELETE FROM %%MESSAGES%% WHERE message_owner = :userID;";
-                    $db->delete($sql, array(
-                        ':userID'       => $USER['id']
-                    ));
-                }
-			break;
-            case 'deletetypeall':
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = "UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_owner = :userID AND message_type = :messCategory;";
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userID' => $USER['id'],
-                        ':messCategory' => $MessCategory
-                    ));
-                } else {
-                    $sql = "DELETE FROM %%MESSAGES%% WHERE message_owner = :userID AND message_type = :messCategory;";
-                    $db->delete($sql, array(
-                        ':userID' => $USER['id'],
-                        ':messCategory' => $MessCategory
-                    ));
-                }
-			break;
-            case 'deletemarked':
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                $messageIDs	= array_filter($messageIDs, 'is_numeric');
-
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = 'UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_id IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId;';
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userId' => $USER['id'],
-                    ));
-                } else {
-                    $sql = 'DELETE FROM %%MESSAGES%% WHERE message_id IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId;';
-                    $db->delete($sql, array(
-                        ':userId' => $USER['id'],
-                    ));
-                }
-			break;
-            case 'deleteunmarked':
-                if(empty($messageIDs) || !is_array($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                $messageIDs	= array_filter($messageIDs, 'is_numeric');
-
-                if(empty($messageIDs))
-                {
-                    $this->redirectTo($redirectUrl);
-                }
-
-                if(Config::get()->message_delete_behavior == 1) {
-                    $sql = 'UPDATE %%MESSAGES%% SET message_deleted = :timestamp WHERE message_id NOT IN (' . implode(',', array_map('intval', array_keys($messageIDs))) . ') AND message_owner = :userId;';
-                    $db->update($sql, array(
-                        ':timestamp' => TIMESTAMP,
-                        ':userId' => $USER['id'],
-                    ));
-                } else {
-                    $sql = 'DELETE FROM %%MESSAGES%% WHERE message_id NOT IN ('.implode(',', array_map('intval', array_keys($messageIDs))).') AND message_owner = :userId;';
-                    $db->delete($sql, array(
-                        ':userId'       => $USER['id'],
-                    ));
-                }
 			break;
         }
         $this->redirectTo($redirectUrl);
@@ -321,6 +322,7 @@ class ShowMessagesPage extends AbstractGamePage
 		$session->messageToken = NULL;
 
 		PlayerUtil::sendMessage($receiverID, $USER['id'], $senderName, 1, $subject, $text, TIMESTAMP);
+		PlayerTelemetry::action('message.send', target: $receiverID, ref: Database::get()->lastInsertId());
         $this->sendJSON($LNG['mg_message_send']);
     }
 
@@ -363,27 +365,52 @@ class ShowMessagesPage extends AbstractGamePage
         $this->display('page.messages.write.tpl');
     }
 
+    /**
+     * Unread and total messages of each tab and the unread count of the menu badge. Spy reports are on their own
+     * page with their own badge: the Contre-espionnage tab counts only its messages.
+     * Messages of a type with no tab of its own (S19 Système or build queue) still count in "all messages".
+     *
+     * @return array{unread: array<int, int>, total: array<int, int>, menu: int}
+     */
+    private static function categoryCounts(int $userId): array
+    {
+        $db = Database::get();
+
+        $UnRead	= array_fill_keys(array_keys(self::$tabColors), 0);
+        $Total	= $UnRead;
+
+        $sql = "SELECT message_type, SUM(message_unread) as message_unread, COUNT(*) as count FROM %%MESSAGES%% WHERE message_owner = :userID AND message_type <> 15 AND message_deleted IS NULL GROUP BY message_type;";
+        foreach ($db->select($sql, array(':userID' => $userId)) as $CategoryRow)
+        {
+            $UnRead[$CategoryRow['message_type']]	= (int) $CategoryRow['message_unread'];
+            $Total[$CategoryRow['message_type']]	= (int) $CategoryRow['count'];
+        }
+        $UnRead[100]	= array_sum($UnRead);
+        $Total[100]		= array_sum($Total);
+
+        $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userID AND message_type NOT IN (15, 50) AND outbox_hidden = 0;";
+        $Total[999]		= (int) $db->selectSingle($sql, array(':userID' => $userId), 'state');
+
+        return array(
+            'unread'	=> array_intersect_key($UnRead, self::$tabColors),
+            'total'		=> array_intersect_key($Total, self::$tabColors),
+            'menu'		=> $UnRead[100],
+        );
+    }
+
     function show()
     {
         global $USER;
 
         $category      	= HTTP::_GP('category', 0);
         $side			= HTTP::_GP('side', 1);
+        $kind			= self::fleetKind($category, HTTP::_GP('kind', 0));
 
         $db = Database::get();
 
-        $TitleColor    	= array ( 0 => '#FFFF00', 1 => '#FF6699', 2 => '#FF3300', 3 => '#FF9900', 4 => '#773399', 5 => '#009933', 15 => '#6495ed', 50 => '#666600', 99 => '#007070', 100 => '#ABABAB', 999 => '#CCCCCC');
-
-        $sql = "SELECT COUNT(*) as state FROM %%MESSAGES%% WHERE message_sender = :userID AND message_type != 50;";
-        $MessOut = $db->selectSingle($sql, array(
-            ':userID'   => $USER['id']
-        ), 'state');
-
         $OperatorList	= array();
-        $Total			= array(0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 15 => 0, 50 => 0, 99 => 0, 100 => 0, 999 => 0);
-        $UnRead			= array(0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 15 => 0, 50 => 0, 99 => 0, 100 => 0, 999 => 0);
 
-        $sql = "SELECT username, email FROM %%USERS%% WHERE universe = :universe AND authlevel != :authlevel ORDER BY username ASC;";
+        $sql = "SELECT id, username, authlevel FROM %%USERS%% WHERE universe = :universe AND authlevel != :authlevel ORDER BY username ASC;";
         $OperatorResult = $db->select($sql, array(
             ':universe'     => Universe::current(),
             ':authlevel'    => AUTH_USR
@@ -391,31 +418,19 @@ class ShowMessagesPage extends AbstractGamePage
 
         foreach($OperatorResult as $OperatorRow)
         {
-            $OperatorList[$OperatorRow['username']]	= $OperatorRow['email'];
+            // Staff e-mails are never shown to players: name, role and an in-game private message link only.
+            $OperatorList[$OperatorRow['username']]	= array('id' => (int) $OperatorRow['id'], 'role' => $GLOBALS['LNG']['user_level_'.StaffRoles::normalize((int) $OperatorRow['authlevel'])]);
         }
 
-        $sql = "SELECT message_type, SUM(message_unread) as message_unread, COUNT(*) as count FROM %%MESSAGES%% WHERE message_owner = :userID AND message_deleted IS NULL GROUP BY message_type;";
-        $CategoryResult = $db->select($sql, array(
-            ':userID'   => $USER['id']
-        ));
-
-        foreach ($CategoryResult as $CategoryRow)
-        {
-            $UnRead[$CategoryRow['message_type']]	= $CategoryRow['message_unread'];
-            $Total[$CategoryRow['message_type']]	= $CategoryRow['count'];
-        }
-
-        $UnRead[100]	= array_sum($UnRead);
-        $Total[100]		= array_sum($Total);
-        $Total[999]		= $MessOut;
+        $counts = self::categoryCounts((int) $USER['id']);
 
         $CategoryList        = array();
 
-        foreach($TitleColor as $CategoryID => $CategoryColor) {
+        foreach(self::$tabColors as $CategoryID => $CategoryColor) {
             $CategoryList[$CategoryID]	= array(
                 'color'		=> $CategoryColor,
-                'unread'	=> $UnRead[$CategoryID],
-                'total'		=> $Total[$CategoryID],
+                'unread'	=> $counts['unread'][$CategoryID],
+                'total'		=> $counts['total'][$CategoryID],
             );
         }
 
@@ -425,6 +440,7 @@ class ShowMessagesPage extends AbstractGamePage
             'OperatorList'	=> $OperatorList,
             'category'		=> $category,
             'side'			=> $side,
+            'kind'			=> $kind,
         ));
 
         $this->display('page.messages.default.tpl');

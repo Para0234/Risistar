@@ -1,5 +1,5 @@
-{function name=empire_qty n=0 class=""}
-<td class="empire-qty{$class}" data-value="{$n}" title="{$n|number}">{$n|number}</td>
+{function name=empire_qty n=0 class="" bonus="" total=""}
+<td class="empire-qty{$class}" data-value="{$n}" title="{$n|number}{if $total} · {$total}{/if}">{$n|number}{if $bonus} <small class="spy-bonus">{$bonus}</small>{/if}</td>
 {/function}
 <div class="empire-wrap" data-extra="{$extraParam|escape:'html'}" data-query="{$queryBase|escape:'html'}">
 {if $columns|@count == 0}
@@ -31,7 +31,7 @@
 <table class="empire-table" style="--empire-preferred-width: {$colspan*140 + 80}px">
 	<thead>
 		<tr>
-			<th colspan="{$colspan}"><span class="empire-sticky-title">{$LNG.spy_title}</span></th>
+			<th colspan="{$colspan}" class="empire-title-cell"><div class="empire-title-bar"><span class="empire-sticky-title">{$LNG.spy_title}</span><span class="empire-page-nav" hidden><button type="button" class="empire-page-btn empire-page-prev" title="{$LNG.empire_page_prev}" aria-label="{$LNG.empire_page_prev}">&lsaquo;</button><button type="button" class="empire-page-btn empire-page-next" title="{$LNG.empire_page_next}" aria-label="{$LNG.empire_page_next}">&rsaquo;</button></span></div></th>
 		</tr>
 		<tr class="empire-colhead spy-planet-head">
 			<th class="empire-settings-cell" rowspan="2">
@@ -152,7 +152,7 @@
 				{if $amount === null}
 				<td class="spy-unscanned{if $columns[$amount@index].is_new} spy-col-new{/if}"></td>
 				{else}
-				{empire_qty n=$amount class="{if $columns[$amount@index].is_new} spy-col-new{/if}"}
+				{empire_qty n=$amount bonus=$row.bonuses[$amount@index] total=$row.totals[$amount@index] class="{if $columns[$amount@index].is_new} spy-col-new{/if}"}
 				{/if}
 			{/foreach}
 		</tr>

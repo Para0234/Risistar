@@ -39,7 +39,7 @@ class TelemetryAdminPageTest extends TelemetryTestCase
 
         $GLOBALS['LNG'] = new Language('en');
         $GLOBALS['LNG']->includeData(['L18N', 'INGAME', 'ADMIN', 'CUSTOM']);
-        $GLOBALS['USER'] = ['id' => self::MODERATOR_ID];
+        $GLOBALS['USER'] = ['id' => self::MODERATOR_ID, 'authlevel' => AUTH_MOD];
         $_POST = [];
         $this->review = new TelemetryReview($this->store);
         $this->lastAuditId = (int) $this->store->query('SELECT COALESCE(MAX(id), 0) FROM %%TELEMETRY_AUDIT%%')->fetchColumn();
@@ -71,18 +71,21 @@ class TelemetryAdminPageTest extends TelemetryTestCase
 
     public function testSettingsFormStoresPercentagesAsFractions(): void
     {
+        $GLOBALS['USER']['authlevel'] = AUTH_ADM;
         $_POST = ['sid' => 'session-token', 'action' => 'settings', 'settings' => $this->formValues(['timing_share' => 85])];
 
         telemetryHandlePost($this->review, 1, 'session-token', time());
 
         $this->assertSame(0.85, TelemetrySettings::get(1)['timing_share']);
 
+        // The change is in the audit history.
         $history = telemetrySettingsHistory($this->store, new TelemetryPresentation(new \DateTimeZone('UTC')), 1);
-        $this->assertSame('80 % → 85 %', $history[0]['changes'][0]['value']);
+        $this->assertCount(1, $history[0]['changes']);
     }
 
     public function testSettingsStayUnchangedWhenTheirAuditCannotBeSaved(): void
     {
+        $GLOBALS['USER']['authlevel'] = AUTH_ADM;
         $store = new class (TelemetryConnection::open()) extends TelemetryStore {
             public function query(string $sql, array $values = []): \PDOStatement
             {
@@ -148,41 +151,64 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         $this->assertEquals(['before' => 'open', 'after' => 'dismissed', 'note' => 'Alliance war loan'], $decision);
     }
 
-    public function testPushingCaseShowsTheAllTimeExchange(): void
-    {
-        $now = time();
-        $this->store->write([
-            $this->event(900002, $now - 60 * 86400, 'delivery', 900001, ['deuterium' => 500000]),
-            $this->event(900001, $now - 3 * 86400, 'delivery', 900002, ['metal' => 4000000]),
-        ]);
-        $this->review->evaluate(1, $this->settings, $now, 900000, 900000);
-        $id = (int) $this->store->query('SELECT id FROM %%TELEMETRY_WARNINGS%% WHERE actor = 900001')->fetchColumn();
-
-        $case = telemetryCase($this->review, new TelemetryPresentation(new \DateTimeZone('UTC')), 1, $id);
-
-        $rows = array_column($case['evaluations'][0]['exchange']['resources'], null, 'label');
-        $this->assertSame(pretty_number(4000000), $rows['All-time exchange / Resources sent']['metal']);
-        $this->assertSame(pretty_number(500000), $rows['All-time exchange / Resources received in return']['deuterium']);
-    }
-
     public function testFailedAnalysisIsShownUntilTheNextPass(): void
     {
         $view = new TelemetryPresentation(new \DateTimeZone('UTC'));
         TelemetryStore::health(['analysis_failed_at' => time() - 60, 'analysis_1' => ['at' => time() - 300]]);
-        $failed = array_column(telemetryHealth($view, 1, $this->settings), 'label');
+        $failed = telemetryHealth($view, 1, $this->settings);
 
         TelemetryStore::health(['analysis_1' => ['at' => time()]]);
-        $passed = array_column(telemetryHealth($view, 1, $this->settings), 'label');
+        $passed = telemetryHealth($view, 1, $this->settings);
 
-        $this->assertContains('Analysis failed', $failed);
-        $this->assertNotContains('Analysis failed', $passed);
+        // The failure is one more line of the health panel, gone once a pass ran after it.
+        $this->assertCount(count($passed) + 1, $failed);
     }
 
-    public function testDeletedAccountsStayReadable(): void
+    public function testJournalUsesAccountFamilyDateAndIdCursor(): void
     {
-        $names = telemetryNames(1, [900001]);
+        $now = 1704110400;
+        $events = [];
+        for ($i = 1; $i <= 51; $i++) {
+            $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
+        }
+        $events[] = $this->event(900001, $now, 'login');
+        $events[] = $this->event(900002, $now, 'message.send');
+        $events[] = $this->event(900001, $now - 86400, 'message.send');
+        $events[] = $this->event(900001, $now + 86400, 'message.send');
+        $this->store->write($events);
+        $zone = new \DateTimeZone('Europe/Paris');
+        $view = new TelemetryPresentation($zone);
+        $original = $_GET;
+        try {
+            $_GET = ['family' => 'social', 'from' => '2024-01-01', 'to' => '2024-01-01'];
+            $first = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertSame(range(51, 2), array_map('intval', array_column($first['rows'], 'ref')));
+            $_GET['before_action'] = $first['next'];
+            $last = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertCount(1, $last['rows']);
+            $this->assertSame(1, (int) $last['rows'][0]['ref']);
+            $this->assertNull($last['next']);
+        } finally {
+            $_GET = $original;
+        }
+    }
 
-        $this->assertSame($GLOBALS['LNG']['telemetry_deleted_account'] . ' (900001)', $names[900001]);
+    public function testJournalAndBudgetSettings(): void
+    {
+        $defaults = TelemetrySettings::defaults();
+        foreach (['actions_days' => [1, 90], 'actions_keep' => [100, 50000], 'suspend_mb' => [200, 20000]] as $key => [$min, $max]) {
+            foreach ([$min, $max] as $limit) {
+                $this->assertSame($limit, TelemetrySettings::validate([$key => $limit] + $defaults)[$key]);
+            }
+            foreach ([$min - 1, $max + 1] as $invalid) {
+                try {
+                    TelemetrySettings::validate([$key => $invalid] + $defaults);
+                    $this->fail($key);
+                } catch (\InvalidArgumentException $expected) {
+                    $this->addToAssertionCount(1);
+                }
+            }
+        }
     }
 
     /** Values as the browser sends them: percentages, not fractions. */

@@ -63,12 +63,18 @@ class ShowResearchPage extends AbstractGamePage
 
 		$db = Database::get();
 
+		if (!ResourceUpdate::researchAsRead($USER)) {
+			return false;
+		}
+
 		// Refund and queue-clear must land together, else the refund can be replayed.
 		$db->beginTransaction();
 		try
 		{
 			$elementId		= $USER['b_tech_id'];
 			$costResources	= BuildFunctions::getElementPrice($USER, $PLANET, $elementId);
+			// Only research_cancel_refund % of the paid price comes back (100 % keeps the old full refund).
+			$costResources	= BuildFunctions::getRefund($costResources, BuildFunctions::cancelRefundRatio('research_cancel_refund', 100));
 
 			if($PLANET['id'] == $USER['b_tech_planet'])
 			{
@@ -106,7 +112,7 @@ class ShowResearchPage extends AbstractGamePage
 			$USER['b_tech']      		= 0;
 			$USER['b_tech_planet']		= 0;
 
-			array_shift($CurrentQueue);
+			$order = array_shift($CurrentQueue);
 
 			if (count($CurrentQueue) == 0) {
 				$USER['b_tech_queue']	= '';
@@ -122,17 +128,20 @@ class ShowResearchPage extends AbstractGamePage
 						continue;
 
 					if($ListIDArray[4] != $PLANET['id']) {
-						$sql = "SELECT :resource6, :resource31, id FROM %%PLANETS%% WHERE id = :id;";
+						$sql = "SELECT ".$resource[6].", ".$resource[31].", id FROM %%PLANETS%% WHERE id = :id;";
 						$CPLANET = $db->selectSingle($sql, array(
-							':resource6'	=> $resource[6],
-							':resource31'	=> $resource[31],
 							':id'			=> $ListIDArray[4]
 						));
 					} else
 						$CPLANET		= $PLANET;
 
+					// The planet was deleted: its order is dropped once it is next
+					if(empty($CPLANET))
+						$CPLANET		= $PLANET;
+
 					$CPLANET[$resource[31].'_inter']	= $this->ecoObj->getNetworkLevel($USER, $CPLANET);
-					$BuildEndTime       				+= BuildFunctions::getBuildingTime($USER, $CPLANET, NULL, $ListIDArray[0]);
+					$ListIDArray[2] = BuildFunctions::getBuildingTime($USER, $CPLANET, $ListIDArray[0], null, false, $ListIDArray[1]);
+					$BuildEndTime += $ListIDArray[2];
 					$ListIDArray[3]						= $BuildEndTime;
 					$NewCurrentQueue[]					= $ListIDArray;
 				}
@@ -159,6 +168,7 @@ class ShowResearchPage extends AbstractGamePage
 			throw $e;
 		}
 
+		PlayerTelemetry::action('research.cancel', $order[4], element: $elementId, amount: $order[1]);
 		return true;
 	}
 
@@ -172,19 +182,15 @@ class ShowResearchPage extends AbstractGamePage
 			return false;
 		}
 
-		$ActualCount   = count($CurrentQueue);
-		if ($ActualCount <= 1)
-		{
-			return $this->CancelBuildingFromQueue();
-		}
-
-		if(!isset($CurrentQueue[$QueueID - 2]))
+		if(!isset($CurrentQueue[$QueueID - 1]))
 		{
 			return false;
 		}
-			
-		$elementId 		= $CurrentQueue[$QueueID - 2][0];
+
+		// $QueueID counts from 1: the removed order and the later orders of the same research go.
+		$elementId 		= $CurrentQueue[$QueueID - 1][0];
 		$BuildEndTime	= $CurrentQueue[$QueueID - 2][3];
+		$order = $CurrentQueue[$QueueID - 1];
 		unset($CurrentQueue[$QueueID - 1]);
 		$NewCurrentQueue	= array();
 		foreach($CurrentQueue as $ID => $ListIDArray)
@@ -198,18 +204,21 @@ class ShowResearchPage extends AbstractGamePage
 				if($ListIDArray[4] != $PLANET['id']) {
 					$db = Database::get();
 
-					$sql = "SELECT :resource6, :resource31 FROM %%PLANETS%% WHERE id = :id;";
+					$sql = "SELECT ".$resource[6].", ".$resource[31].", id FROM %%PLANETS%% WHERE id = :id;";
 					$CPLANET = $db->selectSingle($sql, array(
-						':resource6'	=> $resource[6],
-						':resource31'	=> $resource[31],
 						':id'			=> $ListIDArray[4]
 					));
 				} else
 					$CPLANET				= $PLANET;
+
+				// The planet was deleted: its order is dropped once it is next
+				if(empty($CPLANET))
+					$CPLANET				= $PLANET;
 				
 				$CPLANET[$resource[31].'_inter']	= $this->ecoObj->getNetworkLevel($USER, $CPLANET);
 				
-				$BuildEndTime       += BuildFunctions::getBuildingTime($USER, $CPLANET, NULL, $ListIDArray[0]);
+				$ListIDArray[2] = BuildFunctions::getBuildingTime($USER, $CPLANET, $ListIDArray[0], null, false, $ListIDArray[1]);
+				$BuildEndTime += $ListIDArray[2];
 				$ListIDArray[3]		= $BuildEndTime;
 				$NewCurrentQueue[]	= $ListIDArray;				
 			}
@@ -220,6 +229,7 @@ class ShowResearchPage extends AbstractGamePage
 		else
 			$USER['b_tech_queue'] = "";
 
+		PlayerTelemetry::action('research.remove', $order[4], element: $elementId, amount: $order[1]);
 		return true;
 	}
 
@@ -306,6 +316,7 @@ class ShowResearchPage extends AbstractGamePage
 			$CurrentQueue[]				= array($elementId, $BuildLevel, $elementTime, $BuildEndTime, $PLANET['id']);
 			$USER['b_tech_queue']		= serialize($CurrentQueue);
 		}
+		PlayerTelemetry::action('research.add', $PLANET['id'], element: $elementId, amount: $BuildLevel);
 		return true;
 	}
 
@@ -330,7 +341,7 @@ class ShowResearchPage extends AbstractGamePage
 			$quickinfo[$BuildArray[0]]	= $BuildArray[1];
 			
 			if($BuildArray[4] != $PLANET['id'])
-				$PlanetName		= $USER['PLANETS'][$BuildArray[4]]['name'];
+				$PlanetName		= $USER['PLANETS'][$BuildArray[4]]['name'] ?? '';
 				
 			$scriptData[] = array(
 				'element'	=> $BuildArray[0], 
@@ -353,7 +364,13 @@ class ShowResearchPage extends AbstractGamePage
 		
 		if ($PLANET[$resource[31]] == 0)
 		{
-			$this->printMessage($LNG['bd_lab_required']);
+			$this->assign(array(
+				'emptyTitle'	=> $LNG['tech'][31],
+				'emptyImage'	=> 124,
+				'emptyLabel'	=> sprintf($LNG['bd_lab_required'], $LNG['bd_here'][$PLANET['planet_type'] == 3 ? 3 : 1]),
+			));
+			$this->display('page.emptyState.default.tpl');
+			return;
 		}
 			
 		$TheCommand		= HTTP::_GP('cmd','');
@@ -364,8 +381,7 @@ class ShowResearchPage extends AbstractGamePage
 
 		if(!empty($TheCommand) && $_SERVER['REQUEST_METHOD'] === 'POST' && $USER['urlaubs_modus'] == 0)
 		{
-			$telemetryBefore = $USER['b_tech_queue'];
-			switch($TheCommand)
+			switch(ResourceUpdate::researchAsRead($USER) ? $TheCommand : '')
 			{
 				case 'cancel':
 					$this->CancelBuildingFromQueue();
@@ -378,9 +394,6 @@ class ShowResearchPage extends AbstractGamePage
 				break;
 			}
 			
-			if ($telemetryBefore !== $USER['b_tech_queue']) {
-				PlayerTelemetry::action('queue.research');
-			}
 			$this->redirectTo('game.php?page=research');
 		}
 		

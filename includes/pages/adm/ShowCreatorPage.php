@@ -17,9 +17,15 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
+// Account, planet and moon creation is reserved to administrators.
+if (!StaffRoles::isAdmin((int) $USER['authlevel'])) throw new Exception("Permission error!");
 
 function ShowCreatorPage()
 {
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
 	global $LNG, $USER;
 
 	$template	= new template();
@@ -45,44 +51,47 @@ function ShowCreatorPage()
 				$ExistsUser 	= $GLOBALS['DATABASE']->getFirstCell("SELECT (SELECT COUNT(*) FROM ".USERS." WHERE universe = ".Universe::getEmulated()." AND username = '".$GLOBALS['DATABASE']->sql_escape($UserName)."') + (SELECT COUNT(*) FROM ".USERS_VALID." WHERE universe = ".Universe::getEmulated()." AND username = '".$GLOBALS['DATABASE']->sql_escape($UserName)."')");
 				$ExistsMails	= $GLOBALS['DATABASE']->getFirstCell("SELECT (SELECT COUNT(*) FROM ".USERS." WHERE universe = ".Universe::getEmulated()." AND (email = '".$GLOBALS['DATABASE']->sql_escape($UserMail)."' OR email_2 = '".$GLOBALS['DATABASE']->sql_escape($UserMail)."')) + (SELECT COUNT(*) FROM ".USERS_VALID." WHERE universe = ".Universe::getEmulated()." AND email = '".$GLOBALS['DATABASE']->sql_escape($UserMail)."')");
 
-				$errors	= "";
+				$errors = [];
 
 				$config	= Config::get(Universe::getEmulated());
 
 				if (!PlayerUtil::isMailValid($UserMail))
-					$errors .= $LNG['invalid_mail_adress'];
+					$errors[] = $LNG['invalid_mail_adress'];
 					
 				if (empty($UserName))
-					$errors .= $LNG['empty_user_field'];
+					$errors[] = $LNG['empty_user_field'];
 										
 				if (strlen($UserPass) < 6)
-					$errors .= $LNG['password_lenght_error'];
+					$errors[] = $LNG['password_lenght_error'];
 					
 				if ($UserPass != $UserPass2)
-					$errors .= $LNG['different_passwords'];				
+					$errors[] = $LNG['different_passwords'];
 					
 				if ($UserMail != $UserMail2)
-					$errors .= $LNG['different_mails'];
+					$errors[] = $LNG['different_mails'];
 					
 				if (!PlayerUtil::isNameValid($UserName))
-					$errors .= $LNG['user_field_specialchar'];				
+					$errors[] = $LNG['user_field_specialchar'];
 										
 				if ($ExistsUser != 0)
-					$errors .= $LNG['user_already_exists'];
+					$errors[] = $LNG['user_already_exists'];
 
 				if ($ExistsMails != 0)
-					$errors .= $LNG['mail_already_exists'];
+					$errors[] = $LNG['mail_already_exists'];
 				
 				if (!PlayerUtil::isPositionFree(Universe::getEmulated(), $Galaxy, $System, $Planet)) {
-					$errors .= $LNG['planet_already_exists'];
+					$errors[] = $LNG['planet_already_exists'];
 				}	
 				
 				if ($Galaxy > $config->max_galaxy || $System > $config->max_system || $Planet > $config->max_planets) {
-					$errors .= $LNG['po_complete_all2'];
+					$errors[] = $LNG['po_complete_all2'];
 				}
 
+				if (!StaffRoles::isAssignable($UserAuth))
+					$errors[] = $LNG['ad_authlevel_error_invalid'];
+
 				if (!empty($errors)) {
-					$template->message($errors, '?page=create&mode=user', 10, true);
+					$template->message(implode('<br>', $errors), '?page=create&mode=user', 10, true);
 					exit;
 				}
 
@@ -96,17 +105,11 @@ function ShowCreatorPage()
 				exit;
 			}
 
+			// Joueur / Modérateur / Administrateur only (legacy Opérateur is no longer offered).
 			$AUTH			= array();
-			$AUTH[AUTH_USR]	= $LNG['user_level_'.AUTH_USR];
-			
-			if($USER['authlevel'] >= AUTH_OPS)
-				$AUTH[AUTH_OPS]	= $LNG['user_level_'.AUTH_OPS];
-				
-			if($USER['authlevel'] >= AUTH_MOD)
-				$AUTH[AUTH_MOD]	= $LNG['user_level_'.AUTH_MOD];
-				
-			if($USER['authlevel'] >= AUTH_ADM)
-				$AUTH[AUTH_ADM]	= $LNG['user_level_'.AUTH_ADM];
+			foreach (StaffRoles::ASSIGNABLE as $rank) {
+				$AUTH[$rank]	= $LNG['user_level_'.$rank];
+			}
 				
 			
 			$template->assign_vars(array(	
@@ -133,7 +136,8 @@ function ShowCreatorPage()
 			{
 				$PlanetID  	= HTTP::_GP('add_moon', 0);
 				$MoonName  	= HTTP::_GP('name', '', UTF8_SUPPORT);
-				$Diameter	= HTTP::_GP('diameter', 0);
+				$Diameter = isset($_POST['diameter_check']) ? null : AdminInput::number('diameter', 65535, 1);
+				$fields = ($_POST['field_max'] ?? '') === '' ? 1 : AdminInput::number('field_max', 65535, 1);
 			
 				$MoonPlanet	= $GLOBALS['DATABASE']->getFirstRow("SELECT temp_max, temp_min, id_luna, galaxy, `system`, planet, planet_type, destruyed, id_owner FROM ".PLANETS." WHERE id = '".$PlanetID."' AND universe = '".Universe::getEmulated()."' AND planet_type = '1' AND destruyed = '0';");
 
@@ -144,10 +148,7 @@ function ShowCreatorPage()
 
 				$moonId	= PlayerUtil::createMoon(Universe::getEmulated(), $MoonPlanet['galaxy'], $MoonPlanet['system'],
 					$MoonPlanet['planet'], $MoonPlanet['id_owner'], 20,
-					(($_POST['diameter_check'] == 'on') ? NULL : $Diameter), $MoonName);
-
-
-
+					$Diameter, $MoonName, $fields);
 				if($moonId !== false)
 				{
 					$template->message($LNG['mo_moon_added'], '?page=create&mode=moon', 3, true);
@@ -183,35 +184,24 @@ function ShowCreatorPage()
 				$Galaxy      = HTTP::_GP('galaxy', 0);
 				$System      = HTTP::_GP('system', 0);
 				$Planet      = HTTP::_GP('planet', 0);
-				$name        = HTTP::_GP('name', '', UTF8_SUPPORT);
-				$field_max   = HTTP::_GP('field_max', 0);
+				$name = AdminInput::name('name', 20, true);
+				$field_max = ($_POST['field_max'] ?? '') === '' ? 0 : AdminInput::number('field_max', 65535);
 
-				$config			= Config::get(Universe::getEmulated());
-
-				if ($Galaxy > $config->max_galaxy || $System > $config->max_system || $Planet > $config->max_planets) {
-					$template->message($LNG['po_complete_all2'], '?page=create&mode=planet', 3, true);
-					exit;					
-				}
-				
 				$ISUser		= $GLOBALS['DATABASE']->getFirstRow("SELECT id, authlevel FROM ".USERS." WHERE id = '".$id."' AND universe = '".Universe::getEmulated()."';");
-				if(!PlayerUtil::checkPosition(Universe::getEmulated(), $Galaxy, $System, $Planet) || !isset($ISUser)) {
+				if(!PlayerUtil::checkPosition(Universe::getEmulated(), $Galaxy, $System, $Planet) || !$ISUser) {
 					$template->message($LNG['po_complete_all'], '?page=create&mode=planet', 3, true);
 					exit;
 				}
 
-				$planetId	= PlayerUtil::createPlanet($Galaxy, $System, $Planet, Universe::getEmulated(), $id, NULL, false, $ISUser['authlevel']);
+				$planetId	= PlayerUtil::createPlanet($Galaxy, $System, $Planet, Universe::getEmulated(), $id, $name, false, $ISUser['authlevel']);
+				if ($planetId === false) {
+					$template->message($LNG['planet_already_exists'], '?page=create&mode=planet', 3, true);
+					exit;
+				}
 						
-				$SQL  = "UPDATE ".PLANETS." SET ";
-				
-				if ($_POST['diameter_check'] != 'on' || $field_max > 0)
-					$SQL .= "field_max = '".$field_max."' ";
-			
-				if (!empty($name))
-					$SQL .= ", name = '".$GLOBALS['DATABASE']->sql_escape($name)."' ";
-
-				$SQL .= "WHERE ";
-				$SQL .= "id = '".$planetId."'";
-				$GLOBALS['DATABASE']->query($SQL);
+				if ($field_max > 0) {
+					$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET field_max = ".$field_max." WHERE id = ".(int) $planetId);
+				}
 
 				$template->message($LNG['po_complete_succes'], '?page=create&mode=planet', 3, true);
 				exit;

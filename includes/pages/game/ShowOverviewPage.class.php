@@ -71,14 +71,43 @@ class ShowOverviewPage extends AbstractGamePage
 		$fleetTableObj = new FlyingFleetsTable;
 		$fleetTableObj->setUser($USER['id']);
 		$fleetTableObj->setPlanet($PLANET['id']);
-		return $fleetTableObj->renderTable();
+		$fleets = $fleetTableObj->renderTable();
+		foreach (CorsairMoons::events($USER) as $moon) {
+			$fleets[$moon['moon_arrival'].$moon['id']] = $this->moonEvent($moon);
+		}
+		ksort($fleets);
+		return $fleets;
+	}
+
+	// A mobile moon in the event list: the account's own on its way, another's on its way to or over its planet.
+	private function moonEvent(array $moon)
+	{
+		global $LNG, $USER;
+		$own = $moon['id_owner'] == $USER['id'];
+		$class = $own ? 'owndeploy' : 'hold';
+		$coords = GetTargetAddressLink(array('fleet_end_galaxy' => $moon['galaxy'], 'fleet_end_system' => $moon['system'],
+			'fleet_end_planet' => $moon['planet']), $class);
+		$name = htmlspecialchars($moon['name'], ENT_QUOTES, 'UTF-8');
+		$corsair = htmlspecialchars($moon['username'], ENT_QUOTES, 'UTF-8');
+		if ($own) {
+			$text = sprintf($LNG['cm_event_own'], $name, $coords);
+		} elseif (CorsairMoons::away($moon)) {
+			$text = sprintf($LNG['cm_event_coming'], $corsair, $name, $coords);
+		} else {
+			$text = sprintf($LNG['cm_event_over'], $corsair, $name, $coords,
+				_date($LNG['php_tdformat'], $moon['moon_arrival'], $USER['timezone']));
+		}
+		return array(
+			'text'			=> '<span class="flight '.$class.'">'.$text.'</span>',
+			'returntime'	=> $moon['moon_arrival'],
+			'resttime'		=> max(0, $moon['moon_arrival'] - TIMESTAMP),
+		);
 	}
 	
 	function show()
 	{
 		global $LNG, $PLANET, $USER;
 		
-		$AdminsOnline 	= array();
 		$chatOnline 	= array();
 		$AllPlanets		= array();
 		$Moon 			= array();
@@ -109,11 +138,23 @@ class ShowOverviewPage extends AbstractGamePage
 		}
 		
 		if ($PLANET['id_luna'] != 0) {
-			$sql = "SELECT id, name FROM %%PLANETS%% WHERE id = :lunaID;";
+			// The mobile moon of a Corsair can stop over a planet of someone else.
+			$sql = "SELECT id, name, image FROM %%PLANETS%% WHERE id = :lunaID AND id_owner = :userID;";
             $Moon = $db->selectSingle($sql, array(
-                ':lunaID'   => $PLANET['id_luna']
+                ':lunaID'   => $PLANET['id_luna'],
+                ':userID'   => $USER['id']
             ));
         }
+
+		$moonMove = false;
+		if ($PLANET['moon_role'] == CorsairMoons::MOBILE && Corsairs::hasClass($USER)) {
+			$moonMove = CorsairMoons::away($PLANET)
+				? array('arrival' => _date($LNG['php_tdformat'], $PLANET['moon_arrival'], $USER['timezone']))
+				// Its owner's planets and the lairs in a list; players' planets, too many for one, by their coordinates.
+				: array('arrival' => false, 'typed' => CorsairMoons::playersAllowed($USER['universe']),
+					'targets' => array_values(array_filter(CorsairMoons::destinations($USER),
+						fn ($stop) => $stop['id_owner'] == $USER['id'] || !empty($stop['lair_tier']))));
+		}
 			
 		if ($PLANET['b_building'] - TIMESTAMP > 0) {
 			$Queue			= unserialize($PLANET['b_building_id']);
@@ -160,17 +201,6 @@ class ShowOverviewPage extends AbstractGamePage
 		}
 		
 		
-		$sql = "SELECT id,username FROM %%USERS%% WHERE universe = :universe AND onlinetime >= :onlinetime AND authlevel > :authlevel;";
-        $onlineAdmins = $db->select($sql, array(
-            ':universe'     => Universe::current(),
-            ':onlinetime'   => TIMESTAMP-10*60,
-            ':authlevel'    => AUTH_USR
-        ));
-
-        foreach ($onlineAdmins as $AdminRow) {
-			$AdminsOnline[$AdminRow['id']]	= $AdminRow['username'];
-		}
-
         $sql = "SELECT userName FROM %%CHAT_ON%% WHERE dateTime > DATE_SUB(NOW(), interval 2 MINUTE) AND channel = 0";
         $chatUsers = $db->select($sql);
 
@@ -208,8 +238,12 @@ class ShowOverviewPage extends AbstractGamePage
 			':statType'	=> 1
 		));
 
+		require_once 'includes/classes/class.statbuilder.php';
 		if(empty($statData) || $statData['total_rank'] == 0) {
 			$rankInfo	= "-";
+		} elseif (statbuilder::unranked($USER)) {
+			// Listed without points, like the ranking: a dash out of the ranked players.
+			$rankInfo	= '– ('.$LNG['ov_place'].' – '.$LNG['ov_of'].' '.pretty_number($config->users_amount).')';
 		} else {
 			$rankInfo	= sprintf($LNG['ov_userrank_info'], pretty_number($statData['total_points']), $LNG['ov_place'],
 				$statData['total_rank'], $statData['total_rank'], $LNG['ov_of'], $config->users_amount);
@@ -220,6 +254,7 @@ class ShowOverviewPage extends AbstractGamePage
 			'is_news'					=> $config->OverviewNewsFrame,
 			'news'						=> makebr($config->OverviewNewsText),
 			'planetname'				=> $PLANET['name'],
+			'defaultName'				=> PlayerUtil::hasDefaultName($PLANET['name'], $LNG),
 			'planetimage'				=> $PLANET['image'],
 			'galaxy'					=> $PLANET['galaxy'],
 			'system'					=> $PLANET['system'],
@@ -229,9 +264,9 @@ class ShowOverviewPage extends AbstractGamePage
 			'userid'					=> $USER['id'],
 			'buildInfo'					=> $buildInfo,
 			'Moon'						=> $Moon,
+			'moonMove'					=> $moonMove,
 			'fleets'					=> $this->GetFleets(),
 			'AllPlanets'				=> $AllPlanets,
-			'AdminsOnline'				=> $AdminsOnline,
 			'teamspeakData'				=> $this->GetTeamspeakData(),
 			'messages'					=> ($Messages > 0) ? (($Messages == 1) ? $LNG['ov_have_new_message'] : sprintf($LNG['ov_have_new_messages'], pretty_number($Messages))): false,
 			'planet_diameter'			=> pretty_number($PLANET['diameter']),
@@ -279,12 +314,37 @@ class ShowOverviewPage extends AbstractGamePage
                     ':newName'  => $newname,
                     ':planetID' => $PLANET['id']
                 ));
+				if ($db->rowCount()) {
+					PlayerTelemetry::action('planet.rename', $PLANET['id']);
+				}
 
                 $this->sendJSON(array('message' => $LNG['ov_newname_done'], 'error' => false));
 			}
 		}
 	}
 	
+	function randomName()
+	{
+		require_once 'includes/classes/PlanetNames.class.php';
+		$this->sendJSON(array('name' => PlanetNames::random()));
+	}
+
+	function moveMoon()
+	{
+		global $LNG, $PLANET, $USER;
+
+		try {
+			$target = HTTP::_GP('galaxy', 0) > 0
+				? CorsairMoons::planetAt($USER, HTTP::_GP('galaxy', 0), HTTP::_GP('system', 0), HTTP::_GP('planet', 0))
+				: HTTP::_GP('target', 0);
+			CorsairMoons::move($USER, (int) $PLANET['id'], $target);
+			PlayerTelemetry::action('fleet.moon', $PLANET['id'], ref: $target);
+		} catch (DomainException $e) {
+			$this->sendJSON(array('ok' => false, 'message' => $LNG[$e->getMessage()]));
+		}
+		$this->sendJSON(array('ok' => true, 'message' => $LNG['cm_moved']));
+	}
+
 	function delete() 
 	{
 		global $LNG, $PLANET, $USER;
@@ -310,15 +370,13 @@ class ShowOverviewPage extends AbstractGamePage
 				$this->sendJSON(array('message' => $LNG['ov_wrong_pass']));
 			} else {
                 // Flush the economy while the current planet row still exists.
-                // SavePlanetToDB() writes one joined UPDATE keyed on
-                // "p.id = :planetId AND u.id = :userId", so once that row is gone the
-                // statement matches nothing and the save is silently dropped - including
-                // the %%USERS%% columns (darkmatter, b_tech*) it also carries, which have
-                // nothing to do with the abandoned planet. Only the else branch below
-                // deletes the current row, so only abandoning a moon loses data; the
-                // planet branch flags it destruyed for the cleaner cronjob and deletes
-                // the moon instead. sendJSON() saves again below, but save() is guarded
-                // by $saved and correctly no-ops there.
+                // SavePlanetToDB() locks the planet row and writes it before the user
+                // row (darkmatter, b_tech*), in one transaction. Once the row is gone the
+                // planet UPDATE matches nothing, so a later save would lose this
+                // request's planet changes. Only the else branch below deletes the
+                // current row (abandoning a moon); the planet branch flags it destruyed
+                // for the cleaner cronjob and deletes the moon instead. sendJSON() saves
+                // again below, but save() is guarded by $saved and no-ops there.
                 $this->save();
 
                 if($PLANET['planet_type'] == 1) {
@@ -327,9 +385,13 @@ class ShowOverviewPage extends AbstractGamePage
                         ':time'   => TIMESTAMP+ 86400,
                         ':planetID' => $PLANET['id'],
                     ));
-                    $sql = "DELETE FROM %%PLANETS%% WHERE id = :lunaID;";
+                    // A mobile moon over it leaves for another stop; only a moon of the player goes with the planet.
+                    CorsairMoons::release(array($PLANET['id']));
+                    $sql = "DELETE FROM %%PLANETS%% WHERE id = :lunaID AND id_owner = :userID AND moon_role != :mobile;";
                     $db->delete($sql, array(
-                        ':lunaID' => $PLANET['id_luna']
+                        ':lunaID' => $PLANET['id_luna'],
+                        ':userID' => $USER['id'],
+                        ':mobile' => CorsairMoons::MOBILE,
                     ));
                 } else {
                     $sql = "UPDATE %%PLANETS%% SET id_luna = 0 WHERE id_luna = :planetID;";
@@ -342,6 +404,7 @@ class ShowOverviewPage extends AbstractGamePage
                     ));
                 }
 
+				PlayerTelemetry::action('planet.abandon', $PLANET['id']);
                 Session::load()->planetId     = $USER['id_planet'];
 				$this->sendJSON(array('ok' => true, 'message' => $LNG['ov_planet_abandoned']));
 			}

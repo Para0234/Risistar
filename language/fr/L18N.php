@@ -10,11 +10,13 @@ setlocale(LC_NUMERIC, 'C');
 //SERVER GENERALS
 $LNG['dir']         	= 'ltr';
 $LNG['week_day']		= array('Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam');
-$LNG['months']			= array('Jan', 'Fev', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aout', 'Sep', 'Oct', 'Nov', 'Dec');
+$LNG['months']			= array('Jan', 'Fév.', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc.');
 $LNG['js_tdformat']		= '[M] [D] [d] [H]:[i]:[s]';
 $LNG['php_timeformat']	= 'H:i:s';
 $LNG['php_dateformat']	= 'd. M Y';
 $LNG['php_tdformat']	= 'd. M Y, H:i:s';
+$LNG['long_time']		= array('eon' => array('éon', 'éons'), 'megayear' => array('mégannée', 'mégannées'), 'millennium' => array('millénaire', 'millénaires'), 'year' => array('an', 'ans'),
+	'month' => array('mois', 'mois'), 'day' => array('jour', 'jours'), 'hour' => array('heure', 'heures'));
 $LNG['short_day']		= 'd';
 $LNG['short_hour']		= 'h';
 $LNG['short_minute']	= 'm';

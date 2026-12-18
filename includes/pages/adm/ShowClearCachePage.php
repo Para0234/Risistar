@@ -20,6 +20,7 @@ if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FI
 function ShowClearCachePage()
 {
 	global $LNG;
+	requireAdminToken();
 	ClearCache();
 	$template = new template();
 	$template->message($LNG['cc_cache_clear']);

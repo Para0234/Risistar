@@ -36,13 +36,25 @@ class Theme
 		$this->customtpls	= array();
 	}
 	
+	static function isInstalled($Theme) {
+		return is_string($Theme)
+			&& preg_match('/^[A-Za-z0-9_-]+$/', $Theme) === 1
+			&& file_exists(ROOT_PATH.'styles/theme/'.$Theme.'/style.cfg');
+	}
+
+	/**
+	 * Loads the theme, or DEFAULT_THEME when it is not installed (a session or user row
+	 * still pointing at the removed "gaw" copy). Returns false when the fallback was used.
+	 */
 	function setUserTheme($Theme) {
-		if(!file_exists(ROOT_PATH.'styles/theme/'.$Theme.'/style.cfg'))
-			return false;
+		$found = self::isInstalled($Theme);
+		if(!$found)
+			$Theme = DEFAULT_THEME;
 			
 		$this->skin		= $Theme;
 		$this->parseStyleCFG();
 		$this->setStyleSettings();
+		return $found;
 	}
 		
 	function getTheme() {
@@ -93,7 +105,11 @@ class Theme
 		{
 			if(file_exists(ROOT_PATH.'cache/cache.themes.php'))
 			{
-				self::$Themes	= unserialize(file_get_contents(ROOT_PATH.'cache/cache.themes.php'));
+				$Themes	= unserialize(file_get_contents(ROOT_PATH.'cache/cache.themes.php'));
+				// Drop themes removed since the cache was written (the old "gaw" copy).
+				self::$Themes	= array_filter((array) $Themes, function ($Theme) {
+					return self::isInstalled($Theme);
+				}, ARRAY_FILTER_USE_KEY);
 			} else {
 				$Skins	= array_diff(scandir(ROOT_PATH.'styles/theme/'), array('..', '.', '.svn', '.htaccess', 'index.htm'));
 				$Themes	= array();

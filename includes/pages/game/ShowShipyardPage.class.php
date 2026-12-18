@@ -60,6 +60,7 @@ class ShowShipyardPage extends AbstractGamePage
 			if(isset($costResources[921])) { $USER[$resource[921]]		+= $costResources[921] * FACTOR_CANCEL_SHIPYARD; }
 			
 			unset($ElementQueue[$Auftr]);
+			PlayerTelemetry::action($Auftr == 0 ? 'shipyard.cancel' : 'shipyard.remove', $PLANET['id'], element: $Element, amount: $Count);
 		}
 		
 		if(empty($ElementQueue)) {
@@ -133,6 +134,7 @@ class ShowShipyardPage extends AbstractGamePage
 			
 			$BuildArray[]			= array($Element, $Count);
 			$PLANET['b_hangar_id']	= serialize($BuildArray);
+			PlayerTelemetry::action('shipyard.add', $PLANET['id'], element: $Element, amount: $Count);
 		}
 	}
 	
@@ -142,7 +144,13 @@ class ShowShipyardPage extends AbstractGamePage
 		
 		if ($PLANET[$resource[21]] == 0)
 		{
-			$this->printMessage($LNG['bd_shipyard_required']);
+			$this->assign(array(
+				'emptyTitle'	=> $LNG['tech'][21],
+				'emptyImage'	=> 21,
+				'emptyLabel'	=> sprintf($LNG['bd_shipyard_required'], $LNG['bd_here'][$PLANET['planet_type'] == 3 ? 3 : 1]),
+			));
+			$this->display('page.emptyState.default.tpl');
+			return;
 		}
 
 
@@ -173,7 +181,6 @@ class ShowShipyardPage extends AbstractGamePage
 		else
 			$Count	= count($ElementQueue);
 			
-		$telemetryBefore = $PLANET['b_hangar_id'];
 		if($USER['urlaubs_modus'] == 0 && $NotBuilding == true)
 		{
 			if (!empty($buildTodo))
@@ -191,10 +198,6 @@ class ShowShipyardPage extends AbstractGamePage
 			{
 				$this->CancelAuftr();
 			}
-		}
-
-		if ($telemetryBefore !== $PLANET['b_hangar_id']) {
-			PlayerTelemetry::action('queue.shipyard');
 		}
 
 		if ($_SERVER['REQUEST_METHOD'] === 'POST')
@@ -233,7 +236,8 @@ class ShowShipyardPage extends AbstractGamePage
 		if($mode == 'defense') {
 			$elementIDs	= array_merge($reslist['defense'], $reslist['missile']);
 		} else {
-			$elementIDs	= $reslist['fleet'];
+			require_once 'includes/pages/game/ShowTechtreePage.class.php';
+			$elementIDs	= ShowTechtreePage::orderFleet($reslist['fleet']);
 		}
 		
 		$Missiles	= array();

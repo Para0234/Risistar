@@ -15,10 +15,12 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-function calculateSteal($attackFleets, $defenderPlanet, $simulate = false)
+require_once __DIR__.'/../../RaidLog.class.php';
+
+function calculateSteal($attackFleets, $defenderPlanet)
 {	
 	// See: http://www.owiki.de/Beute
-	global $pricelist, $resource;
+	global $resource;
 	
 	$firstResource	= 901;
 	$secondResource	= 902;
@@ -35,18 +37,12 @@ function calculateSteal($attackFleets, $defenderPlanet, $simulate = false)
 	
 	foreach($attackFleets as $FleetID => $Attacker)
 	{
-		$SortFleets[$FleetID]		= 0;
-		
-		foreach($Attacker['unit'] as $Element => $amount)	
-		{
-			$SortFleets[$FleetID]		+= $pricelist[$Element]['capacity'] * $amount;
-		}
-		
-		$SortFleets[$FleetID]	*= (1 + $Attacker['player']['factor']['ShipStorage']);
-		
+		$SortFleets[$FleetID]	= FleetFunctions::GetFleetRoom($Attacker['unit'], $Attacker['player']['factor']);
+
 		$SortFleets[$FleetID]	-= $Attacker['fleetDetail']['fleet_resource_metal'];
 		$SortFleets[$FleetID]	-= $Attacker['fleetDetail']['fleet_resource_crystal'];
 		$SortFleets[$FleetID]	-= $Attacker['fleetDetail']['fleet_resource_deuterium'];
+		$SortFleets[$FleetID] = max(0, $SortFleets[$FleetID]);
 		$capacity				+= $SortFleets[$FleetID];
 	}
 	
@@ -56,32 +52,28 @@ function calculateSteal($attackFleets, $defenderPlanet, $simulate = false)
 		return $stealResource;
 	}
 	
+	// A winner takes at most Lairs::LOOT_SHARE of each stock.
 	// Step 1
-	$stealResource[$firstResource]		= min($capacity / 3, $defenderPlanet[$resource[$firstResource]] / 2);
+	$stealResource[$firstResource]		= min($capacity / 3, $defenderPlanet[$resource[$firstResource]] * Lairs::LOOT_SHARE);
 	$capacity	-= $stealResource[$firstResource];
-	 
+
 	// Step 2
-	$stealResource[$secondResource] 	= min($capacity / 2, $defenderPlanet[$resource[$secondResource]] / 2);
+	$stealResource[$secondResource] 	= min($capacity / 2, $defenderPlanet[$resource[$secondResource]] * Lairs::LOOT_SHARE);
 	$capacity	-= $stealResource[$secondResource];
-	 
+
 	// Step 3
-	$stealResource[$thirdResource] 		= min($capacity, $defenderPlanet[$resource[$thirdResource]] / 2);
+	$stealResource[$thirdResource] 		= min($capacity, $defenderPlanet[$resource[$thirdResource]] * Lairs::LOOT_SHARE);
 	$capacity	-= $stealResource[$thirdResource];
-		 
+
 	// Step 4
 	$oldMetalBooty  					= $stealResource[$firstResource];
-	$stealResource[$firstResource] 		+= min($capacity / 2, $defenderPlanet[$resource[$firstResource]] / 2 - $stealResource[$firstResource]);
+	$stealResource[$firstResource] 		+= min($capacity / 2, $defenderPlanet[$resource[$firstResource]] * Lairs::LOOT_SHARE - $stealResource[$firstResource]);
 	$capacity	-= $stealResource[$firstResource] - $oldMetalBooty;
-		 
+
 	// Step 5
-	$stealResource[$secondResource] 	+= min($capacity, $defenderPlanet[$resource[$secondResource]] / 2 - $stealResource[$secondResource]);
-			
-	if($simulate)
-	{
-		return $stealResource;
-	}
-	
-	$db	= Database::get();
+	$stealResource[$secondResource] 	+= min($capacity, $defenderPlanet[$resource[$secondResource]] * Lairs::LOOT_SHARE - $stealResource[$secondResource]);
+
+$db	= Database::get();
 
 	foreach($SortFleets as $FleetID => $Capacity)
 	{
@@ -96,8 +88,18 @@ function calculateSteal($attackFleets, $defenderPlanet, $simulate = false)
 		$db->update($sql, array(
 			':fleetId'	=> $FleetID,
 	  	));
+		$fleet	= $attackFleets[$FleetID];
+		RaidLog::record($fleet['player']['id'], $fleet['fleetDetail']['fleet_universe'],
+			$fleet['fleetDetail']['fleet_start_time'], empty($defenderPlanet['lair_tier']) ? RaidLog::LOOT : RaidLog::LAIR_LOOT, array(
+			901 => $stealResource[$firstResource] * $slotFactor,
+			902 => $stealResource[$secondResource] * $slotFactor,
+			903 => $stealResource[$thirdResource] * $slotFactor,
+		));
 	}
-	
+	$first	= reset($attackFleets);
+	RaidLog::record($defenderPlanet['id_owner'] ?? 0, $first['fleetDetail']['fleet_universe'],
+		$first['fleetDetail']['fleet_start_time'], RaidLog::STOLEN, $stealResource);
+
 	return $stealResource;
 }
 	

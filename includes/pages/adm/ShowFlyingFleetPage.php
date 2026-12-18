@@ -23,7 +23,17 @@ function ShowFlyingFleetPage()
 {
 	global $LNG, $USER;
 	
+	// Locking or unlocking a fleet in flight is reserved to administrators; moderators read only.
+	$canLockFleets	= StaffRoles::isAdmin((int) $USER['authlevel']);
 	$id	= HTTP::_GP('id', 0);
+	if (!empty($id)) {
+		requireAdminToken();
+	}
+	if(!empty($id) && !$canLockFleets){
+		$template	= new template();
+		$template->message($LNG['ff_lock_forbidden'], '?page=fleets');
+		exit;
+	}
 	if(!empty($id)){
 		$lock	= HTTP::_GP('lock', 0);
 		$GLOBALS['DATABASE']->query("UPDATE ".FLEETS." SET `fleet_busy` = '".$lock."' WHERE `fleet_id` = '".$id."' AND `fleet_universe` = '".Universe::getEmulated()."';");
@@ -111,6 +121,7 @@ function ShowFlyingFleetPage()
 	$template			= new template();
 	$template->assign_vars(array(
 		'FleetList'			=> $FleetList,
+		'canLockFleets'		=> $canLockFleets,
 	));
 	$template->show('FlyingFleetPage.tpl');
 }

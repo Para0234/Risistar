@@ -70,6 +70,23 @@ class ShipyardQueueLimitTest extends GamePageTestCase
         $this->assertSame($before, $GLOBALS['PLANET']);
     }
 
+    public function testCorsairCorvetteRequiresTheClassAtTheShipyard(): void
+    {
+        $GLOBALS['PLANET']['b_hangar_id'] = '';
+        $GLOBALS['PLANET'][$GLOBALS['resource'][21]] = 5;
+        foreach ([117 => 4, 120 => 6] as $tech => $level) {
+            $GLOBALS['USER'][$GLOBALS['resource'][$tech]] = $level;
+        }
+        $GLOBALS['USER']['class_corsair'] = 0;
+        $before = $GLOBALS['PLANET'];
+        $this->build([280 => 1]);
+        $this->assertSame($before, $GLOBALS['PLANET']);
+
+        $GLOBALS['USER']['class_corsair'] = 1;
+        $this->build([280 => 1]);
+        $this->assertEquals([[280, 1]], $this->queue());
+    }
+
     private function build(array $ships): void
     {
         $page = (new ReflectionClass(ShowShipyardPage::class))->newInstanceWithoutConstructor();

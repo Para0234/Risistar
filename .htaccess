@@ -26,6 +26,41 @@
   <FilesMatch "\.(js|css|gif|png|jpe?g|pdf|xml|oga|ogg|m4a|ogv|mp4|m4v|webm|svg|svgz|eot|ttf|otf|woff|ico|webp|appcache|manifest|htc|crx|oex|xpi|safariextz|vcf)$" >
     Header unset X-UA-Compatible
   </FilesMatch>
+
+  # Let browsers cache images and fonts for 7 days instead of revalidating them
+  # on every page click (PHP/HTML stays no-store).
+  <FilesMatch "\.(?:jpe?g|png|gif|webp|svg|ico|woff2?|ttf|eot|otf)$">
+    Header unset Pragma
+    Header unset Expires
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # CSS/JS are cached for 7 days only when the URL carries ?v={$REV} (computed
+  # by AssetRevision from the asset files), so a deploy changes the URL and the
+  # browser fetches the new file. Unversioned CSS/JS are revalidated every time
+  # and can never stay stale for 7 days.
+  <FilesMatch "\.(?:css|js)$">
+    Header unset Pragma
+    Header unset Expires
+    <If "%{QUERY_STRING} =~ /(^|&)v=/">
+      Header set Cache-Control "public, max-age=604800"
+    </If>
+    <Else>
+      Header set Cache-Control "no-cache"
+    </Else>
+  </FilesMatch>
+</IfModule>
+
+# ----------------------------------------------------------------------
+# Compress text assets
+# ----------------------------------------------------------------------
+
+# AddOutputFilterByType needs mod_filter on Apache 2.4: without it the
+# directive would be a syntax error (HTTP 500), so both modules are required.
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/css application/javascript text/javascript application/json image/svg+xml text/plain
+  </IfModule>
 </IfModule>
 
 

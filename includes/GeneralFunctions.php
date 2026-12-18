@@ -15,7 +15,11 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-function getFactors($USER, $Type = 'basic', $TIME = NULL) {
+require_once __DIR__.'/classes/StaffRoles.class.php';
+require_once __DIR__.'/classes/ClassAbilities.class.php';
+
+/** $sources, when given as an array, receives each element's share: [bonusKey][elementID] => amount. */
+function getFactors($USER, $Type = 'basic', $TIME = NULL, &$sources = NULL) {
 	global $resource, $pricelist, $reslist;
 	if(empty($TIME))
 		$TIME	= TIMESTAMP;
@@ -39,19 +43,21 @@ function getFactors($USER, $Type = 'basic', $TIME = NULL) {
 				continue;
 			}
 			
-			foreach($bonusList as $bonusKey)
-			{
-				$factor[$bonusKey]	+= $bonus[$bonusKey][0];
-			}
-		} else {
-			foreach($bonusList as $bonusKey)
-			{
-				$factor[$bonusKey]	+= $elementLevel * $bonus[$bonusKey][0];
+			$elementLevel = 1;
+		}
+
+		foreach($bonusList as $bonusKey)
+		{
+			$amount = $elementLevel * $bonus[$bonusKey][0];
+			$factor[$bonusKey]	+= $amount;
+			if (is_array($sources) && $amount != 0) {
+				$sources[$bonusKey][$elementID] = $amount;
 			}
 		}
 	}
-	
-	return $factor;
+
+	// Class ability steps (+1 at levels 3 and 5) that the linear vars columns cannot express.
+	return ClassAbilities::addStepBonuses($factor, $USER);
 }
 
 function getPlanets($USER)
@@ -70,7 +76,7 @@ function getPlanets($USER)
 			$sql	.= 'id '.$order;
 			break;
 		case 1:
-			$sql	.= 'galaxy, `system`, planet, planet_type '.$order;
+			$sql	.= 'galaxy '.$order.', `system` '.$order.', planet '.$order.', planet_type ASC';
 			break;
 		case 2:
 			$sql	.= 'name '.$order;
@@ -185,9 +191,9 @@ function message($mes, $dest = "", $time = "3", $topnav = false)
 function CalculateMaxPlanetFields($planet)
 {
 	global $resource, $USER;
-	$lunarMinerLevel = (int) ($USER['class_ability_lunar'] ?? 0);
-	$moonbasefields = FIELDS_BY_MOONBASIS_LEVEL + $lunarMinerLevel;
-	return $planet['field_max'] + ($planet[$resource[33]] * FIELDS_BY_TERRAFORMER) + ($planet[$resource[41]] * $moonbasefields);
+	$moonBaseLevel = (int) ($planet[$resource[41]] ?? 0);
+	return $planet['field_max'] + ($planet[$resource[33]] * FIELDS_BY_TERRAFORMER) + ($moonBaseLevel * FIELDS_BY_MOONBASIS_LEVEL)
+		+ ClassAbilities::extraFields($USER, $planet, $moonBaseLevel);
 }
 
 function pretty_time($seconds)
@@ -272,6 +278,14 @@ function makebr($text)
 
 function CheckNoobProtec($OwnerPlayer, $TargetPlayer, $Player)
 {
+	if ((!empty($OwnerPlayer['is_corsair']) || !empty($Player['is_corsair'])) && Corsairs::enabled()) {
+		return array('NoobPlayer' => false, 'StrongPlayer' => false);
+	}
+
+	// Players outside the ranking have no stats row.
+	$OwnerPoints	= $OwnerPlayer['total_points'] ?? 0;
+	$TargetPoints	= $TargetPlayer['total_points'] ?? 0;
+
 	$config	= Config::get();
 	if(
 		$config->noobprotection == 0 
@@ -293,16 +307,16 @@ function CheckNoobProtec($OwnerPlayer, $TargetPlayer, $Player)
 				ODER weniger als 5.000 hat.
 			*/
 			// Addional Comment: Letzteres ist eigentlich sinnfrei, bitte testen.a
-			($TargetPlayer['total_points'] <= $config->noobprotectiontime) && // Default: 25.000
-			($OwnerPlayer['total_points'] > $TargetPlayer['total_points'] * $config->noobprotectionmulti)
+			($TargetPoints <= $config->noobprotectiontime) && // Default: 25.000
+			($OwnerPoints > $TargetPoints * $config->noobprotectionmulti)
 		), 
 		'StrongPlayer' => (
 			/* WAHR: 
 				Wenn Spieler weniger als 5000 Punkte hat UND
 				Mehr als das funfache der eigende Punkte hat
 			*/
-			($OwnerPlayer['total_points'] < $config->noobprotectiontime) && // Default: 5.000
-			($OwnerPlayer['total_points'] * $config->noobprotectionmulti < $TargetPlayer['total_points'])
+			($OwnerPoints < $config->noobprotectiontime) && // Default: 5.000
+			($OwnerPoints * $config->noobprotectionmulti < $TargetPoints)
 		),
 	);
 }
@@ -337,14 +351,15 @@ function floatToString($number, $Pro = 0, $output = false){
 function isModuleAvailable($ID)
 {
 	global $USER;
+	return isModuleOn($ID) || (isset($USER['authlevel']) && $USER['authlevel'] > AUTH_USR);
+}
+
+/** The module switch as players get it: staff accounts do not bypass it. */
+function isModuleOn($ID)
+{
 	$modules	= explode(';', Config::get()->moduls);
 
-	if(!isset($modules[$ID]))
-	{
-		$modules[$ID] = 1;
-	}
-
-	return $modules[$ID] == 1 || (isset($USER['authlevel']) && $USER['authlevel'] > AUTH_USR);
+	return !isset($modules[$ID]) || $modules[$ID] == 1;
 }
 
 function ClearCache()
@@ -365,8 +380,6 @@ function ClearCache()
 	$template->clearAllCache();
 
 
-	require_once 'includes/classes/Cronjob.class.php';
-	Cronjob::reCalculateCronjobs();
 
 	$sql	= 'UPDATE %%PLANETS%% SET eco_hash = :ecoHash;';
 	Database::get()->update($sql, array(
@@ -404,10 +417,29 @@ function ClearCache()
 	
 }
 
+/**
+ * Admin page access follows the staff role (see StaffRoles): Administrateur gets every page,
+ * Modérateur (and legacy Opérateur) the moderator pages, players nothing. users.rights is no longer read.
+ */
+function adminToken(string $scope = 'admin'): string
+{
+	$id = session_id();
+	return $id === '' ? '' : hash_hmac('sha256', $scope.'.'.Universe::getEmulated(), $id);
+}
+
+function requireAdminToken(bool $postOnly = false): void
+{
+	$token = adminToken();
+	$submitted = $postOnly ? ($_POST['token'] ?? null) : ($_GET['token'] ?? null);
+	if ($token === '' || !is_string($submitted) || !hash_equals($token, $submitted)) {
+		throw new Exception('Permission error!');
+	}
+}
+
 function allowedTo($side)
 {
 	global $USER;
-	return ($USER['authlevel'] == AUTH_ADM || (isset($USER['rights']) && ($USER['rights'][$side] ?? 0) == 1));
+	return StaffRoles::canAccessPage((int) ($USER['authlevel'] ?? 0), (string) $side);
 }
 
 function isactiveDMExtra($Extra, $Time) {
@@ -445,7 +477,16 @@ function clearGIF() {
 function exceptionHandler($exception)
 {
 	/** @var $exception ErrorException|Exception */
-//	include 'classes/Config.class.php';	
+//	include 'classes/Config.class.php';
+	// The request failed: undo its open transaction now, so the end of the request
+	// (GameRequest::finish) cannot commit the writes made before the error.
+	if (class_exists('Database', false)) {
+		try {
+			Database::rollBackAfterUncaughtError();
+		} catch (\Throwable $rollbackError) {
+			error_log('Rollback after an uncaught error failed: '.$rollbackError->getMessage());
+		}
+	}
 	if(!headers_sent()) {
 		if (!class_exists('HTTP', false)) {
 			require_once('includes/classes/HTTP.class.php');
@@ -472,7 +513,6 @@ function exceptionHandler($exception)
 		E_USER_ERROR		=> 'USER ERROR',
 		E_USER_WARNING		=> 'USER WARNING',
 		E_USER_NOTICE		=> 'USER NOTICE',
-		E_STRICT			=> 'STRICT NOTICE',
 		E_RECOVERABLE_ERROR	=> 'RECOVERABLE ERROR',
 		E_DEPRECATED		=> 'DEPRECATED',
 		E_USER_DEPRECATED	=> 'USER DEPRECATED'
@@ -501,6 +541,40 @@ function exceptionHandler($exception)
 	
 	
 	$DIR		= MODE == 'INSTALL' ? '..' : '.';
+
+	// Only admins, the installer and the command line see the error details;
+	// players get a plain message. The details always go to the error log.
+	$showDetails	= PHP_SAPI === 'cli' || MODE === 'INSTALL'
+		|| (isset($GLOBALS['USER']['authlevel']) && (int) $GLOBALS['USER']['authlevel'] >= AUTH_ADM);
+	if($showDetails)
+	{
+		$errorBody	= '<b>Message: </b>'.$exception->getMessage().'<br>
+			<b>File: </b>'.$exception->getFile().'<br>
+			<b>Line: </b>'.$exception->getLine().'<br>
+			<b>URL: </b>'.PROTOCOL.HTTP_HOST.(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/CLI').'<br>
+			<b>PHP-Version: </b>'.PHP_VERSION.'<br>
+			<b>PHP-API: </b>'.php_sapi_name().'<br>
+			<b>2Moons Version: </b>'.$VERSION.'<br>
+			<b>Debug Backtrace:</b><br>'.makebr(htmlspecialchars($exception->getTraceAsString()));
+	}
+	else
+	{
+		$errorBody	= 'Une erreur inattendue est survenue. Réessayez dans quelques instants.<br><br><a href="'.$DIR.'/game.php">Retour au jeu</a>';
+	}
+
+	// Same cache-busting token as normal pages, so the 7-day CSS/JS cache never
+	// serves stale assets on the error page. It must never break the handler.
+	$REV		= preg_replace('/[^A-Za-z0-9._-]/', '', (string) $VERSION);
+	try
+	{
+		if(!class_exists('AssetRevision', false))
+		{
+			require_once ROOT_PATH.'includes/classes/AssetRevision.class.php';
+		}
+		$REV	= AssetRevision::current($VERSION);
+	} catch(Throwable $e) {
+	}
+
 	ob_start();
 	echo '<!DOCTYPE html>
 <!--[if lt IE 7 ]> <html lang="de" class="no-js ie6"> <![endif]-->
@@ -509,7 +583,7 @@ function exceptionHandler($exception)
 <!--[if IE 9 ]>    <html lang="de" class="no-js ie9"> <![endif]-->
 <!--[if (gt IE 9)|!(IE)]><!--> <html lang="de" class="no-js"> <!--<![endif]-->
 <head>
-	<title>'.$gameName.' - </title>-->
+	<title>'.$gameName.'</title>
 	<meta name="generator" content="2Moons '.$VERSION.'">
 	<!-- 
 		This website is powered by 2Moons '.$VERSION.'
@@ -518,10 +592,11 @@ function exceptionHandler($exception)
 		Information and contribution at http://2moons.cc/
 	-->
 	<meta http-equiv="content-type" content="text/html; charset=UTF-8">
-	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/boilerplate.css?v='.$VERSION.'">
-	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/ingame/main.css?v='.$VERSION.'">
-	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/jquery.css?v='.$VERSION.'">
-	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/theme/gow/formate.css?v='.$VERSION.'">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/boilerplate.css?v='.$REV.'">
+	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/ingame/main.css?v='.$REV.'">
+	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/resource/css/base/jquery.css?v='.$REV.'">
+	<link rel="stylesheet" type="text/css" href="'.$DIR.'/styles/theme/gow/formate.css?v='.$REV.'">
 	<link rel="shortcut icon" href="./favicon.ico" type="image/x-icon">
 	<script type="text/javascript">
 	var ServerTimezoneOffset = -3600;
@@ -544,13 +619,13 @@ function exceptionHandler($exception)
 		serverTime.setSeconds(serverTime.getSeconds()+1);
 	}, 1000);
 	</script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.ui.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.cookie.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.fancybox.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.validationEngine.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/base/tooltip.js?v=2123"></script>
-	<script type="text/javascript" src="'.$DIR.'/scripts/game/base.js?v=2123"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.ui.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.cookie.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.fancybox.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/jquery.validationEngine.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/base/tooltip.js?v='.$REV.'"></script>
+	<script type="text/javascript" src="'.$DIR.'/scripts/game/base.js?v='.$REV.'"></script>
 </head>
 <body id="overview" class="full">
 <table width="960">
@@ -558,14 +633,7 @@ function exceptionHandler($exception)
 	</tr>
 	<tr>
 		<td class="left">
-			<b>Message: </b>'.$exception->getMessage().'<br>
-			<b>File: </b>'.$exception->getFile().'<br>
-			<b>Line: </b>'.$exception->getLine().'<br>
-			<b>URL: </b>'.PROTOCOL.HTTP_HOST.(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/CLI').'<br>
-			<b>PHP-Version: </b>'.PHP_VERSION.'<br>
-			<b>PHP-API: </b>'.php_sapi_name().'<br>
-			<b>2Moons Version: </b>'.$VERSION.'<br>
-			<b>Debug Backtrace:</b><br>'.makebr(htmlspecialchars($exception->getTraceAsString())).'
+			'.$errorBody.'
 		</td>
 	</tr>
 </table>

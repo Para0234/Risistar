@@ -76,10 +76,17 @@ class ShowRaportPage extends AbstractGamePage
 
 	private function decorateCombatReport(array $combatReport): array
 	{
+		global $pricelist;
+		require_once 'includes/pages/game/ShowTechtreePage.class.php';
+		require_once 'includes/classes/SpyReportStore.class.php';
+		require_once 'includes/classes/SpyReportSummary.class.php';
+
 		if (empty($combatReport['rounds']) || !is_array($combatReport['rounds'])) {
 			$combatReport['rounds'] = array();
 			return $combatReport;
 		}
+
+		$combatReport['rounds'] = self::expandCombatReportRounds($combatReport['rounds']);
 
 		foreach ($combatReport['rounds'] as &$round) {
 			$shipIds = array();
@@ -98,9 +105,11 @@ class ShowRaportPage extends AbstractGamePage
 				}
 			}
 			ksort($shipIds, SORT_NUMERIC);
-			$round['shipIds'] = array_keys($shipIds);
+			$round['shipIds'] = ShowTechtreePage::orderFleet(array_keys($shipIds), $pricelist ?? array());
 			$round['attackLabels'] = array();
+			$round['shipIcons'] = array();
 			foreach ($round['shipIds'] as $shipId) {
+				$round['shipIcons'][$shipId] = SpyReportSummary::classIcon((int) $shipId, $pricelist ?? array());
 				if (self::isAttackerCombatLabel((int) $shipId)) {
 					$round['attackLabels'][$shipId] = true;
 				}
@@ -109,6 +118,46 @@ class ShowRaportPage extends AbstractGamePage
 		unset($round);
 
 		return $combatReport;
+	}
+
+	/**
+	 * GenerateReport() writes attack, hull and shield per ship only when they differ from the ones last written for
+	 * the same fleet and ship type (reportShipEntry()): a later round holds array(amount). Put them back, so every
+	 * entry is array(amount, attack, hull, shield) as in older reports. Fleets keep their place in every round.
+	 */
+	public static function expandCombatReportRounds(array $rounds): array
+	{
+		$lastStats = array();
+		foreach ($rounds as $roundKey => $round) {
+			foreach (array('attacker', 'defender') as $side) {
+				if (empty($round[$side]) || !is_array($round[$side])) {
+					continue;
+				}
+				foreach ($round[$side] as $playerKey => $player) {
+					if (empty($player['ships']) || !is_array($player['ships'])) {
+						continue;
+					}
+					$userID = isset($player['userID']) ? $player['userID'] : null;
+					foreach ($player['ships'] as $shipId => $shipData) {
+						if (!is_array($shipData)) {
+							continue;
+						}
+						if (count($shipData) >= 4) {
+							$lastStats[$side][$playerKey][$shipId] = array($userID, $shipData[1], $shipData[2], $shipData[3]);
+							continue;
+						}
+						if (count($shipData) !== 1 || !isset($lastStats[$side][$playerKey][$shipId])
+							|| $lastStats[$side][$playerKey][$shipId][0] !== $userID) {
+							continue;
+						}
+						$stats = $lastStats[$side][$playerKey][$shipId];
+						$rounds[$roundKey][$side][$playerKey]['ships'][$shipId] = array($shipData[0], $stats[1], $stats[2], $stats[3]);
+					}
+				}
+			}
+		}
+
+		return $rounds;
 	}
 
 	/**
@@ -133,6 +182,29 @@ class ShowRaportPage extends AbstractGamePage
 		return true;
 	}
 	
+	/**
+	 * Players who ticked the classic combat report setting get the pre-S20 table layout.
+	 */
+	private function getReportTemplate(): string
+	{
+		global $USER;
+
+		return self::reportTemplateFor(is_array($USER) ? $USER : array());
+	}
+
+	/**
+	 * The attacker lost every ship in the first round: the attacker only learns that contact was lost.
+	 */
+	public static function attackerLostContact(array $combatReport): bool
+	{
+		return ($combatReport['result'] ?? '') == 'r' && count($combatReport['rounds'] ?? array()) <= 2;
+	}
+
+	public static function reportTemplateFor(array $user): string
+	{
+		return !empty($user['combatReportClassic']) ? 'shared.mission.raport.classic.tpl' : 'shared.mission.raport.tpl';
+	}
+	
 	function battlehall() 
 	{
 		global $LNG, $USER;
@@ -147,16 +219,14 @@ class ShowRaportPage extends AbstractGamePage
 		$sql = "SELECT 
 			raport, time,
 			(
-				SELECT
-				GROUP_CONCAT(username SEPARATOR ' & ') as attacker
-				FROM %%USERS%%
-				WHERE id IN (SELECT uid FROM %%TOPKB_USERS%% WHERE %%TOPKB_USERS%%.rid = %%RW%%.rid AND role = 1)
+				SELECT GROUP_CONCAT(COALESCE(NULLIF(t.username, ''), u.username) SEPARATOR ' & ')
+				FROM %%TOPKB_USERS%% t LEFT JOIN %%USERS%% u ON u.id = t.uid
+				WHERE t.rid = %%RW%%.rid AND t.role = 1
 			) as attacker,
 			(
-				SELECT
-				GROUP_CONCAT(username SEPARATOR ' & ') as defender
-				FROM %%USERS%%
-				WHERE id IN (SELECT uid FROM %%TOPKB_USERS%% WHERE %%TOPKB_USERS%%.rid = %%RW%%.rid AND role = 2)
+				SELECT GROUP_CONCAT(COALESCE(NULLIF(t.username, ''), u.username) SEPARATOR ' & ')
+				FROM %%TOPKB_USERS%% t LEFT JOIN %%USERS%% u ON u.id = t.uid
+				WHERE t.rid = %%RW%%.rid AND t.role = 2
 			) as defender
 			FROM %%RW%%
 			WHERE rid = :reportID
@@ -176,7 +246,18 @@ class ShowRaportPage extends AbstractGamePage
 
 		$Info		= array($reportData["attacker"], $reportData["defender"]);
 		
-		$combatReport			= unserialize($reportData['raport']);
+		require_once 'includes/classes/CombatReportCodec.class.php';
+		$combatReport			= CombatReportCodec::decode((string) $reportData['raport']);
+		if($combatReport === false) {
+			$this->printMessage($LNG['sys_raport_not_found']);
+		}
+		// Until the fight is listed, its public link shows no more than the attacker may see:
+		// after a first-round loss, only that contact was lost. Admins see it all.
+		require_once 'includes/classes/BattleHall.class.php';
+		if($USER['authlevel'] != AUTH_ADM && !BattleHall::isListed((int) $reportData['time'], TIMESTAMP)
+			&& self::attackerLostContact($combatReport)) {
+			$this->printMessage($LNG['sys_raport_lost_contact']);
+		}
 		$combatReport['time']	= _date($LNG['php_tdformat'], $combatReport['time'], $USER['timezone']);
 		$combatReport			= $this->decorateCombatReport($this->BCWrapperPreRev2321($combatReport));
 		
@@ -186,9 +267,53 @@ class ShowRaportPage extends AbstractGamePage
 			'pageTitle'	=> $LNG['lm_topkb']
 		));
 		
-		$this->display('shared.mission.raport.tpl');
+		$this->display($this->getReportTemplate());
 	}
 	
+	/** The names of one side of the fight, as the first round lists them ("Para & Vega"). */
+	public static function sideNames(array $combatReport, string $side): string
+	{
+		$names = array();
+		foreach ($combatReport['rounds'][0][$side] ?? array() as $player) {
+			$name = $combatReport['players'][$player['userID'] ?? 0]['name'] ?? '';
+			if ($name !== '') {
+				$names[$name] = true;
+			}
+		}
+		return implode(' & ', array_keys($names));
+	}
+
+	/** Both report URLs may grant access, including the public Hall after its embargo. */
+	public static function forSimulator(string $rid, array $user): ?array
+	{
+		require_once 'includes/classes/CombatReportCodec.class.php';
+		require_once 'includes/classes/BattleHall.class.php';
+		$row = Database::get()->selectSingle('SELECT raport, attacker, defender, time,
+			EXISTS (SELECT 1 FROM %%TOPKB%% WHERE rid = :hall AND universe = :uni) AS publicReport
+			FROM %%RW%% WHERE rid = :rid', [':rid'=>$rid, ':hall'=>$rid, ':uni'=>Universe::current()]);
+		if (!$row) return null;
+		[$attacker, $defender, $admin] = self::participants($row, $user);
+		if (!$attacker && !$defender && !$admin && !$row['publicReport']) return null;
+		$report = CombatReportCodec::decode((string)$row['raport']);
+		if (!$report) return null;
+		if (!$defender && self::attackerLostContact($report)) {
+			$private = $admin && !$attacker;
+			$public = $row['publicReport'] && ($admin || BattleHall::isListed((int)$row['time'], TIMESTAMP));
+			if (!$private && !$public) return null;
+		}
+		return $report;
+	}
+
+	private static function participants(array $row, array $user): array
+	{
+		// Empty lists are public for pre-r2484 reports.
+		return [
+			empty($row['attacker']) || in_array($user['id'], explode(',', $row['attacker'])),
+			empty($row['defender']) || in_array($user['id'], explode(',', $row['defender'])),
+			$user['authlevel'] == AUTH_ADM,
+		];
+	}
+
 	function show() 
 	{
 		global $LNG, $USER;
@@ -200,7 +325,7 @@ class ShowRaportPage extends AbstractGamePage
 
 		$RID		= HTTP::_GP('raport', '');
 
-		$sql = "SELECT raport,attacker,defender FROM %%RW%% WHERE rid = :reportID;";
+		$sql = "SELECT raport,attacker,defender,time FROM %%RW%% WHERE rid = :reportID;";
 		$reportData = $db->selectSingle($sql, array(
 			':reportID'	=> $RID
 		));
@@ -208,36 +333,51 @@ class ShowRaportPage extends AbstractGamePage
 		if(empty($reportData)) {
 			$this->printMessage($LNG['sys_raport_not_found']);
 		}
-		$isAdmin = 0;
-		// empty is BC for pre r2484
-		$isAttacker = empty($reportData['attacker']) || in_array($USER['id'], explode(",", $reportData['attacker']));
-		$isDefender = empty($reportData['defender']) || in_array($USER['id'], explode(",", $reportData['defender']));
-		if($USER['authlevel'] == 3)
-		{
-			$isAdmin = 1;
-		}
-		else
-		{
-			$isAdmin = 0;
-		}
-		
+		[$isAttacker, $isDefender, $isAdmin] = self::participants($reportData, $USER);
+
 		if(empty($reportData) || (!$isAttacker && !$isDefender && !$isAdmin)) {
+			// A fight in the Battle Hall is public: anyone can read it through the Battle Hall view.
+			$sql = "SELECT rid FROM %%TOPKB%% WHERE rid = :reportID AND universe = :universe;";
+			$hallReport = $db->selectSingle($sql, array(
+				':reportID'	=> $RID,
+				':universe'	=> Universe::current(),
+			), 'rid');
+
+			if(!empty($hallReport)) {
+				$this->redirectTo('game.php?page=raport&mode=battlehall&raport='.$hallReport);
+			}
 			$this->printMessage($LNG['sys_raport_not_found']);
 		}
 
-		$combatReport			= unserialize($reportData['raport']);
-		if($isAttacker && !$isDefender && $combatReport['result'] == 'r' && count($combatReport['rounds']) <= 2) {
+		require_once 'includes/classes/CombatReportCodec.class.php';
+		$combatReport			= CombatReportCodec::decode((string) $reportData['raport']);
+		if($combatReport === false) {
+			$this->printMessage($LNG['sys_raport_not_found']);
+		}
+		if($isAttacker && !$isDefender && self::attackerLostContact($combatReport)) {
 			$this->printMessage($LNG['sys_raport_lost_contact']);
 		}
 		
+		// A fight in the Battle Hall is shared through its public link, which shows only the lost contact
+		// of a first-round loss until the fight is listed.
+		require_once 'includes/classes/BattleHall.class.php';
+		$inHall = $db->selectSingle('SELECT rid FROM %%TOPKB%% WHERE rid = :reportID AND universe = :universe;', array(
+			':reportID'	=> $RID,
+			':universe'	=> Universe::current(),
+		), 'rid');
+		$shareLater = $inHall && !BattleHall::isListed((int) $reportData['time'], TIMESTAMP) && self::attackerLostContact($combatReport);
+
 		$combatReport['time']	= _date($LNG['php_tdformat'], $combatReport['time'], $USER['timezone']);
 		$combatReport			= $this->decorateCombatReport($this->BCWrapperPreRev2321($combatReport));
 		
 		$this->assign(array(
 			'Raport'	=> $combatReport,
-			'pageTitle'	=> $LNG['sys_mess_attack_report']
+			'shareLink'	=> $inHall ? 'game.php?page=raport&mode=battlehall&raport='.$inHall : '',
+			'shareLater'	=> $shareLater,
+			'pageTitle'	=> $LNG['sys_mess_attack_report'],
+			'barNames'	=> array(self::sideNames($combatReport, 'attacker'), self::sideNames($combatReport, 'defender')),
 		));
 		
-		$this->display('shared.mission.raport.tpl');
+		$this->display($this->getReportTemplate());
 	}
 }

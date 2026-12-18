@@ -24,8 +24,15 @@ function ShowNewsPage(){
 	$mode   = HTTP::_GP('mode', 0);
 	$id     = HTTP::_GP('id', 0);
 
+	if ($action === 'delete') {
+		requireAdminToken();
+	}
 	if($action == 'send') {
-		$edit_id 	= $id;
+		requireAdminToken(true);
+		if (trim(HTTP::_GP('title', '', true)) === '' || trim(HTTP::_GP('text', '', true)) === '') {
+			template::printMessage($LNG['admin_news_empty'], true, ['?page=news', 3]);
+		}
+		$edit_id = $id;
 		$title 		= $GLOBALS['DATABASE']->sql_escape(HTTP::_GP('title', '', true));
 		$text 		= $GLOBALS['DATABASE']->sql_escape(HTTP::_GP('text', '', true));
 		$query		= ($mode == 2) ? "INSERT INTO ".NEWS." (`id` ,`user` ,`date` ,`title` ,`text`) VALUES ( NULL , '".$USER['username']."', '".TIMESTAMP."', '".$title."', '".$text."');" : "UPDATE ".NEWS." SET `title` = '".$title."', `text` = '".$text."', `date` = '".TIMESTAMP."' WHERE `id` = '".$edit_id."' LIMIT 1;";

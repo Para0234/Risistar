@@ -58,8 +58,6 @@ class ShowBanListPage extends AbstractLoginPage
 				'from'		=> _date($LNG['php_tdformat'], $banRow['time'], Config::get()->timezone),
 				'to'		=> _date($LNG['php_tdformat'], $banRow['longer'], Config::get()->timezone),
 				'admin'		=> $banRow['author'],
-				'mail'		=> $banRow['email'],
-				'info'		=> sprintf($LNG['bn_writemail'], $banRow['author']),
 			);
 		}
 

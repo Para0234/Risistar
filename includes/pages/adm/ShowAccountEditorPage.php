@@ -19,12 +19,207 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
+// The editor holds the user row lock through both the update and its audit entry.
+function editAccountOfficers(int $id, bool $add): string
+{
+	global $DATABASE, $LNG, $resource, $reslist, $locks;
+	$universe = (int) Universe::getEmulated();
+	$where = " WHERE id = ".$id." AND universe = ".$universe;
+	$user = $DATABASE->getFirstRow("SELECT * FROM ".USERS.$where." FOR UPDATE;");
+	if (!$user) {
+		return $LNG['ad_pla_error_user'];
+	}
+
+	$before = $after = $updates = array();
+	foreach ($reslist['officier'] as $element) {
+		$field = $resource[$element];
+		$before[$element] = $after[$element] = (int) $user[$field];
+		$amount = max(0, round(HTTP::_GP($field, 0.0)));
+		if (!$amount) {
+			continue;
+		}
+		if ($element == 667) {
+			if ($add && !Corsairs::enabled($universe)) {
+				return $LNG['ad_corsairs_disabled'];
+			}
+			$after[$element] = $add ? 1 : 0;
+			$updates[$element] = "`".$field."` = ".$after[$element];
+		} else {
+			$after[$element] += $add ? $amount : -$amount;
+			$updates[$element] = "`".$field."` = `".$field."` ".($add ? '+' : '-')." '".$amount."'";
+		}
+	}
+
+	// Corsair excludes the other main classes, which staff may still combine with each other.
+	if ($add && $after[667] > 0) {
+		$otherClasses = array_filter(array_intersect_key($after, $locks[667]), function ($level) {
+			return $level > 0;
+		});
+		if ($otherClasses && array_intersect_key($updates, $otherClasses + array(667 => 1))) {
+			if ($before[667] > 0) {
+				return sprintf($LNG['ad_offi_class_conflict'], $LNG['tech'][667]);
+			}
+			foreach ($otherClasses as $class => $level) {
+				if ($before[$class] > 0) {
+					return sprintf($LNG['ad_offi_class_conflict'], $LNG['tech'][$class]);
+				}
+			}
+			return $LNG['ad_offi_select_one_class'];
+		}
+	}
+
+	if ($updates) {
+		$DATABASE->query("UPDATE ".USERS." SET ".implode(', ', $updates).$where);
+		$user = $DATABASE->getFirstRow("SELECT * FROM ".USERS.$where);
+		foreach ($reslist['officier'] as $element) {
+			$after[$element] = (int) $user[$resource[$element]];
+		}
+	}
+	$log = new Log(1);
+	$log->target = $id;
+	$log->universe = $universe;
+	$log->old = $before;
+	$log->new = $after;
+	$log->save();
+
+	return $LNG[$add ? 'ad_add_offi_success' : 'ad_delete_offi_success'];
+}
+
+// Return only the public identity and the values displayed by this editor.
+require_once ROOT_PATH . 'includes/classes/AdminPickers.class.php';
+
+function accountEditorPreview(string $mode): void
+{
+    global $USER, $LNG, $resource, $reslist, $DATABASE;
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $id = (int) HTTP::_GP('target', 0);
+    $uni = (int) Universe::getEmulated();
+    $groups = ['buildings'=>'build', 'ships'=>'fleet', 'defenses'=>'defense',
+        'researchs'=>'tech', 'officiers'=>'officier'];
+    $fields = [];
+    if (isset($groups[$mode])) {
+        foreach ($reslist[$groups[$mode]] as $element) {
+            $fields[$resource[$element]] = $element;
+        }
+    }
+    $player = in_array($mode, ['researchs', 'officiers', 'personal'], true);
+    if ($mode === 'resources') {
+        $player = HTTP::_GP('slot', '') === 'id_dark';
+        $fields = $player ? ['darkmatter'=>921] : ['metal'=>901, 'crystal'=>902, 'deuterium'=>903];
+    }
+    if ($mode === 'alliances') {
+        $row = $DATABASE->getFirstRow("SELECT ally_name AS name, ally_tag AS detail FROM ".ALLIANCE."
+            WHERE id = $id AND ally_universe = $uni");
+    } else {
+        $columns = '';
+        foreach ($fields as $field => $element) {
+            $columns .= ($player ? 'u.' : 'p.').'`'.$field.'`, ';
+        }
+        $from = $player
+            ? USERS." u LEFT JOIN ".PLANETS." p ON p.id = u.id_planet AND p.universe = u.universe WHERE u.id = $id AND u.universe = $uni"
+            : PLANETS." p JOIN ".USERS." u ON u.id = p.id_owner AND u.universe = p.universe WHERE p.id = $id AND p.universe = $uni";
+        $row = $DATABASE->getFirstRow("SELECT ".$columns."u.id AS owner, u.username, u.authlevel, p.image, p.name, p.planet_type,
+            p.galaxy, p.system, p.planet, p.field_current, p.field_max FROM ".$from);
+    }
+    if (!$row) {
+        exit('null');
+    }
+    if ($mode === 'personal' && !StaffRoles::isAdmin((int) $USER['authlevel']) && StaffRoles::isStaff((int) $row['authlevel'])) {
+        exit(json_encode(['error'=>$LNG['ae_staff_forbidden']]));
+    }
+    if ($mode === 'ships' && !StaffRoles::isStaff((int) $row['authlevel'])) {
+        $fields = array_diff($fields, StaffRoles::STAFF_ONLY_SHIPS);
+    }
+    $values = [];
+    foreach ($fields as $field => $element) {
+        if ($mode !== 'buildings' || in_array($element, $reslist['allow'][$row['planet_type']])) {
+            $values[$element] = pretty_number($row[$field]);
+        }
+    }
+    $detail = $row['detail'] ?? '';
+    if (isset($row['planet'])) {
+        $detail = ($player ? $row['name'] : $row['username'])." · [{$row['galaxy']}:{$row['system']}:{$row['planet']}] · "
+            ."{$row['field_current']} / {$row['field_max']} cases";
+    }
+    exit(json_encode(['name'=>$player ? $row['username'] : $row['name'], 'detail'=>$detail,
+        'image'=>$row['image'] ?? '', 'values'=>$values, 'owner'=>(int) ($row['owner'] ?? 0),
+        'owner_name'=>$row['username'] ?? ''], JSON_INVALID_UTF8_SUBSTITUTE));
+}
+
+function moveAdminPlanet($db, int $id, int $uni): void
+{
+	global $LNG;
+	$g = HTTP::_GP('g', 0);
+	$s = HTTP::_GP('s', 0);
+	$p = HTTP::_GP('p', 0);
+	if (!PlayerUtil::checkPosition($uni, $g, $s, $p)) {
+		throw new AdminInputError($LNG['po_complete_all2']);
+	}
+	$body = $db->getFirstRow("SELECT planet_type, id_luna FROM ".PLANETS." WHERE universe = $uni AND id = $id FOR UPDATE");
+	if (!$body) {
+		throw new AdminInputError($LNG['ad_pla_error_planets2']);
+	}
+	$coords = "galaxy = $g, `system` = $s, planet = $p";
+	$target = $db->getFirstRow("SELECT id, id_owner, id_luna FROM ".PLANETS."
+		WHERE universe = $uni AND galaxy = $g AND `system` = $s AND planet = $p AND planet_type = 1 FOR UPDATE");
+	if ($body['planet_type'] == 1) {
+		if ($target) {
+			throw new AdminInputError($LNG['ad_pla_error_planets3']);
+		}
+		$moon = (int) $body['id_luna'];
+		$db->query("UPDATE ".PLANETS." SET $coords WHERE universe = $uni AND id IN ($id, $moon)");
+		$db->query("UPDATE ".USERS." SET $coords WHERE universe = $uni AND id_planet = $id");
+	} else {
+		if (!$target) {
+			throw new AdminInputError($LNG['ad_pla_error_planets5']);
+		}
+		if ($target['id_luna']) {
+			throw new AdminInputError($LNG['ad_pla_error_planets4']);
+		}
+		$db->query("UPDATE ".PLANETS." SET id_luna = 0 WHERE universe = $uni AND id_luna = $id");
+		$db->query("UPDATE ".PLANETS." SET id_luna = $id WHERE universe = $uni AND id = ".(int) $target['id']);
+		$db->query("UPDATE ".PLANETS." SET $coords, id_owner = ".(int) $target['id_owner']." WHERE universe = $uni AND id = $id");
+	}
+}
+
 function ShowAccountEditorPage() 
 {
-	global $LNG, $reslist, $resource;
+	if ($_POST) {
+		requireAdminToken(true);
+	}
+
+	global $LNG, $USER, $reslist, $resource;
 	$template 	= new template();
+	// The Staff grade sees what an account holds; only administrators change it.
+	$canEdit	= StaffRoles::isAdmin((int) $USER['authlevel']);
+	if ($_POST && !$canEdit) {
+		$template->message($LNG['ae_read_only'], '?page=accounteditor');
+		exit;
+	}
+	$template->assign_vars(['canEdit' => $canEdit]);
 
 	$editMode = HTTP::_GP('edit', '');
+	if ($_POST && in_array($editMode, ['buildings', 'researchs', 'ships', 'defenses', 'officiers', 'resources'], true)
+		&& empty($_POST['add']) === empty($_POST['delete'])) {
+		template::printMessage($LNG['po_complete_invalid']);
+	}
+	if (!$_POST && ($owner = (int) HTTP::_GP('planets_of', 0)) > 0) {
+		header('Content-Type: application/json; charset=utf-8');
+		header('Cache-Control: no-store');
+		exit(json_encode(AdminPickers::planetsOf($owner, (int) Universe::getEmulated()), JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+	if (!$_POST && HTTP::_GP('preview', 0) && in_array($editMode, [
+		'buildings', 'researchs', 'ships', 'defenses', 'officiers', 'resources', 'planets', 'personal', 'alliances'
+	], true)) {
+		accountEditorPreview($editMode);
+	}
+	if ($editMode !== '') {
+		$universe = (int) Universe::getEmulated();
+		$template->assign_vars(['adminNames' => $editMode === 'alliances'
+			? AdminPickers::namesJson([], AdminPickers::alliances($universe))
+			: AdminPickers::namesJson(AdminPickers::players($universe), [])]);
+	}
 	switch($editMode)
 	{
 		case 'resources':
@@ -41,7 +236,7 @@ function ShowAccountEditorPage()
 					$before = $GLOBALS['DATABASE']->getFirstRow("SELECT `metal`,`crystal`,`deuterium`,`universe`  FROM ".PLANETS." WHERE `id` = '". $id ."';");
 				if (!empty($id_dark))
 					$before_dm = $GLOBALS['DATABASE']->getFirstRow("SELECT `darkmatter` FROM ".USERS." WHERE `id` = '". $id_dark ."';");
-				if ($_POST['add'])
+				if (!empty($_POST['add']))
 				{
 					if (!empty($id)) {
 						$SQL  = "UPDATE ".PLANETS." SET ";
@@ -63,33 +258,33 @@ function ShowAccountEditorPage()
 						$after_dm 	= array('darkmatter' => ($before_dm['darkmatter'] + $dark));
 					}
 				}
-				elseif ($_POST['delete'])
+				elseif (!empty($_POST['delete']))
 				{
 					if (!empty($id)) {
 						$SQL  = "UPDATE ".PLANETS." SET ";
-						$SQL .= "`metal` = `metal` - '". $metal ."', ";
-						$SQL .= "`crystal` = `crystal` - '". $cristal ."', ";
-						$SQL .= "`deuterium` = `deuterium` - '". $deut ."' ";
+						$SQL .= "`metal` = IF(`metal` > ". $metal .", `metal` - ". $metal .", 0), ";
+						$SQL .= "`crystal` = IF(`crystal` > ". $cristal .", `crystal` - ". $cristal .", 0), ";
+						$SQL .= "`deuterium` = IF(`deuterium` > ". $deut .", `deuterium` - ". $deut .", 0) ";
 						$SQL .= "WHERE ";
 						$SQL .= "`id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';";
 						$GLOBALS['DATABASE']->query($SQL);
-						$after 		= array('metal' => ($before['metal'] - $metal), 'crystal' => ($before['crystal'] - $cristal), 'deuterium' => ($before['deuterium'] - $deut));
+						$after 		= array('metal' => max(0, $before['metal'] - $metal), 'crystal' => max(0, $before['crystal'] - $cristal), 'deuterium' => max(0, $before['deuterium'] - $deut));
 					}
 
 					if (!empty($id_dark)) {
 						$SQL  = "UPDATE ".USERS." SET ";
-						$SQL .= "`darkmatter` = `darkmatter` - '". $dark ."' ";
+						$SQL .= "`darkmatter` = IF(`darkmatter` > ". (int) $dark .", `darkmatter` - ". (int) $dark .", 0) ";
 						$SQL .= "WHERE ";
 						$SQL .= "`id` = '". $id_dark ."';";
 						$GLOBALS['DATABASE']->query($SQL);
-						$after_dm 	= array('darkmatter' => ($before_dm['darkmatter'] - $dark));
+						$after_dm 	= array('darkmatter' => max(0, $before_dm['darkmatter'] - $dark));
 					}
 				}
 								
 				if (!empty($id)) {
 					$LOG = new Log(2);
 					$LOG->target = $id;
-					$LOG->universe = $before_dm['universe'];
+					$LOG->universe = Universe::getEmulated();
 					$LOG->old = $before;
 					$LOG->new = $after;
 					$LOG->save();
@@ -98,15 +293,15 @@ function ShowAccountEditorPage()
 				if (!empty($id_dark)) {
 					$LOG = new Log(1);
 					$LOG->target = $id_dark;
-					$LOG->universe = $before_dm['universe'];
+					$LOG->universe = Universe::getEmulated();
 					$LOG->old = $before_dm;
 					$LOG->new = $after_dm;
 					$LOG->save();
 				}
 
-				if ($_POST['add']) {
+				if (!empty($_POST['add'])) {
 					$template->message($LNG['ad_add_res_sucess'], '?page=accounteditor&edit=resources');
-				} else if ($_POST['delete']) {
+				} else if (!empty($_POST['delete'])) {
 					$template->message($LNG['ad_delete_res_sucess'], '?page=accounteditor&edit=resources');
 				}
 				exit;
@@ -119,17 +314,20 @@ function ShowAccountEditorPage()
 			if($_POST)
 			{
 				$before1 = $GLOBALS['DATABASE']->getFirstRow("SELECT * FROM ".PLANETS." WHERE `id` = '". HTTP::_GP('id', 0) ."';");
+				$owner = $GLOBALS['DATABASE']->getFirstRow("SELECT `authlevel` FROM ".USERS." WHERE `id` = '".(int) ($before1['id_owner'] ?? 0)."';");
+				$ships = StaffRoles::isStaff((int) ($owner['authlevel'] ?? 0))
+					? $reslist['fleet'] : array_diff($reslist['fleet'], StaffRoles::STAFF_ONLY_SHIPS);
 				$before = array();
 				$after = array();
-				foreach($reslist['fleet'] as $ID)
+				foreach($ships as $ID)
 				{
 					$before[$ID] = $before1[$resource[$ID]];
 				}
-				if ($_POST['add'])
+				if (!empty($_POST['add']))
 				{
 					$SQL  = "UPDATE ".PLANETS." SET ";
 					$SQL .= "`eco_hash` = '', ";
-					foreach($reslist['fleet'] as $ID)
+					foreach($ships as $ID)
 					{
 						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` + '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
 						$after[$ID] = $before[$ID] + max(0, round(HTTP::_GP($resource[$ID], 0.0)));
@@ -139,13 +337,14 @@ function ShowAccountEditorPage()
 					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
 					$GLOBALS['DATABASE']->query($SQL);
 				}
-				elseif ($_POST['delete'])
+				elseif (!empty($_POST['delete']))
 				{
 					$SQL  = "UPDATE ".PLANETS." SET ";
 					$SQL .= "`eco_hash` = '', ";
-					foreach($reslist['fleet'] as $ID)
+					foreach($ships as $ID)
 					{
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` - '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
+						$Count			= max(0, round(HTTP::_GP($resource[$ID], 0.0)));
+						$QryUpdate[]	= "`".$resource[$ID]."` = IF(`".$resource[$ID]."` > ".$Count.", `".$resource[$ID]."` - ".$Count.", 0)";
 						$after[$ID] = max($before[$ID] - max(0, round(HTTP::_GP($resource[$ID], 0.0))),0);
 					}
 					$SQL .= implode(", ", $QryUpdate);
@@ -161,9 +360,9 @@ function ShowAccountEditorPage()
 				$LOG->new = $after;
 				$LOG->save();
 
-				if ($_POST['add']) {
+				if (!empty($_POST['add'])) {
 					$template->message($LNG['ad_add_ships_sucess'], '?page=accounteditor&edit=ships');
-				} else if ($_POST['delete']) {
+				} else if (!empty($_POST['delete'])) {
 					$template->message($LNG['ad_delete_ships_sucess'], '?page=accounteditor&edit=ships');
 				}
 				exit;
@@ -194,7 +393,7 @@ function ShowAccountEditorPage()
 				{
 					$before[$ID] = $before1[$resource[$ID]];
 				}
-				if ($_POST['add'])
+				if (!empty($_POST['add']))
 				{
 					$SQL  = "UPDATE ".PLANETS." SET ";
 					foreach($reslist['defense'] as $ID)
@@ -207,12 +406,13 @@ function ShowAccountEditorPage()
 					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
 					$GLOBALS['DATABASE']->query($SQL);
 				}
-				elseif ($_POST['delete'])
+				elseif (!empty($_POST['delete']))
 				{
 					$SQL  = "UPDATE ".PLANETS." SET ";
 					foreach($reslist['defense'] as $ID)
 					{
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` - '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
+						$Count			= max(0, round(HTTP::_GP($resource[$ID], 0.0)));
+						$QryUpdate[]	= "`".$resource[$ID]."` = IF(`".$resource[$ID]."` > ".$Count.", `".$resource[$ID]."` - ".$Count.", 0)";
 						$after[$ID] = max($before[$ID] - max(0, round(HTTP::_GP($resource[$ID], 0.0))),0);
 					}
 					$SQL .= implode(", ", $QryUpdate);
@@ -229,9 +429,9 @@ function ShowAccountEditorPage()
 				$LOG->new = $after;
 				$LOG->save();
 
-				if ($_POST['add']) {
+				if (!empty($_POST['add'])) {
 					$template->message($LNG['ad_add_defenses_success'], '?page=accounteditor&edit=defenses');
-				} else if ($_POST['delete']) {
+				} else if (!empty($_POST['delete'])) {
 					$template->message($LNG['ad_delete_defenses_success'], '?page=accounteditor&edit=defenses');
 				}
 				exit;
@@ -266,7 +466,7 @@ function ShowAccountEditorPage()
 				{
 					$before[$ID] = $PlanetData[$resource[$ID]];
 				}
-				if ($_POST['add'])
+				if (!empty($_POST['add']))
 				{
 					$Fields	= 0;
 					$SQL  = "UPDATE ".PLANETS." SET ";
@@ -284,7 +484,7 @@ function ShowAccountEditorPage()
 					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
 					$GLOBALS['DATABASE']->query($SQL);
 				}
-				elseif ($_POST['delete'])
+				elseif (!empty($_POST['delete']))
 				{
 					$Fields	= 0;
 					$QryUpdate	= array();
@@ -294,9 +494,9 @@ function ShowAccountEditorPage()
 					foreach($reslist['allow'][$PlanetData['planet_type']] as $ID)
 					{
 						$Count			= max(0, round(HTTP::_GP($resource[$ID], 0.0)));
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` - '".$Count."'";
+						$QryUpdate[]	= "`".$resource[$ID]."` = IF(`".$resource[$ID]."` > ".$Count.", `".$resource[$ID]."` - ".$Count.", 0)";
 						$after[$ID]		= max($before[$ID] - $Count,0);
-						$Fields			+= $Count;
+						$Fields			+= $before[$ID] - $after[$ID];
 					}
 					$SQL .= implode(", ", $QryUpdate);
 					$SQL .= ", `field_current` = `field_current` - '".$Fields."'";
@@ -312,9 +512,9 @@ function ShowAccountEditorPage()
 				$LOG->new = $after;
 				$LOG->save();
 
-				if ($_POST['add']) {
+				if (!empty($_POST['add'])) {
 					$template->message($LNG['ad_add_build_success'], '?page=accounteditor&edit=buildings');
-				} else if ($_POST['delete']) {
+				} else if (!empty($_POST['delete'])) {
 					$template->message($LNG['ad_delete_build_success'], '?page=accounteditor&edit=buildings');
 				}
 				exit;
@@ -344,7 +544,7 @@ function ShowAccountEditorPage()
 				{
 					$before[$ID] = $before1[$resource[$ID]];
 				}
-				if ($_POST['add'])
+				if (!empty($_POST['add']))
 				{
 					$SQL  = "UPDATE ".USERS." SET ";
 					foreach($reslist['tech'] as $ID)
@@ -357,12 +557,13 @@ function ShowAccountEditorPage()
 					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
 					$GLOBALS['DATABASE']->query($SQL);
 				}
-				elseif ($_POST['delete'])
+				elseif (!empty($_POST['delete']))
 				{
 					$SQL  = "UPDATE ".USERS." SET ";
 					foreach($reslist['tech'] as $ID)
 					{
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` - '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
+						$Count			= max(0, round(HTTP::_GP($resource[$ID], 0.0)));
+						$QryUpdate[]	= "`".$resource[$ID]."` = IF(`".$resource[$ID]."` > ".$Count.", `".$resource[$ID]."` - ".$Count.", 0)";
 						$after[$ID] = max($before[$ID] - max(0, round(HTTP::_GP($resource[$ID], 0.0))),0);
 					}
 					$SQL .= implode(", ", $QryUpdate);
@@ -378,9 +579,9 @@ function ShowAccountEditorPage()
 				$LOG->new = $after;
 				$LOG->save();
 				
-				if ($_POST['add']) {
+				if (!empty($_POST['add'])) {
 					$template->message($LNG['ad_add_tech_success'], '?page=accounteditor&edit=researchs');
-				} else if ($_POST['delete']) {
+				} else if (!empty($_POST['delete'])) {
 					$template->message($LNG['ad_delete_tech_success'], '?page=accounteditor&edit=researchs');
 				}
 				exit;
@@ -408,8 +609,14 @@ function ShowAccountEditorPage()
 				$email		= HTTP::_GP('email', '');				
 				$email_2	= HTTP::_GP('email_2', '');				
 				$vacation	= HTTP::_GP('vacation', '');				
+				$npc		= HTTP::_GP('npc', '');
+
 				
-				$before = $GLOBALS['DATABASE']->getFirstRow("SELECT `username`,`email`,`email_2`,`password`,`urlaubs_modus`,`urlaubs_until` FROM ".USERS." WHERE `id` = '". HTTP::_GP('id', 0) ."';");
+				$universe	= (int) Universe::getEmulated();
+				$before = $GLOBALS['DATABASE']->getFirstRow("SELECT `username`,`email`,`email_2`,`password`,`urlaubs_modus`,`urlaubs_until`,`is_corsair` FROM ".USERS." WHERE `id` = '".$id."' AND `universe` = '".$universe."';");
+				if (!$before) {
+					template::printMessage($LNG['ad_pla_error_user']);
+				}
 				$after = array();
 				
 				$PersonalQuery    =    "UPDATE ".USERS." SET ";
@@ -435,23 +642,36 @@ function ShowAccountEditorPage()
 				}
 				$before['password'] = '';
 
-				$Answer		= 0;
-				$TimeAns	= 0;
-				
-				if ($vacation == 'yes') {
-					$Answer		= 1;
-					$after['urlaubs_modus'] = 1;
-					$TimeAns    = TIMESTAMP + $_POST['d'] * 86400 + $_POST['h'] * 3600 + $_POST['m'] * 60 + $_POST['s'];
-					$after['urlaubs_until'] = $TimeAns;
+				// Without a choice the NPC flag stays as it is.
+				if ($npc == 'yes' || $npc == 'no') {
+					$PersonalQuery    .= "`is_corsair` = '".($npc == 'yes' ? 1 : 0)."', ";
+					$after['is_corsair'] = ($npc == 'yes' ? 1 : 0);
 				}
-				
-				$PersonalQuery    .=  "`urlaubs_modus` = '".$Answer."', `urlaubs_until` = '".$TimeAns."' ";			
-				$PersonalQuery    .= "WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."'";
+
+				if ($vacation === 'yes' || $vacation === 'no') {
+					$until = 0;
+					if ($vacation === 'yes') {
+						$until = TIMESTAMP;
+						foreach (['d' => 86400, 'h' => 3600, 'm' => 60, 's' => 1] as $unit => $seconds) {
+							if (($_POST[$unit] ?? '') !== '') {
+								$until += AdminInput::number($unit, intdiv(2147483647 - $until, $seconds)) * $seconds;
+							}
+						}
+					}
+					$after['urlaubs_modus'] = (int) ($vacation === 'yes');
+					$after['urlaubs_until'] = $until;
+					$PersonalQuery .= "`urlaubs_modus` = ".$after['urlaubs_modus'].", `urlaubs_until` = ".$until.", ";
+				}
+				if (!$after) {
+					template::printMessage($LNG['po_complete_invalid']);
+				}
+				$before = array_intersect_key($before, $after);
+				$PersonalQuery = rtrim($PersonalQuery, ', ')." WHERE `id` = '".$id."' AND `universe` = '".$universe."'";
 				$GLOBALS['DATABASE']->query($PersonalQuery);
 				
 				$LOG = new Log(1);
 				$LOG->target = $id;
-				$LOG->universe = $before['universe'];
+				$LOG->universe = $universe;
 				$LOG->old = $before;
 				$LOG->new = $after;
 				$LOG->save();
@@ -468,54 +688,18 @@ function ShowAccountEditorPage()
 		break;
 
 		case 'officiers':
-			if($_POST)
+			if ($_POST)
 			{
-				$before1 = $GLOBALS['DATABASE']->getFirstRow("SELECT * FROM ".USERS." WHERE `id` = '". HTTP::_GP('id', 0) ."';");
-				$before = array();
-				$after = array();
-				foreach($reslist['officier'] as $ID)
-				{
-					$before[$ID] = $before1[$resource[$ID]];
+				$db = $GLOBALS['DATABASE'];
+				$db->begin_transaction();
+				try {
+					$message = editAccountOfficers(HTTP::_GP('id', 0), !empty($_POST['add']));
+					$db->commit();
+				} catch (Throwable $e) {
+					$db->rollback();
+					throw $e;
 				}
-				if ($_POST['add'])
-				{
-					$SQL  = "UPDATE ".USERS." SET ";
-					foreach($reslist['officier'] as $ID)
-					{
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` + '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
-						$after[$ID] = $before[$ID] + max(0, round(HTTP::_GP($resource[$ID], 0.0)));
-					}
-					$SQL .= implode(", ", $QryUpdate);
-					$SQL .= "WHERE ";
-					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
-					$GLOBALS['DATABASE']->query($SQL);
-				}
-				elseif ($_POST['delete'])
-				{
-					$SQL  = "UPDATE ".USERS." SET ";
-					foreach($reslist['officier'] as $ID)
-					{
-						$QryUpdate[]	= "`".$resource[$ID]."` = `".$resource[$ID]."` - '".max(0, round(HTTP::_GP($resource[$ID], 0.0)))."'";
-						$after[$ID] = max($before[$ID] - max(0, round(HTTP::_GP($resource[$ID], 0.0))),0);
-					}
-					$SQL .= implode(", ", $QryUpdate);
-					$SQL .= "WHERE ";
-					$SQL .= "`id` = '".HTTP::_GP('id', 0)."' AND `universe` = '".Universe::getEmulated()."';";
-					$GLOBALS['DATABASE']->query($SQL);
-				}
-				
-				$LOG = new Log(1);
-				$LOG->target = HTTP::_GP('id', 0);
-				$LOG->universe = $before1['universe'];
-				$LOG->old = $before;
-				$LOG->new = $after;
-				$LOG->save();
-				
-				if ($_POST['add']) {
-					$template->message($LNG['ad_add_offi_success'], '?page=accounteditor&edit=officiers');
-				} else if ($_POST['delete']) {
-					$template->message($LNG['ad_delete_offi_success'], '?page=accounteditor&edit=officiers');
-				}
+				$template->message($message, '?page=accounteditor&edit=officiers');
 				exit;
 			}
 			
@@ -537,18 +721,25 @@ function ShowAccountEditorPage()
 			if ($_POST)
 			{
 				$id				= HTTP::_GP('id', 0);
-				$name			= HTTP::_GP('name', '', UTF8_SUPPORT);
-				$diameter		= HTTP::_GP('diameter', 0);
-				$fields			= HTTP::_GP('fields', 0);
+				$name = AdminInput::name('name', 20, true);
+				$diameter = ($_POST['diameter'] ?? '') === '' ? 0 : AdminInput::number('diameter', 4294967295);
+				$fields = ($_POST['fields'] ?? '') === '' ? 0 : AdminInput::number('fields', 65535);
 				$buildings		= HTTP::_GP('0_buildings', '');
 				$ships			= HTTP::_GP('0_ships', '');
 				$defenses		= HTTP::_GP('0_defenses', '');
 				$c_hangar		= HTTP::_GP('0_c_hangar', '');
 				$c_buildings	= HTTP::_GP('0_c_buildings', '');
 				$change_pos		= HTTP::_GP('change_position', '');
-				$galaxy			= HTTP::_GP('g', 0);
-				$system			= HTTP::_GP('s', 0);
-				$planet			= HTTP::_GP('p', 0);
+				$db = $GLOBALS['DATABASE'];
+				$db->begin_transaction();
+				if ($change_pos === 'on') {
+					try {
+						moveAdminPlanet($db, $id, $universe);
+					} catch (Throwable $e) {
+						$db->rollback();
+						throw $e;
+					}
+				}
 
 				if (!empty($name))
 					$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `name` = '".$GLOBALS['DATABASE']->sql_escape($name)."' WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
@@ -592,41 +783,7 @@ function ShowAccountEditorPage()
 				if (!empty($fields))
 					$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `field_max` = '".$fields."' WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
 						
-				if ($change_pos == 'on' && $galaxy > 0 && $system > 0 && $planet > 0 && $galaxy <= Config::get(Universe::getEmulated())->max_galaxy && $system <= Config::get(Universe::getEmulated())->max_system && $planet <= Config::get(Universe::getEmulated())->max_planets)
-				{
-					$P	=	$GLOBALS['DATABASE']->getFirstRow("SELECT galaxy,`system`,planet,planet_type FROM ".PLANETS." WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
-					if ($P['planet_type'] == '1')
-					{
-						if (PlayerUtil::checkPosition(Universe::getEmulated(), $galaxy, $system, $planet,$P['planet_type']))
-						{
-							$template->message($LNG['ad_pla_error_planets3'], '?page=accounteditor&edit=planets');
-							exit;
-						}
-
-						$GLOBALS['DATABASE']->query ("UPDATE ".PLANETS." SET `galaxy` = '".$galaxy."', `system` = '".$system."', `planet` = '".$planet."' WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
-
-					} else {
-						if(PlayerUtil::checkPosition(Universe::getEmulated(), $galaxy, $system, $planet, $P['planet_type']))
-						{
-							$template->message($LNG['ad_pla_error_planets5'], '?page=accounteditor&edit=planets');
-							exit;
-						}
-						
-						$Target	= $GLOBALS['DATABASE']->getFirstRow("SELECT id_luna FROM ".PLANETS." WHERE `galaxy` = '".$galaxy."' AND `system` = '".$system."' AND `planet` = '".$planet."' AND `planet_type` = '1';");
-								
-						if ($Target['id_luna'] != '0')
-						{
-							$template->message($LNG['ad_pla_error_planets4'], '?page=accounteditor&edit=planets');
-							exit;
-						}
-							
-						$GLOBALS['DATABASE']->multi_query("UPDATE ".PLANETS." SET `id_luna` = '0' WHERE `galaxy` = '".$P['galaxy']."' AND `system` = '".$P['system']."' AND `planet` = '".$P['planet']."' AND `planet_type` = '1';UPDATE ".PLANETS." SET `id_luna` = '".$id."'  WHERE `galaxy` = '".$galaxy."' AND `system` = '".$system."' AND `planet` = '".$planet."' AND planet_type = '1';UPDATE ".PLANETS." SET `galaxy` = '".$galaxy."', `system` = '".$system."', `planet` = '".$planet."' WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."';");
-						
-						$QMOON2	=	$GLOBALS['DATABASE']->getFirstRow("SELECT id_owner FROM ".PLANETS." WHERE `galaxy` = '".$galaxy."' AND `system` = '".$system."' AND `planet` = '".$planet."';");
-						$GLOBALS['DATABASE']->query("UPDATE ".PLANETS." SET `galaxy` = '".$galaxy."', `system` = '".$system."', `planet` = '".$planet."', `id_owner` = '".$QMOON2['id_owner']."' WHERE `id` = '".$id."' AND `universe` = '".Universe::getEmulated()."' AND `planet_type` = '3';");
-					}
-				}
-
+				$db->commit();
 				$template->message($LNG['ad_pla_succes'], '?page=accounteditor&edit=planets');
 				exit;
 			}

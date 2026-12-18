@@ -211,7 +211,9 @@
 					}));
 				} catch (e) {}
 			}
-			if (typeof root.submit === 'function') {
+			if (mode === 'galaxy' && typeof window.galaxy_submit === 'function') {
+				window.galaxy_submit('');
+			} else if (typeof root.submit === 'function') {
 				root.submit();
 			}
 		}
@@ -295,6 +297,7 @@
 			for (i = 0; i < controllers.length; i++) {
 				controllers[i].dismiss();
 			}
-		}
+		},
+		revealFocus: revealGalaxyFocus
 	};
 })(window, document);

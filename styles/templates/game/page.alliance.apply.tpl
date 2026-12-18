@@ -1,52 +1,18 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-<form action="game.php?page=alliance&amp;mode=apply&amp;id={$allyid}" method="post">
-<table class="table569 alliance-table alliance-form-table alliance-apply-table">
-	<tr>
-		<th colspan="2">{$al_write_request}</th>
-	</tr>
-	<tr>
-		<td width="40%"><label for="message">{$LNG.al_message}</label></td>
-		<td><textarea name="text" cols="40" rows="20" class="tinymce" id="message">{$applytext}</textarea></td>
-	</tr>
-	<tr>
-		<td colspan="2"><input type="submit" value="{$LNG.al_applyform_send}"></td>
-	</tr>
-</table>
-</form>
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<div class="ally-page">
+	<form action="game.php?page=alliance&amp;mode=apply&amp;id={$allyid}" method="post" class="rs-panel rs-panel-wide ally-panel">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$al_write_request}</h2></header>
+		<label class="ally-field-label" for="message">{$LNG.al_message}</label>
+		{include file="shared.alliance.bbEditor.tpl" editorId="message" editorValue=$applytext editorRows=14 editorPreview=true}
+		<div class="ally-actions ally-actions--end">
+			<a class="ally-btn" href="game.php?page=alliance&amp;mode=search">{$LNG.al_back}</a>
+			<button type="submit" class="ally-btn ally-btn--primary">{$LNG.al_applyform_send}</button>
+		</div>
+	</form>
+</div>
 {/block}
 {block name="script" append}
-<script type="text/javascript" src="scripts/base/tinymce/tiny_mce_gzip.js"></script>
-<script type="text/javascript">
-$(function() {
-	tinyMCE_GZ.init({
-		plugins : 'bbcode,fullscreen',
-		themes : 'advanced',
-		languages : '{$lang}',
-		disk_cache : true,
-		debug : false
-	}, function() {
-		tinyMCE.init({
-			script_url : 'scripts/base/tinymce/tiny_mce.js',
-			theme : "advanced",
-			mode : "textareas",
-			plugins : "bbcode,fullscreen",
-			theme_advanced_buttons1 : "bold,italic,underline,undo,redo,link,unlink,image,forecolor,removeformat,cleanup,code,fullscreen",
-			theme_advanced_buttons2 : "",
-			theme_advanced_buttons3 : "",
-			theme_advanced_toolbar_location : "top",
-			theme_advanced_toolbar_align : "center",
-			theme_advanced_styles : "Code=codeStyle;Quote=quoteStyle",
-			content_css : "{$dpath}formate.css",
-			entity_encoding : "raw",
-			add_unload_trigger : false,
-			remove_linebreaks : false,
-			fullscreen_new_window : false,
-			fullscreen_settings : {
-				theme_advanced_path_location : "top"
-			}
-		});
-	});
-});
-</script>
+<script src="scripts/game/bbcodeEditor.js?v={$REV}"></script>
 {/block}

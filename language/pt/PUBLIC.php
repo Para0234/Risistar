@@ -22,7 +22,6 @@
 // Site Title
 $LNG['siteTitleIndex']				= 'Página Inicial';
 $LNG['siteTitleRegister']			= 'Registar';
-$LNG['siteTitleScreens']			= 'Screenshots';
 $LNG['siteTitleBanList']			= 'Muro da Vergonha';
 $LNG['siteTitleBattleHall']			= 'Muro da Batalha';
 $LNG['siteTitleRules']				= 'Regras';
@@ -47,7 +46,6 @@ $LNG['uni_closed']					= ' (fechado)';
 
 // Button
 $LNG['buttonRegister']				= 'Regista Agora!';
-$LNG['buttonScreenshot']			= 'Screenshots';
 $LNG['buttonLostPassword']			= 'Perdeste a Password?';
 
 // Start

@@ -7,17 +7,22 @@
 	color:#D20000;
 }
 
-body {
-	background:url("img/bkd_page.jpg") no-repeat fixed center center #0d0d0d;
+/* The administration and installer share this theme. */
+body:where(:not(.full, .popup)) {
+	background:url("img/bkd_page.jpg") no-repeat fixed center center / cover #0d0d0d;
 }
 
-body#logout.popup,
-body#notes.popup {
-	background:url("img/bkd_page.jpg") no-repeat fixed center center #0d0d0d;
-}
-
-body#raport.popup {
-	background:url("img/bkd_page.jpg") no-repeat center center #0d0d0d;
+/* Keep the crop independent of document height and scrollbar width. */
+body:is(.full, .popup):not(.in-dialog)::before {
+	content: "";
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	z-index: -1;
+	pointer-events: none;
+	background: #0d0d0d url("img/bkd_page.jpg") no-repeat center / cover;
 }
 
 body,input,select,button,textarea,a,td,th,tr,table,a:visited{
@@ -212,7 +217,7 @@ select {
 }
 
 .return {
-	color:#444
+	color:#7f8a92
 }
 
 .allymember,.colony,.deploy,.harvest,.transport,.success {

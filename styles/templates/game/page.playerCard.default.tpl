@@ -1,25 +1,26 @@
 {block name="title" prepend}{$LNG.lm_playercard}{/block}
+{block name="dialog_actions"}{if $id != $yourid}<span class="dialog-chrome-actions">
+	<a href="#" class="dialog-chrome-icon" onclick="return Dialog.cardAction('Buddy', {$id});" title="{$LNG.pl_buddy}" aria-label="{$LNG.pl_buddy}"><span class="rs-icon rs-icon-buddy" aria-hidden="true"></span></a>
+	<a href="#" class="dialog-chrome-icon" onclick="return Dialog.cardAction('PM', {$id});" title="{$LNG.pl_message}" aria-label="{$LNG.pl_message}"><span class="rs-icon rs-icon-message" aria-hidden="true"></span></a>
+</span>{/if}{/block}
 {block name="content"}
-<table style="width:95%">
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<table class="rs-panel rs-panel-wide" style="width:95%">
 	<tr>
-		<th colspan="3">{$LNG.pl_overview}</th>
-		</tr>
-	<tr>
-		<td style="width:40%">{$LNG.pl_name}</td>
-		<td colspan="2">{$name}</td>
+		<th colspan="3">{$name}</th>
 	</tr>
 	<tr>
 		<td>{$LNG.pl_homeplanet}</td>
-		<td colspan="2">{$homeplanet} <a href="#" onclick="parent.location = 'game.php?page=galaxy&amp;galaxy={$galaxy}&amp;system={$system}';return false;">[{$galaxy}:{$system}:{$planet}]</a></td>
+		<td colspan="2">{if isset($homeplanet)}{$homeplanet} <a href="#" onclick="parent.location = 'game.php?page=galaxy&amp;galaxy={$galaxy}&amp;system={$system}';return false;">[{$galaxy}:{$system}:{$planet}]</a>{else}-{/if}</td>
 	</tr>
 	<tr>
 		<td>{$LNG.pl_ally}</td>
 		<td colspan="2">{if $allyname}<a href="#" onclick="parent.location = 'game.php?page=alliance&amp;mode=info&amp;id={$allyid}';return false;">{$allyname}</a>{else}-{/if}</td>
 	</tr>
-	<tr>
-		<th>&nbsp;</th>
-		<th>{$LNG.pl_points}</th>
-		<th>{$LNG.pl_range}</th>
+	<tr class="playercard-columns">
+		<td>&nbsp;</td>
+		<td>{$LNG.pl_points}</td>
+		<td>{$LNG.pl_range}</td>
 	</tr>
 	<tr>
 		<td>{$LNG.pl_builds}</td>
@@ -49,7 +50,7 @@
 	<tr>
 		<th colspan="3">{$LNG.pl_fightstats}</th>
 	</tr>
-	<tr>
+	<tr class="playercard-columns">
 		<td>&nbsp;</td>
 		<td>{$LNG.pl_fights}</td>
 		<td>{$LNG.pl_fprocent}</td>
@@ -72,7 +73,7 @@
 	<tr>
 		<td>{$LNG.pl_totalfight}</td>
 		<td>{$totalfights}</td>
-		<td>100 %</td>
+		<td>{if $totalfights > 0}100{else}0{/if} %</td>
 	</tr>
 	<tr>
 		<th colspan="3">{$playerdestory}:</th>
@@ -93,13 +94,5 @@
 		<td>{$LNG.pl_dercrystal}</td>
 		<td colspan="2">{$kbcrystal}</td>
 	</tr>
-{if $id != $yourid}
-	<tr>
-		<th colspan="3">{$LNG.pl_etc}</th>
-	</tr>
-	<tr>
-		<td><a href="#" onclick="return Dialog.Buddy({$id})">{$LNG.pl_buddy}</a></td><td colspan="2"><a href="#" onclick="return Dialog.PM({$id});" title="{$LNG.pl_message}">{$LNG.pl_message}</a></td>
-	</tr>
-{/if}
 </table>
 {/block}

@@ -1,11 +1,12 @@
 {include file="overall_header.tpl"}
 <center>
 <form action="" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="opt_save" value="1">
-<table width="70%" cellpadding="2" cellspacing="2">
+<table width="100%" cellpadding="2" cellspacing="2">
 <tr>
 	<th colspan="2">{$LNG.se_server_parameters}</th>
-	<th colspan="1" width="5%">(?)</th>
+	<th colspan="1" width="34" aria-label="Informations"></th>
 </tr><tr>
 	<td>{$LNG.se_game_name}</td>
 	<td><input name="game_name" value="{$game_name}" type="text" maxlength="60"></td>
@@ -22,9 +23,24 @@
 <tr>
 	<th colspan="2">{$LNG.se_player_settings}</th><th>&nbsp;</th>
 </tr><tr>
+	<td>{$LNG.se_cleaner_last_run}</td>
+	<td colspan="2">{$cleanerLastRun}</td>
+</tr><tr>
 	<td>{$LNG.se_del_oldstuff}</td>
 	<td><input name="del_oldstuff" maxlength="3" size="2" value="{$del_oldstuff}" type="text"> {$LNG.se_days}</td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_del_oldstuff_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_hall_combat_days}</td>
+	<td><input name="hall_combat_days" maxlength="4" size="4" value="{$hall_combat_days}" type="text"> {$LNG.se_days}</td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_hall_combat_days_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_hall_expedition_days}</td>
+	<td><input name="hall_expedition_days" maxlength="4" size="4" value="{$hall_expedition_days}" type="text"> {$LNG.se_days}</td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_hall_expedition_days_info}"></td>
+</tr><tr>
+	<td>{$LNG.se_expedition_report_days}</td>
+	<td><input name="expedition_report_days" maxlength="3" size="2" value="{$expedition_report_days}" type="text"> {$LNG.se_days}</td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_expedition_report_days_info}"></td>
 </tr><tr>
 	<td>{$LNG.se_del_user_manually}</td>
 	<td><input name="del_user_manually" maxlength="3" size="2" value="{$del_user_manually}" type="text"> {$LNG.se_days}</td>
@@ -104,16 +120,6 @@
     <td>{$LNG.se_message_delete_days}</td>
     <td><input name="message_delete_days" size="20" value="{$message_delete_days}" type="number"></td>
 	<td>&nbsp;</td>
-</tr><tr>
-	<th colspan="2">{$LNG.se_google}</th><th>&nbsp;</th>
-</tr><tr>
-    <td>{$LNG.se_google_active}</td>
-    <td><input name="ga_active"{if $ga_active} checked="checked"{/if}  type="checkbox"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_google_info}"></td>
-</tr><tr>
-    <td>{$LNG.se_google_key}</td>
-    <td><input name="ga_key" size="20" maxlength="15" value="{$ga_key}" type="text"></td>
-	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$LNG.se_google_key_info}"></td>
 </tr><tr>
 	<td colspan="3"><input value="{$LNG.se_save_parameters}" type="submit"></td>
 </tr>

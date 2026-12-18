@@ -1,34 +1,15 @@
 {include file="overall_header.tpl"}
-
-<table width="60%">
-    <tr>
-		<td>{$info_information}</td>
-    </tr>
-    <tr>
-		<td>
-<pre class="left">```-- Server Info --
-Server Infos: {$info}
-PHP-Version: {$vPHP} ({$vAPI})
-JSON Verfügbar: {$json}
-BCMath Verfügbar: {$bcmath}
-cURL Verfügbar: {$curl}
-SafeMode: {$safemode}
-MemoryLimit: {$memory}
-MySQL-Client-Version: {$vMySQLc}
-MySQL-Server-Version: {$vMySQLs}
-ErrorLog: {$errorlog} ({$errorloglines}, {$log_errors})
-Timezone(PHP/CONF/USER): {$php_tz} / {$conf_tz} / {$user_tz}
-Suhosin: {$suhosin}
-DB Version: {$dbVersion}
-
--- Game --
-Game Version: 2Moons {$vGame}
-Game Addresse: http://{$root}/
-Game Pfad: http://{$gameroot}/index.php
-
-Browser: {$browser}
-```</pre>
-		</td>
-    </tr>
+<div class="adm-cards">
+{foreach $metrics as $label => $value}<div>{$label}<strong>{$value|escape}</strong></div>{/foreach}
+</div>
+<h2><a href="?page=cronjob">Tâches planifiées ›</a></h2>
+<table class="adm-data">
+<tr><th>Tâche</th><th>État</th><th>Prochaine exécution UTC</th></tr>
+{foreach $jobs as $job}
+<tr><td>{$job.name|escape}</td><td class="{if $job.late}adm-down{elseif $job.isActive}adm-up{/if}">{$job.status}</td><td>{$job.next}</td></tr>
+{foreachelse}<tr><td colspan="3">Aucune tâche.</td></tr>{/foreach}
 </table>
+<div class="adm-cards">
+{foreach $versions as $label => $value}<div>{$label}<strong>{$value|escape}</strong></div>{/foreach}
+</div>
 {include file="overall_footer.tpl"}

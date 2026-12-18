@@ -388,6 +388,68 @@ body.popup.in-dialog #content {
 	margin-top: 0;
 }
 
+/* Tabs a page puts in the bar instead of a title (rename / abandon). */
+body.popup.in-dialog .dialog-chrome-tabs {
+	display: flex;
+	margin-left: -10px;
+}
+
+body.popup.in-dialog .dialog-chrome-tab {
+	height: 39px;
+	padding: 0 10px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	color: #8fa5b1;
+	font: inherit;
+	cursor: pointer;
+}
+
+body.popup.in-dialog .dialog-chrome-tab:hover,
+body.popup.in-dialog .dialog-chrome-tab:focus-visible {
+	color: #fff;
+}
+
+body.popup.in-dialog .dialog-chrome-tab.is-active {
+	border-bottom-color: var(--rs-dialog-accent);
+	color: #fff;
+}
+
+/* Actions a page puts in the bar (player card: buddy request, private message), right of the title.
+   The title gives way first and ends with an ellipsis; the 4px margin plus the 44px bar padding
+   keep 8px between the last action and the close control. */
+body.popup.in-dialog .dialog-chrome-title {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+body.popup.in-dialog .dialog-chrome-actions {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 6px;
+	margin-right: 4px;
+	margin-left: 10px;
+}
+
+body.popup.in-dialog .dialog-chrome-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 28px;
+	height: 28px;
+	border: 1px solid var(--rs-dialog-border);
+	border-radius: 3px;
+	background: #0f1a21;
+}
+
+body.popup.in-dialog .dialog-chrome-icon:hover,
+body.popup.in-dialog .dialog-chrome-icon:focus-visible {
+	border-color: #47758a;
+	background: #243844;
+}
+
 #fancybox-close {
 	box-sizing: border-box;
 	top: 6px;

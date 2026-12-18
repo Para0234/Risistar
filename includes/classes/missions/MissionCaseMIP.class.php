@@ -17,6 +17,9 @@
 
 class MissionCaseMIP extends MissionFunctions implements Mission
 {
+	/** Missiles each dome stops at full charge. */
+	const DOME_MISSILES = array(407 => 5, 408 => 10, 412 => 50, 409 => 250);
+
 	function __construct($Fleet)
 	{
 		$this->_fleet	= $Fleet;
@@ -48,9 +51,11 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 		if($this->_fleet['fleet_end_type'] == 3)
 		{
-			$sql	= 'SELECT '.$resource[502].' FROM %%PLANETS%% WHERE id_luna = :moonId;';
-			$targetData[$resource[502]]	= $db->selectSingle($sql, array(
-				':moonId'	=> $this->_fleet['fleet_end_id']
+			// The planet under the moon shields it only if it has the same owner (a Corsair moon may sit over another's).
+			$sql	= 'SELECT '.$resource[502].' FROM %%PLANETS%% WHERE id_luna = :moonId AND id_owner = :owner;';
+			$targetData[$resource[502]]	= (int) $db->selectSingle($sql, array(
+				':moonId'	=> $this->_fleet['fleet_end_id'],
+				':owner'	=> $this->_fleet['fleet_target_owner']
 			), $resource[502]);
 		}
 
@@ -152,19 +157,19 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 		
 		if ($smallshield != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 5;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[407];
 		}
 		if ($bigshield != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 10;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[408];
 		}
 		if ($hoash != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 50;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[412];
 		}
 		if ($dome != 0)
 		{
-			$baseshieldCounter = $baseshieldCounter + 250;
+			$baseshieldCounter = $baseshieldCounter + self::DOME_MISSILES[409];
 		}
 		$shieldCounter = $baseshieldCounter;
 		
@@ -210,9 +215,11 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 		
 		
 		
+		$message = '';
 		if ($targetData[$resource[502]] >= $this->_fleet['fleet_amount'])
 		{
-			$message 	= $LNG['sys_irak_no_att'];
+			$attackReport = $LNG['sys_irak_no_att'];
+			$defenseReport = $LNG['sys_irak_all_stopped'];
 			$where 		= $this->_fleet['fleet_end_type'] == 3 ? 'id_luna' : 'id';
 			
 			$sql		= 'UPDATE %%PLANETS%% SET '.$resource[502].' = '.$resource[502].' - :amount WHERE '.$where.' = :planetId;';
@@ -245,7 +252,8 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 				$result		= array_filter($result);
 				$intercept = $intercept + $targetData[$resource[502]];
-				$message	= sprintf($LNG['sys_irak_def'], $intercept).'<br><br>';
+				$attackReport = sprintf($LNG['sys_irak_def'], $intercept).'<br><br>';
+				$defenseReport = sprintf($LNG['sys_irak_stopped'], $intercept).'<br><br>';
 				
 				ksort($result, SORT_NUMERIC);
 				
@@ -262,7 +270,7 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 			}
 			else
 			{
-				$message = $LNG['sys_irak_no_def'];
+				$attackReport = $defenseReport = $LNG['sys_irak_no_def'];
 			}
 		}
 
@@ -273,13 +281,13 @@ class MissionCaseMIP extends MissionFunctions implements Mission
 
 		$ownerLink			= $planetName." ".GetStartAddressLink($this->_fleet);
 		$targetLink 		= $targetData['name']." ".GetTargetAddressLink($this->_fleet);
-		$message			= sprintf($LNG['sys_irak_mess'], $FirstCount, $ownerLink, $targetLink).$message;
+		$header = sprintf($LNG['sys_irak_mess'], $FirstCount, $ownerLink, $targetLink);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 3,
-			$LNG['sys_irak_subject'], $message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_irak_subject'], $header.$attackReport.$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_target_owner'], 0, $LNG['sys_mess_tower'], 3,
-			$LNG['sys_irak_subject'], $message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+			$LNG['sys_irak_subject'], $header.$defenseReport.$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
 
 		$this->KillFleet();
 	}

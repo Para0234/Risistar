@@ -20,7 +20,6 @@
 // Заголовки
 $LNG['siteTitleIndex']              = 'Главная';
 $LNG['siteTitleRegister']           = 'Регистрация';
-$LNG['siteTitleScreens']            = 'Скриншоты';
 $LNG['siteTitleBanList']            = 'Заблокированные';
 $LNG['siteTitleBattleHall']         = 'Зал славы';
 $LNG['siteTitleRules']              = 'Правила';
@@ -45,7 +44,6 @@ $LNG['uni_closed']                  = ' (отключена)';
 
 // Кнопки
 $LNG['buttonRegister']              = 'Зарегистрироваться';
-$LNG['buttonScreenshot']            = 'Скриншоты';
 $LNG['buttonLostPassword']          = 'Забыли пароль?';
 
 // Описание

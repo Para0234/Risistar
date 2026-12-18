@@ -24,6 +24,16 @@ class SettingsPageTest extends GamePageTestCase
         $GLOBALS['USER']['password'] = PlayerUtil::cryptPassword(self::PASSWORD);
     }
 
+    public function testNewShipyardOrderBlocksVacationBeforeProductionStarts(): void
+    {
+        $GLOBALS['PLANET']['b_hangar'] = 0;
+        $GLOBALS['PLANET']['b_hangar_id'] = serialize([[202, 1]]);
+
+        $this->sendSettings(['vacation' => 1]);
+
+        $this->assertSame(0, (int) $this->savedUser()['urlaubs_modus']);
+    }
+
     public function testInvalidSortOptionsAreSavedAsZero(): void
     {
         foreach ([-1, 3, 999] as $value) {
@@ -33,14 +43,11 @@ class SettingsPageTest extends GamePageTestCase
             $this->assertSame(0, (int) $saved['planet_sort'], "planetSort $value");
             $this->assertSame(0, (int) $saved['planet_sort_order'], "planetOrder $value");
         }
-    }
 
-    public function testSupportedSortOptionsAreSaved(): void
-    {
+        // Every supported sort option is kept.
         foreach ([0, 1, 2] as $sort) {
             foreach ([0, 1] as $order) {
                 $this->sendSettings(['planetSort' => $sort, 'planetOrder' => $order]);
-
                 $saved = $this->savedUser();
                 $this->assertSame($sort, (int) $saved['planet_sort']);
                 $this->assertSame($order, (int) $saved['planet_sort_order']);
@@ -107,12 +114,10 @@ class SettingsPageTest extends GamePageTestCase
         ]);
 
         $this->assertTrue(password_verify('étoile-à-noël', $this->savedUser()['password']));
-    }
 
-    public function testCurrentPasswordWithAccentsIsAccepted(): void
-    {
+        // The current password may hold accents too.
+        $GLOBALS['USER']['password'] = PlayerUtil::cryptPassword(self::PASSWORD);
         $this->sendSettings(['password' => self::PASSWORD, 'newpassword' => 'nouveau', 'newpassword2' => 'nouveau']);
-
         $this->assertTrue(password_verify('nouveau', $this->savedUser()['password']));
     }
 
@@ -122,6 +127,21 @@ class SettingsPageTest extends GamePageTestCase
         $GLOBALS['USER']['db_deaktjava'] = $scheduled;
         self::$db->update('UPDATE %%USERS%% SET db_deaktjava = :scheduled WHERE id = :id;',
             [':scheduled' => $scheduled, ':id' => $GLOBALS['USER']['id']]);
+    }
+
+    public function testClassicCombatReportChoiceIsSavedAndShown(): void
+    {
+        $this->sendSettings(['combatReportClassic' => 1]);
+        $this->assertSame(1, (int) $this->savedUser()['combatReportClassic']);
+        $this->sendSettings([]);
+        $this->assertSame(0, (int) $this->savedUser()['combatReportClassic'], 'an unticked box turns it off');
+
+        foreach ([1, 0] as $classic) {
+            $GLOBALS['USER']['combatReportClassic'] = $classic;
+            $this->assigned = [];
+            $this->callPage($this->page(ShowSettingsPage::class), 'show');
+            $this->assertSame($classic, (int) $this->assigned['combatReportClassic']);
+        }
     }
 
     private function sendSettings(array $request): void

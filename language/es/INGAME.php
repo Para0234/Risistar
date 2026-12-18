@@ -220,6 +220,8 @@ $LNG['gl_yes'] 								= 'Sí';
 $LNG['gl_no'] 								= 'No';
 $LNG['gl_points'] 							= 'Puntos';
 $LNG['gl_player']							= 'Jugador';
+$LNG['gl_moon_arrival']						= 'Llegada';
+$LNG['gl_moon_arrives_in']					= 'Llega en';
 $LNG['gl_to']								= 'hacia';
 
 //----------------------------------------------------------------------------//
@@ -273,16 +275,10 @@ $LNG['fl_order']							= 'Orden';
 $LNG['fl_new_mission_title']				= 'Nueva misión: escoge las naves';
 $LNG['fl_ship_type']						= 'Tipo de nave';
 $LNG['fl_ship_available']					= 'Disponibles';
-$LNG['fl_planet_shortcut']					= '(P)';
-$LNG['fl_debris_shortcut']					= '(E)';
 $LNG['fl_moon_shortcut']					= '(L)';
 $LNG['fl_no_shortcuts']						= 'No hay accesos directos';
 $LNG['fl_register_shorcut']					= 'Registrar';
 $LNG['fl_shortcuts']						= 'Accesos directos';
-$LNG['fl_dlte_shortcut']					= 'Eliminar';
-$LNG['fl_shortcut_add']						= 'Agregar';
-$LNG['fl_shortcut_edition']					= 'Edición';
-$LNG['fl_shortcut_save']					= 'Guardar Atajo/s';
 $LNG['fl_shortcut_saved']					= 'En Linea!';
 $LNG['fl_no_colony']						= 'No hay colonias';
 $LNG['fl_send_fleet']						= 'Enviar flota';
@@ -294,8 +290,9 @@ $LNG['fl_flying_return']					= 'Llegada a Origen';
 $LNG['fl_fuel_consumption']					= 'Consumo de combustible';
 $LNG['fl_max_speed']						= 'Velocidad máxima';
 $LNG['fl_cargo_capacity']					= 'Capacidad de carga';
-$LNG['fl_shortcut']							= 'Atajos';
-$LNG['fl_shortcut_name']					= 'Nombre';
+$LNG['fl_my_planet'] = 'Mi planeta';
+$LNG['fl_my_moon'] = 'Mi luna';
+$LNG['fl_my_moons'] = 'Mis lunas';
 $LNG['fl_my_planets']						= 'Mis planetas';
 $LNG['fl_acs_title']						= 'Ataques grupales';
 $LNG['fl_hold_time']						= 'Tiempo de estacionamiento';
@@ -330,7 +327,6 @@ $LNG['fl_dont_exist']						= ' no existe.';
 $LNG['fl_acs_invitation_message']			= ' te invita a participar en un SAC.';
 $LNG['fl_acs_invitation_title']				= 'Invitación a SAC';
 $LNG['fl_sac_of_fleet']						= 'SAC de flota';
-$LNG['fl_modify_sac_name']					= 'Nombre del SAC';
 $LNG['fl_members_invited']					= 'Participantes invitados';
 $LNG['fl_invite_members']					= 'Invitar a otros participantes';
 $LNG['fl_simulate']							= 'Simular';
@@ -356,6 +352,7 @@ $LNG['fl_bash_protection']					= 'Bash-protección';
 $LNG['fl_admin_attack']						= 'No puedes atacar a los Administradores';
 $LNG['fl_target_exists']					= 'Planeta de destino existe';
 $LNG['fl_target_not_exists']				= 'Planeta de destino no existe!';
+$LNG['fl_expedition_needs_tech']			= 'Necesitas la tecnología %s para ir de expedición.';
 $LNG['fl_only_planets_colonizable']			= 'Sólo los planetas pueden ser colonizados!';
 $LNG['fl_player_is_noob']					= 'El jugador está bajo la protección de novato!';
 $LNG['fl_player_is_strong']					= 'El jugador es demasiado fuerte!';
@@ -396,6 +393,7 @@ $LNG['bd_price_for_destroy']				= 'Coste de destrucci&oacute;n:';
 $LNG['bd_ready']							= 'Listo';
 $LNG['bd_finished']						= 'Terminado';
 $LNG['bd_maxlevel']						= 'Nivel m&aacute;ximo alcanzado';
+$LNG['bd_post_mail_round']					= 'Postman: 11 pm';
 $LNG['bd_on']								= 'en';
 $LNG['bd_max_builds']						= 'Puede max. %d enviar ordenes!';
 $LNG['bd_next_level']						= 'Próximo nivel:';
@@ -439,18 +437,10 @@ $LNG['of_active']							= 'Activo';
 //----------------------------------------------------------------------------//
 //TRADER
 
-$LNG['tr_cost_dm_trader']					= 'El importe de las tasas es de %s %s!';
 $LNG['tr_not_enought']					= 'No tienes suficiente %s, para realizar el intercambio';
 $LNG['tr_exchange_done']					= 'Intercambio realizado con &eacute;xito';
 $LNG['tr_exchange_error']					= 'Tipo incorrecto o insuficiente de las unidades disponibles';
-$LNG['tr_call_trader']						= 'Llamar a un mercader';
-$LNG['tr_call_trader_who_buys']				= 'Llamar a un mercader que compra ';
 $LNG['tr_call_trader_submit']				= 'Llamar al comerciante';
-$LNG['tr_exchange_quota']					= 'El tipo de intercambio es de';
-$LNG['tr_sell']							= 'Vender';
-$LNG['tr_resource']							= 'Recurso';
-$LNG['tr_amount']							= 'Cantidad';
-$LNG['tr_quota_exchange']					= 'Cuota de intercambio';
 $LNG['tr_exchange']							= 'Intercambiar';
 
 //----------------------------------------------------------------------------//
@@ -934,6 +924,9 @@ $LNG['bn_from']								= 'Desde el';
 $LNG['bn_until']							= 'Hasta el';
 $LNG['bn_by']								= 'Por';
 $LNG['bn_writemail']						= 'Mail a %s';
+$LNG['bn_staff']							= 'Staff';
+$LNG['bn_staff_role']						= 'Role';
+$LNG['bn_staff_contact']					= 'Message';
 
 //----------------------------------------------------------------------------//
 //class.CheckSession.php

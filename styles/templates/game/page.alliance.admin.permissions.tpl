@@ -1,72 +1,91 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-{$countRank = count($availableRanks)}
-<form action="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend" method="post">
-<input type="hidden" value="1" name="send">
-	<div class="alliance-table-scroll" tabindex="0">
-	<table class="alliance-ranks-table">
-	<tr>
-			<th colspan="{$countRank + 2}">{$LNG.al_configura_ranks} <span style="float:right;"><button id="create_new_alliance_rank">+</button></span></th>
-	</tr>
-	<tr>
-		<td>{$LNG.al_dlte}</td>
-		<td>{$LNG.al_rank_name}</td>
-		{foreach $availableRanks as $rankName}
-		<td><img src="styles/resource/images/alliance/{$rankName}.png" alt="" width="16" height="16"></td>
-		{/foreach}
-	</tr>
-	{foreach $rankList as $rowId => $rankRow}
-	<tr>
-		<td><a href="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend&amp;deleteRank={$rowId}"><img src="styles/resource/images/alliance/CLOSE.png" alt="" width="16" height="16"></a></td>
-		<td><input type="text" name="rank[{$rowId}][rankName]" value="{$rankRow.rankName}"></td>
-		{foreach $availableRanks as $rankId => $rankName}
-		<td><input type="checkbox" name="rank[{$rowId}][{$rankId}]" value="1"{if $rankRow[$rankName]} checked{/if}{if !$ownRights[$rankName]} disabled{/if}></td>
-		{/foreach}
-	</tr>
-	{foreachelse}
-	<tr>
-		<td colspan="{$countRank + 2}">{$LNG.al_no_ranks_defined}</td>
-	</tr>
-	{/foreach}
-	<tr>
-		<td colspan="{$countRank + 2}"><input type="submit" value="{$LNG.al_save}"></td>
-	</tr>
-	<tr>
-			<th colspan="{$countRank + 2}">{$LNG.gl_legend}</th>
-	</tr>
-		{foreach $availableRanks as $rankName}
-	<tr>
-			<td><img src="styles/resource/images/alliance/{$rankName}.png" alt="" width="16" height="16"></td>
-			<td colspan="{$countRank + 1}">{$LNG.al_rank_desc[$rankName]}</td>
-	</tr>
-		{/foreach}
-	<tr>
-			<th colspan="{$countRank + 2}"><a href="game.php?page=alliance&amp;mode=admin">{$LNG.al_back}</a></th>
-	</tr>
-	</table>
-	</div>
-</form>
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<div class="ally-page ally-page--wide">
+	{include file="shared.alliance.adminNav.tpl" allyNav="permissions"}
+	<form action="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend" method="post" class="rs-panel rs-panel-wide ally-panel">
+		<input type="hidden" value="1" name="send">
+		<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_configura_ranks}</h2></header>
+		<div class="ally-table-wrap ally-rights-scroll" tabindex="0">
+			<table class="ally-table ally-rights-table">
+				<thead>
+					<tr>
+						<th scope="col" class="is-center">{$LNG.al_dlte}</th>
+						<th scope="col">{$LNG.al_rank_name}</th>
+						{foreach $availableRanks as $rankName}
+						<th scope="col" class="is-center ally-right-heading">
+							<button type="button" class="ally-right-help" aria-label="{$LNG.al_rank_desc[$rankName]|escape:'html'}">
+								<svg class="ally-right-icon" aria-hidden="true"><use href="styles/resource/images/alliance/rights.svg?v={$REV}#{$rankName}"></use></svg>
+							</button>
+						</th>
+						{/foreach}
+					</tr>
+				</thead>
+				<tbody>
+				{foreach $rankList as $rowId => $rankRow}
+					<tr>
+						<td class="is-center"><a href="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend&amp;deleteRank={$rowId}" class="ally-icon-btn ally-icon-btn--danger" title="{$LNG.al_dlte|escape:'html'}" aria-label="{$LNG.al_dlte|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
+						<td><input type="text" name="rank[{$rowId}][rankName]" class="ally-input ally-input--compact" value="{$rankRow.rankName}" aria-label="{$LNG.al_rank_name|escape:'html'}"></td>
+						{foreach $availableRanks as $rankId => $rankName}
+						<td class="is-center"><input type="checkbox" name="rank[{$rowId}][{$rankId}]" value="1" title="{$LNG.al_rank_desc[$rankName]|escape:'html'}" aria-label="{$LNG.al_rank_desc[$rankName]|escape:'html'}"{if $rankRow[$rankName]} checked{/if}{if !$ownRights[$rankName]} disabled{/if}></td>
+						{/foreach}
+					</tr>
+				{foreachelse}
+					<tr>
+						<td colspan="{count($availableRanks) + 2}" class="ally-empty">{$LNG.al_no_ranks_defined}</td>
+					</tr>
+				{/foreach}
+				</tbody>
+			</table>
+		</div>
+		{if $rankList}
+		<div class="ally-actions ally-actions--end"><button type="submit" class="ally-btn ally-btn--primary">{$LNG.al_save}</button></div>
+		{/if}
+	</form>
 
-<div id="new_alliance_rank" title="{$LNG.al_create_new_rank}" style="display:none;">
-	<form action="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend" method="post">
-		<table class="alliance-new-rank-table">
-	<tr>
-				<td><label for="rankName">{$LNG.al_rank_name}</label></td>
-				<td><input type="text" name="newrank[rankName]" size="20" maxlength="32" id="rankName" required></td>
-	</tr>
-			<tr>
-				<th colspan="{$countRank + 2}">&nbsp;</th>
-			</tr>
-	{foreach $availableRanks as $rankId => $rankName}
-	<tr>
-		<td><img src="styles/resource/images/alliance/{$rankName}.png" alt="{$rankName}" width="16" height="16">&nbsp;<label for="rank_{$rankId}">{$LNG.al_rank_desc[$rankName]}</label></td>
-		<td><input type="checkbox" name="newrank[{$rankId}]" value="1" id="rank_{$rankId}" title="{$LNG.al_rank_desc[$rankName]}"></td>
-	</tr>
-	{/foreach}
-	<tr>
-		<td colspan="{$countRank + 2}"><input type="submit" value="{$LNG.al_create}"></td>
-	</tr>
-	</table>
-</form>
+	<details class="rs-panel rs-panel-wide ally-panel ally-collapsible"{if !$rankList} open{/if}>
+		<summary class="rs-panel-head"><h2 class="rs-panel-title">+ {$LNG.al_create_new_rank}</h2></summary>
+		<form action="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend" method="post" class="ally-new-rank">
+			<label class="ally-field"><span class="ally-field-label">{$LNG.al_rank_name}</span><input type="text" name="newrank[rankName]" class="ally-input" size="20" maxlength="32" id="rankName" required></label>
+			<div class="ally-checks ally-checks--rights">
+				{foreach $availableRanks as $rankId => $rankName}
+				<label class="ally-check" for="rank_{$rankId}">
+					<input type="checkbox" name="newrank[{$rankId}]" value="1" id="rank_{$rankId}">
+					<svg class="ally-right-icon" aria-hidden="true"><use href="styles/resource/images/alliance/rights.svg?v={$REV}#{$rankName}"></use></svg>
+					<span>{$LNG.al_rank_desc[$rankName]|escape:'html'}</span>
+				</label>
+				{/foreach}
+			</div>
+			<div class="ally-actions ally-actions--end"><button type="submit" class="ally-btn ally-btn--primary">{$LNG.al_create}</button></div>
+		</form>
+	</details>
 </div>
+{/block}
+{block name="script" append}
+<script>
+{literal}
+$(function () {
+	const tip = $('#tooltip');
+	const strip = $('.ally-rights-scroll');
+	let scrollAtOpen;
+	function showRight() {
+		const box = this.getBoundingClientRect();
+		scrollAtOpen = strip.scrollLeft();
+		tip.text(this.getAttribute('aria-label'));
+		placeTip(tip, window.scrollX + box.left, window.scrollY + box.bottom + 5, false);
+	}
+	function hideRight() {
+		scrollAtOpen = undefined;
+		tip.hide();
+	}
+	$('.ally-right-help').on('mouseenter focus click', showRight).on('mouseleave blur', hideRight)
+		.on('keydown', function (event) {
+			if (event.key === 'Escape') hideRight();
+		});
+	strip.on('scroll', function () {
+		if (scrollAtOpen !== undefined && this.scrollLeft !== scrollAtOpen) hideRight();
+	});
+});
+{/literal}
+</script>
 {/block}

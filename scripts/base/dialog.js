@@ -15,12 +15,12 @@
 
 	function bindConfirmToForm(confirm, form) {
 		// Native submit button: F5 can show the browser's own "resubmit form" warning.
-		var id = form.id;
+		var id = form.getAttribute('id');
 		if (!id) {
 			do {
 				id = 'rs-dialog-form-' + Math.random().toString(36).slice(2, 10);
 			} while (document.getElementById(id));
-			form.id = id;
+			form.setAttribute('id', id);
 		}
 		confirm.type = 'submit';
 		confirm.setAttribute('form', id);

@@ -2,67 +2,51 @@
 
 namespace Risistar\Tests\Integration;
 
+use BuildFunctions;
+use ClassAbilities;
+
 class AchievementFactorsTest extends IntegrationTestCase
 {
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
-        require_once self::rootPath() . 'includes/classes/class.BuildFunctions.php';
+        require_once self::rootPath().'includes/classes/class.BuildFunctions.php';
     }
 
-    public function testWarAchievementAddsCombatFactorsFromVars(): void
+    public function testUnlockedRewardsMatchVarsIndividuallyAndStackExactlyOnce(): void
     {
+        global $resource, $pricelist;
         $this->requireDatabase();
-
-        $factor = getFactors($this->userWith([
-            'achievements_war3' => 1,
-        ]));
-
-        $this->assertEqualsWithDelta(0.10, $factor['Attack'], 0.00001);
-        $this->assertEqualsWithDelta(0.10, $factor['Defensive'], 0.00001);
-        $this->assertEqualsWithDelta(0.10, $factor['Shield'], 0.00001);
-    }
-
-    public function testTechAchievementAddsProductionFromVars(): void
-    {
-        $this->requireDatabase();
-
-        $factor = getFactors($this->userWith([
-            'achievements_tech1' => 1,
-        ]));
-
-        $this->assertEqualsWithDelta(0.01, $factor['Resource'], 0.00001);
-        $this->assertEqualsWithDelta(0.0, $factor['ResearchTime'], 0.00001);
-    }
-
-    public function testTechAchievementsStackProductionBonuses(): void
-    {
-        $this->requireDatabase();
-
-        $factor = getFactors($this->userWith([
-            'achievements_tech1' => 1,
-            'achievements_tech2' => 1,
-            'achievements_tech3' => 1,
-            'achievements_tech4' => 1,
-        ]));
-
-        $this->assertEqualsWithDelta(0.18, $factor['Resource'], 0.00001);
-        $this->assertEqualsWithDelta(0.0, $factor['ResearchTime'], 0.00001);
-    }
-
-    /**
-     * @param array<string, int> $flags
-     * @return array<string, mixed>
-     */
-    private function userWith(array $flags): array
-    {
-        global $resource, $reslist;
-
-        $user = ['id' => 1];
-        foreach ($reslist['bonus'] as $elementID) {
-            $user[$resource[$elementID]] = 0;
+        $rows = self::$db->select('SELECT * FROM %%VARS%% WHERE class = 800');
+        $this->assertNotEmpty($rows);
+        $flags = [];
+        $sum = array_fill_keys(BuildFunctions::getBonusList(), 0);
+        $base = getFactors([]);
+        foreach ($rows as $row) {
+            $flag = $row['name'];
+            $flags[$flag] = 1;
+            $single = getFactors([$flag => 1]);
+            $locked = getFactors([$flag => 0]);
+            $this->assertEquals($base, $locked);
+            foreach ($sum as $key => $total) {
+                $value = (float) $row['bonus'.$key];
+                $this->assertEqualsWithDelta($value, $single[$key] - $base[$key], 1e-8, "$flag $key");
+                $sum[$key] += $value;
+            }
         }
-
-        return array_merge($user, $flags);
+        $stack = getFactors($flags);
+        foreach ($sum as $key => $total) {
+            $this->assertEqualsWithDelta($total, $stack[$key] - $base[$key], 1e-8, $key);
+        }
+        $this->assertEquals(0, $stack['FlyTime']);
+        $this->assertEquals(0, $stack['Planets']);
+        foreach ([605, 615, ClassAbilities::ARCHITECT] as $id) {
+            $flags[$resource[$id]] = $pricelist[$id]['max'];
+        }
+        // the strongest building time stack a player can hold (every achievement, Constructeur, Empereur and
+        // Architecte at their max: -88 %) stays above the floor
+        $rawMultiplier = 1 + getFactors($flags)['BuildTime'];
+        $this->assertEqualsWithDelta(0.12, $rawMultiplier, 1e-8);
+        $this->assertGreaterThan(BuildFunctions::MIN_TIME_MULTIPLIER, $rawMultiplier);
     }
 }

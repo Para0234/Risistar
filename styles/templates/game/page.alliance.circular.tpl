@@ -1,32 +1,17 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-<form name="message" id="message">
-	<table style="width:95%">
-	<tr>
-		<th colspan="2">{$LNG.al_circular_send_ciruclar}</th>
-	</tr>
-	<tr>
-		<td>{$LNG.al_receiver}</td>
-		<td>
-		{html_options name=rankID options=$RangeList}
-		</td>
-	</tr><tr>
-	<td>{$LNG.mg_subject}</td>
-	<td><input type="text" name="subject" id="subject" size="40" maxlength="40" value="{$LNG.mg_no_subject}"></td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_message} (<span id="cntChars">0</span> / 5000 {$LNG.al_characters})</td>
-		<td>
-			<textarea name="text" cols="60" rows="10" onkeyup="$('#cntChars').text($(this).val().length);"></textarea>
-		</td>
-	</tr>
-	<tr>
-		<th colspan="2" style="text-align:center;">
-		<input type="reset" value="{$LNG.al_circular_reset}">
-		<input type="button" onClick="return check();" name="button" value="{$LNG.al_circular_send_submit}">
-		</th>
-	</tr>
-	</table>
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<form name="message" id="message" class="rs-panel rs-panel-wide ally-panel ally-popup-form" onsubmit="return false;">
+	<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_circular_send_ciruclar}</h2></header>
+	<div class="ally-form-stack">
+		<label class="ally-field"><span class="ally-field-label">{$LNG.al_receiver}</span>{html_options name=rankID options=$RangeList class="ally-input"}</label>
+		<label class="ally-field"><span class="ally-field-label">{$LNG.mg_subject}</span><input type="text" name="subject" id="subject" class="ally-input" size="40" maxlength="40" value="{$LNG.mg_no_subject}"></label>
+		<label class="ally-field"><span class="ally-field-label">{$LNG.al_message} <span class="ally-counter">(<span id="cntChars">0</span> / 5000 {$LNG.al_characters})</span></span><textarea name="text" class="ally-input" cols="60" rows="8" maxlength="5000" onkeyup="$('#cntChars').text($(this).val().length);"></textarea></label>
+	</div>
+	<div class="ally-actions ally-actions--end">
+		<input type="reset" class="ally-btn" value="{$LNG.al_circular_reset}">
+		<input type="button" class="ally-btn ally-btn--primary" onClick="return check();" name="button" value="{$LNG.al_circular_send_submit}">
+	</div>
 </form>
 {/block}
 {block name="script" append}

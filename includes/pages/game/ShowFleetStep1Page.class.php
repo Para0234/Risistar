@@ -34,34 +34,22 @@ class ShowFleetStep1Page extends AbstractGamePage
 		$targetType 			= HTTP::_GP('type', (int) $PLANET['planet_type']);
 		
 		$mission				= HTTP::_GP('target_mission', 0);
+		$rawSpeed				= HTTP::_GP('speed', 10.0);
+		$fleetSpeed				= FleetFunctions::CheckUserSpeed($rawSpeed) ? FleetFunctions::normalizeUserSpeed($rawSpeed) : 10;
 				
-		$Fleet		= array();
-		$FleetRoom	= 0;
-		foreach ($reslist['fleet'] as $id => $ShipID)
-		{
-			$amount		 				= max(0, round(HTTP::_GP('ship'.$ShipID, 0.0, 0.0)));
-			
-			if ($amount < 1 || FleetFunctions::GetFleetMaxSpeed($ShipID, $USER) <= 0) continue;
+		$Fleet		= FleetFunctions::fleetFromRequest($USER, $PLANET);
 
-			$Fleet[$ShipID]				= $amount;
-			$FleetRoom			   	   += $pricelist[$ShipID]['capacity'] * $amount;
-		}
-		
-		$FleetRoom	*= 1 + $USER['factor']['ShipStorage'];
-		
 		if (empty($Fleet))
 			FleetFunctions::GotoFleetPage();
-	
+
+		$FleetRoom	= FleetFunctions::GetFleetRoom($Fleet, $USER['factor']);
 		$FleetData	= array(
 			'fleetroom'			=> floatToString($FleetRoom),
-			'gamespeed'			=> FleetFunctions::GetGameSpeedFactor(),
-			'fleetspeedfactor'	=> max(0, 1 + $USER['factor']['FlyTime']),
-			'planet'			=> array('galaxy' => $PLANET['galaxy'], 'system' => $PLANET['system'], 'planet' => $PLANET['planet'], 'planet_type' => $PLANET['planet_type']),
 			'maxspeed'			=> FleetFunctions::GetFleetMaxSpeed($Fleet, $USER),
-			'ships'				=> FleetFunctions::GetFleetShipInfo($Fleet, $USER),
-			'fleetMinDuration'	=> MIN_FLEET_TIME,
+			'quote'				=> FleetFunctions::flightQuote($Fleet, $USER, array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']),
+				array($targetGalaxy, $targetSystem, $targetPlanet), $fleetSpeed),
 		);
-		
+
 		$token		= getRandomString();
 		
 		$_SESSION['fleet'][$token]	= array(
@@ -72,6 +60,12 @@ class ShowFleetStep1Page extends AbstractGamePage
 
 		$shortcutList	= $this->GetUserShotcut();
 		$colonyList 	= $this->GetColonyList();
+		$colonyTitle = 'fl_my_planets';
+		if (count($colonyList) === 1) {
+			$colonyTitle = (int) $colonyList[0]['type'] === 3 ? 'fl_my_moon' : 'fl_my_planet';
+		} elseif ($colonyList && !in_array(1, array_column($colonyList, 'type'))) {
+			$colonyTitle = 'fl_my_moons';
+		}
 		$ACSList 		= $this->GetAvalibleACS();
 		
 		if(!empty($shortcutList)) {
@@ -88,17 +82,40 @@ class ShowFleetStep1Page extends AbstractGamePage
 			'mission'		=> $mission,
 			'shortcutList'	=> $shortcutList,
 			'shortcutMax'	=> $shortcutAmount,
+			'colonyTitle' => $LNG[$colonyTitle],
 			'colonyList' 	=> $colonyList,
 			'ACSList' 		=> $ACSList,
+			'fleetGroup'    => (int) HTTP::_GP('fleet_group', 0),
 			'galaxy' 		=> $targetGalaxy,
 			'system' 		=> $targetSystem,
 			'planet' 		=> $targetPlanet,
 			'type'			=> $targetType,
+			'speed'			=> $fleetSpeed,
+			'speedPct'		=> (int) round($fleetSpeed * 10),
+			'speedIndex'	=> array_search($fleetSpeed, FleetFunctions::speedChoices()),
+			'fleetSpeeds'	=> FleetFunctions::speedChoices(),
 			'typeSelect'   	=> array(1 => $LNG['type_planet_1'], 2 => $LNG['type_planet_2'], 3 => $LNG['type_planet_3']),
 			'fleetdata'		=> $FleetData,
 		));
 		
 		$this->display('page.fleetStep1.default.tpl');
+	}
+
+	/** Distance, duration and deuterium of the fleet of $token to the typed target, for the form. */
+	public function quote()
+	{
+		global $USER, $PLANET;
+
+		$token	= HTTP::_GP('token', '');
+		$speed	= HTTP::_GP('speed', 10.0);
+		if (!isset($_SESSION['fleet'][$token]) || !FleetFunctions::CheckUserSpeed($speed)) {
+			$this->sendJSON(null);
+		}
+
+		$this->sendJSON(FleetFunctions::flightQuote($_SESSION['fleet'][$token]['fleet'], $USER,
+			array($PLANET['galaxy'], $PLANET['system'], $PLANET['planet']),
+			array(HTTP::_GP('galaxy', 0), HTTP::_GP('system', 0), HTTP::_GP('planet', 0)),
+			FleetFunctions::normalizeUserSpeed($speed)));
 	}
 	
 	public function saveShortcuts()
@@ -207,19 +224,21 @@ class ShowFleetStep1Page extends AbstractGamePage
 		
 		$db = Database::get();
 
-        $sql = "SELECT acs.id, acs.name, planet.galaxy, planet.system, planet.planet, planet.planet_type
+        $sql = "SELECT acs.id, acs.name, acs.ankunft, planet.galaxy, planet.system, planet.planet, planet.planet_type
 		FROM %%USERS_ACS%%
 		INNER JOIN %%AKS%% acs ON acsID = acs.id
 		INNER JOIN %%PLANETS%% planet ON planet.id = acs.target
-		WHERE userID = :userID AND :maxFleets > (SELECT COUNT(*) FROM %%FLEETS%% WHERE fleet_group = acsID);";
+		WHERE userID = :userID AND acs.ankunft > :now AND :maxFleets > (SELECT COUNT(*) FROM %%FLEETS%% WHERE fleet_group = acsID);";
         $ACSResult = $db->select($sql, array(
             ':userID'       => $USER['id'],
+            ':now'          => TIMESTAMP,
             ':maxFleets'    => Config::get()->max_fleets_per_acs,
         ));
 
         $ACSList	= array();
 		
 		foreach ($ACSResult as $ACSRow) {
+			$ACSRow['remaining'] = $ACSRow['ankunft'] - TIMESTAMP;
 			$ACSList[]	= $ACSRow;
 		}
 		
@@ -241,11 +260,11 @@ class ShowFleetStep1Page extends AbstractGamePage
 		}
 
 		// If target is not expedition
-		if ($targetPlanet != Config::get()->max_planets + 1)
+		if ($targetPlanet != FleetFunctions::expeditionPosition())
 		{
 			$db = Database::get();//Get all informations on the target
             $sql = "SELECT u.id, u.urlaubs_modus, u.user_lastip, u.authattack,
-            	p.destruyed, p.der_metal, p.der_crystal, p.destruyed
+            	p.destruyed, p.der_metal, p.der_crystal, p.destruyed, p.moon_arrival
                 FROM %%USERS%% as u, %%PLANETS%% as p WHERE
                 p.universe = :universe AND
                 p.galaxy = :targetGalaxy AND
@@ -262,7 +281,7 @@ class ShowFleetStep1Page extends AbstractGamePage
                 ':targetType' => (($targetPlanetType == 2) ? 1 : $targetPlanetType),
             ));
 			//Check if target is moon
-            if ($targetPlanetType == 3 && !isset($planetData))
+            if ($targetPlanetType == 3 && (empty($planetData) || CorsairMoons::away($planetData)))
 			{
 				$this->sendJSON($LNG['fl_error_no_moon']);
 			}
@@ -316,7 +335,7 @@ class ShowFleetStep1Page extends AbstractGamePage
 		{
 			if ($USER[$resource[124]] == 0)
 			{
-				$this->sendJSON($LNG['fl_target_not_exists']);
+				$this->sendJSON(sprintf($LNG['fl_expedition_needs_tech'], $LNG['tech'][124]));
 			}
 			
 			$activeExpedition	= FleetFunctions::GetCurrentFleets($USER['id'], 15, true);

@@ -108,7 +108,6 @@ border:0px;background:url(./styles/resource/images/admin/blank.gif);text-align:r
 			<tr><td>{$ac_int_text}</td><td>{$ali_int}</td></tr>
 			<tr><td>{$ac_sol_text}</td><td>{$ali_sol}</td></tr>
 			<tr><td>{$ac_image}</td><td>{$ali_logo}</td></tr>
-			<tr><td>{$ac_ally_web}</td><td>{$ali_web}</td></tr>
 			<tr><td>{$ac_register_ally_time}</td><td>{$ally_register_time}</td></tr>
 			<tr><td>{$ac_total_members}</td><td>{$ali_cant}</td></tr>
 			<tr><td>{$ac_ranking}</td><td><a href="#" rel="toggle[puntaje_ali]">{$ac_see_ranking}</a></td></tr>

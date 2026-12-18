@@ -1,52 +1,45 @@
 Message	= {
 	MessID : 0,
 
-	MessageCount: function() {
-		if(Message.MessID == 100) {
-			$('#unread_0').text('0');
-			$('#unread_1').text('0');
-			$('#unread_2').text('0');
-			$('#unread_3').text('0');
-			$('#unread_4').text('0');
-			$('#unread_5').text('0');
-			$('#unread_15').text('0');
-			$('#unread_99').text('0');
-			$('#unread_100').text('0');
-			$('#newmes').text('');
+	// Tab counters and menu badge as the server counts them once the page shown is marked read.
+	updateCounts: function(counts) {
+		if (!counts || !counts.unread) {
+			return;
+		}
+		$.each(counts.unread, function(id, unread) {
+			$('#unread_'+id).text(unread);
+			$('#total_'+id).text(counts.total[id]);
+			$('#messcat_'+id).toggleClass('has-unread', unread > 0);
+		});
+		if (counts.menu > 0) {
+			$('#newmesnum').text(counts.menu);
 		} else {
-			var count = parseInt($('#unread_'+Message.MessID).text());
-			var lmnew = parseInt($('#newmesnum').text());
-				
-			$('#unread_'+Message.MessID).text(Math.max(0, $('#unread_100').text() - 10));
-			if(Message.MessID != 999) {
-				$('#unread_100').text($('#unread_100').text() - count);
-			}
-			
-			if(lmnew - count <= 0)
-				$('#newmes').text('');
-			else
-				$('#newmesnum').text(lmnew - count);
+			$('#newmes').remove();
 		}
 	},
 
-	getMessages: function (MessID, page) {
+	getMessages: function (MessID, page, kind) {
 		if (typeof page === "undefined") {
 			page = 1;
 		}
 		Message.MessID	= MessID;
-		Message.MessageCount(MessID);
-		
+
+		$('.messages-cat').removeClass('is-active').removeAttr('aria-current');
+		$('#messcat_'+MessID).addClass('is-active').attr('aria-current', 'true');
 		$('#loading').show();
-		
-		$.get('game.php?page=messages&mode=view&messcat='+MessID+'&site='+page+'&ajax=1', function(data) {
+
+		$.get('game.php?page=messages&mode=view&messcat='+MessID+'&site='+page+'&kind='+(kind || 0)+'&ajax=1', function(data) {
 			$('#loading').hide();
-			$('#messagestable').remove();
+			$('#content .messages-form').remove();
 			$('#content table:eq(0)').after(data);
+			Message.updateCounts($('#messagestable').data('counts'));
+		}).fail(function() {
+			$('#loading').hide();
 		});
 	},
 
-	stripHTML: function (string) { 
-		return string.replace(/<(.|\n)*?>/g, ''); 
+	stripHTML: function (string) {
+		return string.replace(/<(.|\n)*?>/g, '');
 	},
 
 	CreateAnswer: function (Answer) {
@@ -60,13 +53,13 @@ Message	= {
 			return 'Re:'+Answer
 		}
 	},
-	
+
 	getMessagesIDs: function(Infos) {
 		var IDs = [];
 		$.each(Infos, function(index, mess) {
 			if(mess.value == 'on')
 				IDs.push(mess.name.replace(/delmes\[(\d+)\]/, '$1'));
-		});	
+		});
 		return IDs;
 	}
 }

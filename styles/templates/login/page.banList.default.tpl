@@ -23,12 +23,12 @@
 									<td>{$banRow.from}</td>
 									<td>{$banRow.to}</td>
 									<td>{$banRow.player}</td>
-									<td><a href="mailto:{$banRow.mail}" title="{$banRow.info}">{$banRow.admin}</a></td>
+									<td>{$banRow.admin}</td>
 									<td>{$banRow.theme}</td>
 								</tr>
                             {/foreach}
 							<tr>
-								<td colspan="5">{$LNG.bn_exists}{$banCount|number}{$LNG.bn_players_banned}</td>
+								<td colspan="5">{$LNG.bn_exists}{$banCount|number}{if $banCount == 1}{$LNG.bn_player_banned|default:$LNG.bn_players_banned}{else}{$LNG.bn_players_banned}{/if}</td>
 							</tr>
                         {else}
 							<tr>

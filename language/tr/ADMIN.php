@@ -137,6 +137,7 @@ $LNG['mu_user_logs']				    = 'Admin Log';
 $LNG['mu_support']                      = 'Destek Bileti';
 $LNG['mu_chat']                         = 'Chat Ayarlari';
 $LNG['mu_module']                       = 'Moduller';
+$LNG['mu_lairs'] = 'Korsan inleri';
 $LNG['mu_mod_update']              		= 'MOD versiyon kontrolu';
 $LNG['mu_fb_options'] 					= 'Facebook Kayit';
 $LNG['mu_ts_options']                   = 'Teamspeak Ayarlari';
@@ -145,16 +146,12 @@ $LNG['mu_vaild_users']				    = 'Oyuncu aktiviteleri';
 $LNG['mu_news']					        = 'Haberler';
 $LNG['mu_multiip_page']					= 'Multi IPs';
 $LNG['mu_clear_cache']					= 'Bellegi Temizle';
-$LNG['mu_vertify']				     	= 'Oyun Indexini Kontrol et';
 $LNG['mu_cronjob']					= 'Zamanlanmis Gorevler';
 $LNG['mu_logs']						= 'Admin Log';
 $LNG['mu_giveaway']					= 'Genel Hediye/Evrene Dagit';
 $LNG['mu_disclamer']				= 'Iletisim Ayarlari';
 $LNG['mu_dump']						= 'Veritabani Yedekle';
 
-$LNG['vt_error']					= 'Hasfile dosyasi yok! - Guncelle!';
-$LNG['vt_fail']						= 'Degisen Dosyalar';
-$LNG['vt_info']						= 'Bu listedeki dosyalar guncellenmis ve orijinalinden farki olan dosyalardir.<br>Eger siz bir degisiklik yapmadiysaniz mutlaka orijinali ile degistirin.';
 
 //###########################################################//
 //---------------  Evren ve Server Parametreleri	------------------------//
@@ -374,14 +371,12 @@ $LNG['ch_channelname']                 = 'Varsayilan kanal ismi';
 
 //----------------------------------------------------------------------------//
 // TeamSpeak Ayarlari
-$LNG['ts_settings']                     = 'Teamspeak';
 $LNG['ts_active']                       = 'Team Speak modunu aktive et?';
 $LNG['ts_version']                      = 'Server versiyonu:';
 $LNG['ts_udpport']                      = 'Port TCP';
 $LNG['ts_tcpport']                      = 'Port UDP';
 $LNG['ts_serverip']                     = 'Server IP';
 $LNG['ts_timeout']                      = 'Sure Asimi';
-$LNG['ts_server_query']                 = 'Querys server port';
 $LNG['ts_login']						= 'ServerQuery Kullanici';
 $LNG['ts_pass']							= 'ServerQuery Sifre';
 $LNG['ts_cron']							= 'Guncelleme Orani';
@@ -389,13 +384,6 @@ $LNG['ts_cron']							= 'Guncelleme Orani';
 //----------------------------------------------------------------------------//
 
 // Facebook App
-$LNG['fb_settings']                                     = 'Facebook Connect Ayarlari';
-$LNG['fb_active']                                       = 'Facebook Connect Aktive Et?';
-$LNG['fb_api_key']                                      = 'Facebook API Key';
-$LNG['fb_secrectkey']                                   = 'Facebook Secret Key';
-$LNG['fb_info']                                         = 'Facebook connect, sitenize Facebook kullanıcılarını kabul etmenizi sağlayan bir arayüz standardıdır. Yapı olarak facebook-uygulamalarına benzer ama biraz daha farklıdır <br> Bunu kullanmak icin Facebook uyesi olmaniz gerekmektedir. Ayrica, bir uygulama gelistirmelisiniz. Bunu <a href="http://www.facebook.com/developers/"> http://www.facebook.com/developers/ </ a> adresinden yapabilirsin.<br> <font Color="red"> FB Connect icin, email sistemi kurulu olmali! (SMTP Ayarlari)</font>';
-$LNG['fb_curl_yes']                                             = '<span style="color:green">cURL Kurulu!</span>';
-$LNG['fb_curl_no']                                              = '<span style="color:red">cURL Kurulu Degil! Facebook App calismasi icin URL kurulu olmasi gerekmekte!</span>';
 
 
 //---------------------MODULLER------------------------------------------------//
@@ -443,6 +431,84 @@ $LNG['modul_37']                                       = 'Istatistik banneri';
 $LNG['modul_26']                                       = 'Ara';
 $LNG['modul_27']                                       = 'Destek/Ticket';
 $LNG['modul_28']                                       = 'Teknoloji';
+$LNG['modul_44'] = 'Korsanlar';
+$LNG['lairs_module_off'] = 'Korsanlar modülü kapalı. İnler değiştirilemez.';
+$LNG['lairs_no_template'] = 'Bu evren için in şablonu yok.';
+$LNG['lairs_season'] = 'Sezon ve NPC hesabı';
+$LNG['lairs_name'] = 'Hesap ve in adı';
+$LNG['lairs_account_missing'] = 'NPC hesabı yok: bu adı başka bir hesap kullanıyor.';
+$LNG['lairs_start'] = 'Sezonun 1. günü';
+$LNG['lairs_start_auto'] = 'Boş: ilk oyuncu kaydının tarihi';
+$LNG['lairs_today'] = 'Bugün: %d. gün · Sonraki yenilenme: %s';
+$LNG['lairs_save_season'] = 'Kaydet';
+$LNG['lairs_season_saved'] = 'Ad ve 1. gün kaydedildi.';
+$LNG['lairs_scaling'] = 'Güç artışı';
+$LNG['lairs_scaling_mode'] = 'Mod';
+$LNG['lairs_scaling_auto'] = 'Otomatik: değer ve garnizon sezon gününe göre eğriyi izler';
+$LNG['lairs_scaling_fixed'] = 'Sabit: sabit değer, doktrin garnizonları girildiği gibi';
+$LNG['lairs_fixed_value'] = 'Yağma başına sabit değer';
+$LNG['lairs_leaning'] = 'Yönelim payı';
+$LNG['lairs_milestones'] = 'Eğri noktaları';
+$LNG['lairs_day'] = 'Gün';
+$LNG['lairs_value'] = 'Değer';
+$LNG['lairs_force'] = 'Garnizon gücü (×)';
+$LNG['lairs_bonus'] = 'Savaş bonusu (%)';
+$LNG['lairs_add_milestone'] = 'Nokta ekle';
+$LNG['lairs_remove_milestone'] = 'Kaldır';
+$LNG['lairs_preview'] = 'Önizleme';
+$LNG['lairs_preview_today'] = 'Bugün (%d. gün)';
+$LNG['lairs_preview_day'] = '%d. gün';
+$LNG['lairs_depot'] = 'Depo (1,2×)';
+$LNG['lairs_garrison_target'] = 'Hedef garnizon';
+$LNG['lairs_save_scaling'] = 'Güç artışını kaydet';
+$LNG['lairs_scaling_saved'] = 'Güç artışı kaydedildi. Mevcut inler güncellendi.';
+$LNG['lairs_doctrines'] = 'Doktrinler (in başına günde bir)';
+$LNG['lairs_doctrine'] = 'Doktrin';
+$LNG['lairs_min_day'] = 'Şu günden';
+$LNG['lairs_active_today'] = 'Bugün döngüde';
+$LNG['lairs_yes'] = 'evet';
+$LNG['lairs_no'] = 'hayır';
+$LNG['lairs_ship'] = 'Gemi';
+$LNG['lairs_entered'] = 'girilen';
+$LNG['lairs_today_short'] = 'bugün';
+$LNG['lairs_today_counts'] = 'Kayıtlı ayarlara göre bugün konan gemiler';
+$LNG['lairs_garrison_value_today'] = 'Bugünkü garnizon değeri';
+$LNG['lairs_save_doctrines'] = 'Doktrinleri kaydet';
+$LNG['lairs_doctrines_saved'] = 'Doktrinler kaydedildi. Mevcut inler güncellendi.';
+$LNG['lairs_universe'] = 'Evrendeki inler';
+$LNG['lairs_target'] = 'İn sayısı';
+$LNG['lairs_count'] = 'Mevcut';
+$LNG['lairs_save_targets'] = 'Uygula';
+$LNG['lairs_add'] = 'İn ekle';
+$LNG['lairs_galaxy'] = 'Galaksi';
+$LNG['lairs_system'] = 'Sistem';
+$LNG['lairs_position'] = 'Konum';
+$LNG['lairs_add_button'] = 'Ekle';
+$LNG['lairs_coords'] = 'Koordinatlar';
+$LNG['lairs_leaning_resource'] = 'Yönelim';
+$LNG['lairs_doctrine_now'] = 'Geçerli doktrin';
+$LNG['lairs_fleets'] = 'Meşgul';
+$LNG['lairs_busy_short'] = 'evet';
+$LNG['lairs_remove'] = 'Kaldır';
+$LNG['lairs_none'] = 'İn yok.';
+$LNG['lairs_synced'] = '%d in oluşturuldu ve %d kaldırıldı. Meşgul oldukları için %d fazla in tutuldu. %d in boş sistem bulamadı.';
+$LNG['lairs_added'] = 'İn eklendi.';
+$LNG['lairs_removed'] = 'İn kaldırıldı.';
+$LNG['lairs_unknown_lair'] = 'Bilinmeyen in.';
+$LNG['lairs_bad_position'] = 'Geçersiz koordinatlar. İnler 1–15 konumlarını kullanır.';
+$LNG['lairs_position_taken'] = 'Bu konum dolu ya da sisteminde zaten bir in veya Korsan sınıfı bir hesabın gezegeni var.';
+$LNG['lairs_busy'] = 'Bu in meşgul: yabancı bir filo ona uçuyor veya orada bekliyor ya da alanında enkaz var.';
+$LNG['lairs_name_taken'] = 'Evrendeki başka bir hesap bu adı zaten kullanıyor.';
+$LNG['lairs_bad_name'] = 'Geçersiz ad: 1–20 karakter, harf, rakam, boşluk, - _ ve nokta.';
+$LNG['lairs_bad_date'] = 'Geçersiz tarih.';
+$LNG['lairs_bad_scaling'] = 'Geçersiz değerler: pozitif sabit değer ve 0 ile 1 arasında yönelim payı.';
+$LNG['lairs_bad_curve'] = 'Geçersiz noktalar: tekrarsız 1–65535 günleri, en az 1 değer, 0 ile 1000 arası güç, 0 ile 1000 % arası savaş bonusu, en fazla 12 nokta ve otomatik modda en az bir nokta.';
+$LNG['lairs_bad_doctrines'] = 'Geçersiz doktrinler: adı, en az 1 günü, 0,01 ile 100 arası güç çarpanı ve en az bir gemisi olan 1–8 doktrin, biri 1. günden itibaren, Korsan Korveti olmadan.';
+$LNG['lairs_renewal_hour'] = 'Yenilenme saati';
+$LNG['lairs_bad_hour'] = 'Geçersiz yenilenme saati: 0 ile 23 arasında tam sayı.';
+$LNG['lairs_doctrine_force'] = 'Güç çarpanı (×)';
+$LNG['lairs_max_raid'] = 'Akın başına azami kazanç (× değer)';
+$LNG['lairs_cargo_today'] = 'Bugün her in, deposunu taşımak için en az %d %s ekler.';
 $LNG['modul_41']                          				= 'Facebook';
 $LNG['mod_module']                                      = 'Moduller';
 $LNG['mod_info']                                        = 'Oyundaki Moduller';
@@ -469,19 +535,6 @@ $LNG['cs_no_view']							= 'Adminleri listeleme';
 
 //----------------------------------------------------------------------------//
 // Oyun Indexi
-$LNG['vt_head']						= 'Oyun dosyalari kontrolu';
-$LNG['vt_filephp']					= 'PHP Dosyalari';
-$LNG['vt_filetpl']					= 'Sablon Dosyalari';
-$LNG['vt_filecss']					= 'CSS dosyalari';
-$LNG['vt_filejs']					= 'Java Script dosyalari';
-$LNG['vt_fileimg']					= 'Resim Dosyalari';
-$LNG['vt_filehtaccess']				= 'HTACESS Dosyasi';
-$LNG['vt_all']						= 'Butun Dosyalar';
-$LNG['vt_fileok']					= 'Dosyalar Tamam';
-$LNG['vt_filefail']					= 'Degismis Dosyalar';
-$LNG['vt_filenew']					= 'Yeni Dosya';
-$LNG['vt_fileerror']				= 'Hata';
-$LNG['vt_loadfile']					= 'Dosya listesi yukleniyor';
 
 //----------------------------------------------------------------------------//
 //Zamanlanmis Gorevler
@@ -611,6 +664,9 @@ $LNG['ad_offi_title'] = 'Subaylar';
 $LNG['ad_offi'] = 'Subay';
 $LNG['ad_add_offi_success'] = 'Subaylar basariyla eklendi!';
 $LNG['ad_delete_offi_success'] = 'Subaylar basariyla silindi!';
+$LNG['ad_offi_class_conflict'] = 'Önce %s sınıfını kaldırın.';
+$LNG['ad_offi_select_one_class'] = 'Yalnızca bir ana sınıf seçin.';
+$LNG['ad_corsairs_disabled'] = 'Korsanlar modülü kapalı.';
 
 //	Hammadde & KM
 $LNG['ad_add_res_sucess'] = 'Kaynaklar basariyla eklendi!';
@@ -937,7 +993,6 @@ $LNG['ad_authlevel_succes']             = 'Yetki seviyesi basariyla degistirildi
 $LNG['ad_authlevel_error']              = 'Bu yetki sizde var zaten!';
 $LNG['ad_authlevel_error_2']            = 'Sadece tek uye seciniz!';
 $LNG['ad_authlevel_error_3']            = 'Oyunun sahibini buradan degistirebilirsiniz!';
-$LNG['ad_authlevel_insert_id']          = 'Enter ID manually (optional)';
 $LNG['ad_authlevel_aa']                 = '[Adminleri listele]';
 $LNG['ad_authlevel_oo']                 = '[Operatorleri listele]';
 $LNG['ad_authlevel_mm']                 = '[Moderatorleri listele]';
@@ -1032,7 +1087,6 @@ $LNG['log_disclamersettings']			= 'Iletisim';
 //###########################################################//
 //---------------	Ana Sayfa	------------------------//
 $LNG['ow_title'] = 'AUGAME - En yeni gelistirilmis uzay strateji Oyunu!';
-$LNG['ow_donate'] = 'Kodu Gelistirenlere Bagis';
 $LNG['ow_welcome_text'] = 'En populer online MMORPG oyununa hosgeldiniz!';
 $LNG['ow_overview'] = 'Kontrol';
 $LNG['ow_support'] = 'Destek';
@@ -1196,48 +1250,29 @@ $LNG['se_search_alliance_5']			=	"Uye Sayisi";
 // Hizli Duzenle
 
 $LNG['qe_send']							= 'Gonder';
-$LNG['qe_reset']						= 'Yeniden Baslat';
 $LNG['qe_build']						= 'Binalar';
 $LNG['qe_tech']							= 'Arastirma';
 $LNG['qe_officier']						= 'Subaylar';
 $LNG['qe_fleet']						= 'Filo';
 $LNG['qe_defensive']					= 'Savunma';
 $LNG['qe_resources']					= 'Kaynaklar';
-$LNG['qe_id']							= 'ID';
 $LNG['qe_username']						= 'Kullanici adi';
 $LNG['qe_planetname']					= 'Gezegen';
-$LNG['qe_level']						= 'Kademe';
-$LNG['qe_count']						= 'Uygun';
-$LNG['qe_input']						= 'Duzenle';
 $LNG['qe_edit_planet_sucess']			= 'Gezegen %s [%d:%d:%d] basariyla duzenlendi!';
 $LNG['qe_edit_player_sucess']			= 'Oyuncu %s (ID: %d) basariyla duzenlendi!';
-$LNG['qe_info']							= 'Bilgi';
-$LNG['qe_owner']						= 'Oyuncu';
 $LNG['qe_fields']						= 'Alan';
 $LNG['qe_password']						= 'Sifre';
-$LNG['qe_coords']						= 'Koordinatlar';
-$LNG['qe_hpcoords']						= 'Ana Gezegen';
 $LNG['qe_temp']							= 'Sicaklik';
 $LNG['qe_change']						= 'Degistir';
 $LNG['qe_authattack']					= 'Admin korumasi';
-$LNG['qe_submit']						= 'Gonder';
 $LNG['qe_resetr']						= 'Sifirla';
 $LNG['qe_allowmulti']					= 'Multi IP ye izin ver';
 $LNG['qe_name']   						= 'Birim';
 
 // MOD Kontrolu
 
-$LNG['mvc_title']                                       = 'Baslik';
-$LNG['mvc_author']                                      = 'Yapan';
-$LNG['mvc_version']                                     = 'Versiyon';
-$LNG['mvc_link']                                        = 'Link';
 $LNG['mvc_update_yes']                                  = 'Yeni guncelleme var!';
 $LNG['mvc_update_no']                                   = 'Mod guncellendi!';
-$LNG['mvc_update_version']                              = 'Guncel';
-$LNG['mvc_update_date']                                 = 'Guncelleme tarihi';
-$LNG['mvc_announcement']                                = 'Duyurular';
-$LNG['mvc_download']                                    = 'Download';
-$LNG['mvc_desc']                                        = 'Aciklama';
 
 // Ana Evren
 $LNG['uvs_id']							= 'Evren ismi';
@@ -1283,11 +1318,31 @@ $LNG['up_need_curl']					= 'Hata: CURL girilmemis.<br> Augame guncellemeleri ici
 $LNG['up_no_xml_ext']					= 'Hata: XML Parser girilmemis.<br>Augame server otomatik bakim icin XML Parser girmelisiniz.';
 $LNG['up_offline']						= 'Sunucuyla baglanti kurulamadi';
 
-
-
-
-
-
-
-
-
+// Corsair moons and the Corsair account of the creator.
+$LNG['cm_admin'] = 'Korsan ayları';
+$LNG['cm_mobile_moons'] = 'Korsan başına hareketli ay';
+$LNG['cm_mobile_chance'] = 'Hareketli ayların yok edilmesi (normal şansın %)';
+$LNG['cm_bastion_chance'] = 'Kalenin yok edilmesi (normal şansın %)';
+$LNG['cm_respawns'] = 'geri döner';
+$LNG['cm_respawn_hours'] = 'Geri dönüş süresi';
+$LNG['cm_trip_hours'] = 'Yolculuk süresi';
+$LNG['cm_add'] = 'Hareketli ay ekle';
+$LNG['cm_added'] = 'Hareketli ay eklendi.';
+$LNG['cm_not_corsair'] = 'Bu hesap Korsan değil.';
+$LNG['cm_no_stop'] = 'Yeni bir ay için boş durak yok.';
+$LNG['cm_save'] = 'Kaydet';
+$LNG['cm_saved'] = 'Ayar kaydedildi.';
+$LNG['cm_bad_number'] = 'Geçersiz değer: alan sınırları içinde tam sayı.';
+$LNG['cm_stops'] = 'Hareketli ayın durakları';
+$LNG['cm_stops_lairs'] = 'İnler';
+$LNG['cm_stops_players'] = 'İnler ve oyuncu gezegenleri';
+$LNG['cm_bad_stops'] = 'Geçersiz durak seçimi.';
+$LNG['cm_moon'] = 'Ay';
+$LNG['cm_owner'] = 'Hesap';
+$LNG['cm_none'] = 'Korsan ayı yok.';
+$LNG['cs_name'] = 'Korsan adı';
+$LNG['cs_create'] = 'Korsan hesabını oluştur';
+$LNG['cs_created'] = '%s hesabı [%d:%d:%d] konumunda oluşturuldu. Şifresi hesap düzenleyicisinde belirlenir.';
+$LNG['cs_bad_name'] = 'Geçersiz ad.';
+$LNG['cs_name_taken'] = 'Bu ad zaten alınmış.';
+$LNG['cs_no_position'] = 'Ayrılmış sistemlerde boş konum yok.';

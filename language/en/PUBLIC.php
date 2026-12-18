@@ -20,7 +20,6 @@
 // Site Title
 $LNG['siteTitleIndex']				= 'Index';
 $LNG['siteTitleRegister']			= 'Register';
-$LNG['siteTitleScreens']			= 'Screenshots';
 $LNG['siteTitleBanList']			= 'Banned Hall';
 $LNG['siteTitleBattleHall']			= 'Battle Hall';
 $LNG['siteTitleRules']				= 'Rules';
@@ -32,6 +31,8 @@ $LNG['siteTitleLostPassword']		= 'Lost Password?';
 $LNG['forum']						= 'Forum';
 $LNG['menu_index']					= 'Index';
 $LNG['menu_news']					= 'News';
+$LNG['menu_all_news']				= 'All news';
+$LNG['back_to_top']					= 'Back to top';
 $LNG['menu_rules']					= 'Rules';
 $LNG['menu_banlist']				= 'Banned Hall';
 $LNG['menu_battlehall']				= 'Battle Hall';
@@ -45,7 +46,6 @@ $LNG['uni_closed']					= ' (closed)';
 
 // Button
 $LNG['buttonRegister']				= 'Regist Now!';
-$LNG['buttonScreenshot']			= 'Screenshots';
 $LNG['buttonLostPassword']			= 'Lost Password?';
 
 // Start

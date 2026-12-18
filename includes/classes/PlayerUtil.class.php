@@ -89,9 +89,26 @@ class PlayerUtil
 
 	static public function createPlayer($universe, $userName, $userPassword, $userMail, $userLanguage = NULL, $galaxy = NULL, $system = NULL, $position = NULL, $name = NULL, $authlevel = 0, $userIpAddress = NULL)
 	{
+		$db = Database::get();
+		$db->beginTransaction();
+		try {
+			// The universe row serializes draws until the outermost transaction commits.
+			$db->selectSingle('SELECT uni FROM %%CONFIG%% WHERE uni = :uni FOR UPDATE', [':uni' => $universe]);
+			$result = self::createPlayerWithLock(...func_get_args());
+			$db->commit();
+			return $result;
+		} catch (Throwable $e) {
+			$db->rollBack();
+			throw $e;
+		}
+	}
+
+	private static function createPlayerWithLock($universe, $userName, $userPassword, $userMail, $userLanguage = NULL, $galaxy = NULL, $system = NULL, $position = NULL, $name = NULL, $authlevel = 0, $userIpAddress = NULL)
+	{
 		$config	= Config::get($universe);
 		
-		if (isset($universe, $galaxy, $system, $position))
+		$automaticPosition = !isset($galaxy, $system, $position);
+		if (!$automaticPosition)
 		{
 			if (self::checkPosition($universe, $galaxy, $system, $position) === false)
 			{
@@ -103,41 +120,7 @@ class PlayerUtil
 				throw new Exception(sprintf("Position is not empty: %s:%s:%s!", $galaxy, $system, $position));
 			}
 		} else {
-			$galaxy	= $config->LastSettedGalaxyPos;
-			$system = $config->LastSettedSystemPos;
-			$planet	= $config->LastSettedPlanetPos;
-
-			if($galaxy > $config->max_galaxy) {
-				$galaxy	= 1;
-			}
-
-			if($system > $config->max_system) {
-				$system	= 1;
-			}
-			
-			do {
-//				$position = mt_rand(round($config->max_planets * 0.4), round($config->max_planets * 0.6));
-				$position = $config->max_planets * 0.5;
-				if ($planet < 3) {
-					$planet += 1;
-				} else {
-					if ($system >= $config->max_system) {
-						$system = 1;
-						if($galaxy >= $config->max_galaxy) {
-							$galaxy	= 1;
-						} else {
-							$galaxy += 1;
-						}
-					} else {
-						$system += 1;
-					}
-				}
-			} while (self::isPositionFree($universe, $galaxy, $system, $position) === false);
-
-			// Update last coordinates to config table
-			$config->LastSettedGalaxyPos = $galaxy;
-			$config->LastSettedSystemPos = $system;
-			$config->LastSettedPlanetPos = $planet;
+			require_once __DIR__ . '/PlayerPlacement.class.php';
 		}
 		$db = Database::get();
 		$petit = 0;
@@ -374,10 +357,21 @@ class PlayerUtil
 		$db->insert($sql, $params);
 		
 		$userId		= ($db->lastInsertId());
-		$planetId	= self::createPlanet($galaxy, $system, $position, $universe, $userId, $name, true, $authlevel);
+		$remaining = 3 + $config->max_galaxy * $config->max_system;
+		do {
+			if ($automaticPosition) {
+				if (--$remaining < 0) {
+					throw new RuntimeException('No assignable home planet remains.');
+				}
+				[$galaxy, $system, $position] = PlayerPlacement::assign($universe, PlayerPlacement::rules($config));
+			}
+			$planetId = self::createPlanet($galaxy, $system, $position, $universe, $userId, $name, true, $authlevel);
+		} while ($planetId === false && $automaticPosition);
+
+		if ($planetId === false) {
+			throw new Exception(sprintf("Position is not empty: %s:%s:%s!", $galaxy, $system, $position));
+		}
 				
-		$currentUserAmount		= $config->users_amount + 1;
-		$config->users_amount	= $currentUserAmount;
 
 		$sql = "UPDATE %%USERS%% SET
 		galaxy = :galaxy,
@@ -427,11 +421,74 @@ class PlayerUtil
 		));
 		
 		
-		$config->save();
+		// Match the ranking's staff exclusion, including the first administrator at install.
+		if (!in_array($config->stat, [1, 2]) || $authlevel < $config->stat_level) {
+			$db->update('UPDATE %%CONFIG%% SET users_amount = users_amount + 1 WHERE uni = :uni', [':uni' => $universe]);
+		}
 
 		return array($userId, $planetId);
 	}
 	
+	/**
+	 * Dedicated capital-world image for a player's home planet (heimat01..heimat20).
+	 * Only files present with both ground view (.jpg) and small sphere (small/s_*.png) are eligible;
+	 * falls back to normal temperate images if none exist.
+	 *
+	 * @param string[]|null $available homeworld image names (null = theme's planeten folder)
+	 */
+	static public function pickHomePlanetImage($available = null)
+	{
+		if ($available === null) {
+			$available = array();
+			$folder = __DIR__.'/../../styles/theme/'.DEFAULT_THEME.'/planeten/';
+			foreach (glob($folder.'heimat[0-9][0-9].jpg') ?: array() as $file) {
+				$name = basename($file, '.jpg');
+				if (is_file($folder.'small/s_'.$name.'.png')) {
+					$available[] = $name;
+				}
+			}
+		}
+
+		if (!empty($available)) {
+			return $available[array_rand($available)];
+		}
+
+		return self::pickPlanetImage(array('normaltemp'), array());
+	}
+
+	/**
+	 * A planet image for the given families, one the player does not own yet when possible:
+	 * every image of the position's families has the same chance; only when the player already
+	 * owns all of them is one picked among all. The images are the files of the theme's
+	 * planeten folder, so adding an image file is enough for it to be picked.
+	 *
+	 * @param string[] $families families allowed at the position (PlanetData.php)
+	 * @param string[] $ownedImages images of the player's planets
+	 * @param string[] $systemImages images of the planets already in the solar system
+	 */
+	static public function pickPlanetImage(array $families, array $ownedImages, array $systemImages = array())
+	{
+		$all = array();
+		foreach ($families as $family) {
+			$files = glob(__DIR__.'/../../styles/theme/'.DEFAULT_THEME.'/planeten/'.$family.'planet[0-9][0-9].jpg');
+			foreach ($files ?: array($family.'planet01.jpg') as $file) {
+				$all[] = basename($file, '.jpg');
+			}
+		}
+
+		$freshPlayer = array_values(array_diff($all, $ownedImages));
+		if (!empty($freshPlayer)) {
+			// Priority 1: unique for both player and system; Priority 2: unique for player.
+			$freshBoth = array_values(array_diff($freshPlayer, $systemImages));
+			$pool = !empty($freshBoth) ? $freshBoth : $freshPlayer;
+		} else {
+			$freshSystem = array_values(array_diff($all, $systemImages));
+			$pool = !empty($freshSystem) ? $freshSystem : $all;
+		}
+
+		return $pool[array_rand($pool)];
+	}
+
 	static public function createPlanet($galaxy, $system, $position, $universe, $userId, $name = NULL, $isHome = false, $authlevel = 0)
 	{
 		global $LNG;
@@ -439,11 +496,6 @@ class PlayerUtil
 		if (self::checkPosition($universe, $galaxy, $system, $position) === false)
 		{
 			throw new Exception(sprintf("Try to create a planet at position: %s:%s:%s!", $galaxy, $system, $position));
-		}
-
-		if (self::isPositionFree($universe, $galaxy, $system, $position) === false)
-		{
-			throw new Exception(sprintf("Position is not empty: %s:%s:%s!", $galaxy, $system, $position));
 		}
 
 		$planetData	= array();
@@ -463,12 +515,25 @@ class PlayerUtil
 
 		$diameter			= (int) floor(1000 * sqrt($maxFields));
 
-		$imageNames			= array_keys($planetData[$dataIndex]['image']);
-		$imageNameType		= $imageNames[array_rand($imageNames)];
-		$imageName			= $imageNameType;
-		$imageName			.= 'planet';
-		$imageName			.= $planetData[$dataIndex]['image'][$imageNameType] < 10 ? '0' : '';
-		$imageName			.= $planetData[$dataIndex]['image'][$imageNameType];
+		if ($isHome) {
+			// The first account, the admin made at install, has its own home planet image
+			$imageName			= $userId == ROOT_USER ? self::ROOT_HOME_IMAGE : self::pickHomePlanetImage();
+		} else {
+			$db					= Database::get();
+			$ownedImages		= $db->select('SELECT image FROM %%PLANETS%% WHERE id_owner = :userId AND planet_type = 1;', array(
+				':userId'	=> $userId,
+			));
+			$systemImages		= $db->select('SELECT image FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :galaxy AND `system` = :system AND planet_type = 1 AND destruyed = 0;', array(
+				':universe'	=> $universe,
+				':galaxy'	=> $galaxy,
+				':system'	=> $system,
+			));
+			$imageName			= self::pickPlanetImage(
+				array_keys($planetData[$dataIndex]['image']),
+				array_column($ownedImages, 'image'),
+				array_column($systemImages, 'image')
+			);
+		}
 
 		if(empty($name))
 		{
@@ -491,7 +556,9 @@ class PlayerUtil
 			':maxTemperature'	=> $maxTemperature,
 			':metal_start'		=> $config->metal_start,
 			':crystal_start'	=> $config->crystal_start,
-			':deuterium_start'	=> $config->deuterium_start
+			':deuterium_start'	=> $config->deuterium_start,
+			// The home planet holds the Boîte aux Lettres, level 1 from the start (first 100 dark matter at 23:00).
+			':postMail'			=> $isHome ? 1 : 0,
 		);
 
 		$sql = 'INSERT INTO %%PLANETS%% SET
@@ -510,21 +577,166 @@ class PlayerUtil
 		temp_max 	= :maxTemperature,
 		metal		= :metal_start,
 		crystal		= :crystal_start,
-		deuterium	= :deuterium_start;';
+		deuterium	= :deuterium_start,
+		post_mail	= :postMail;';
 
+		return self::insertAtCoordinate($sql, $params);
+	}
+
+	/** Home planet image of the first account, the admin made at install, and of a moon above it. */
+	const ROOT_HOME_IMAGE = 'richeplanet';
+	const ROOT_MOON_IMAGE = 'richemond';
+
+	private static function insertAtCoordinate($sql, $params)
+	{
 		$db = Database::get();
-		$db->insert($sql, $params);
-
+		try {
+			$db->insert($sql, $params);
+		} catch (Exception $e) {
+			$cause = $e->getPrevious();
+			if ($cause instanceof PDOException && ($cause->errorInfo[1] ?? null) === 1062
+				&& preg_match("/'([^']*\\.)?planet_coordinate'$/", $cause->errorInfo[2])) {
+				return false;
+			}
+			throw $e;
+		}
 		return $db->lastInsertId();
 	}
 	
-	static public function createMoon($universe, $galaxy, $system, $position, $userId, $chance, $diameter = NULL, $moonName = NULL)
+	/**
+	 * Moon images whose sky shows a planet of that family (mondNN.jpg); NEUTRAL_MOON_IMAGES fit any planet.
+	 */
+	const MOON_IMAGES = array(
+		'wasser'		=> array(2, 9, 21, 22, 23, 24),
+		'trocken'		=> array(3, 12, 25, 26, 27, 28, 43, 44),
+		'eis'			=> array(4, 11, 29, 30, 31, 32, 45, 46),
+		'wuesten'		=> array(5, 8, 14, 33, 34, 35, 47, 48),
+		'normaltemp'	=> array(6, 10, 15, 36, 37, 38),
+		'dschjungel'	=> array(7, 13, 39, 40, 41, 42),
+	);
+	const NEUTRAL_MOON_IMAGES = array(16, 17, 18, 19, 20, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63);
+
+	/**
+	 * The image of a new moon, half the time from the ones whose sky matches the planet, half the time
+	 * from the neutral ones (the other group when the drawn one has nothing fresh), each time one the
+	 * player does not own yet; once the player owns all of them, any of
+	 * them again. Only images
+	 * present in the theme (full size and small/s_ thumbnail) are used; without any, the classic 'mond'.
+	 *
+	 * @param string $planetImage image of the planet the moon orbits
+	 * @param string[] $ownedImages images of the player's moons
+	 * @param string[]|null $available moon images present (null = the theme's planeten folder)
+	 */
+	/** Family of a planet image (trocken, eis, ...): a home planet image counts as normaltemp, anything else as none. */
+	static public function imageFamily($planetImage)
+	{
+		return preg_match('/^([a-z]+)planet\d+$/', (string) $planetImage, $match) ? $match[1] : (preg_match('/^heimat\d+$/', (string) $planetImage) ? 'normaltemp' : '');
+	}
+
+	static public function pickMoonImage($planetImage, array $ownedImages, $available = null, array $systemImages = array())
+	{
+		if ($available === null) {
+			$available = array();
+			$folder = __DIR__.'/../../styles/theme/'.DEFAULT_THEME.'/planeten/';
+			foreach (glob($folder.'mond[0-9][0-9].jpg') ?: array() as $file) {
+				$name = basename($file, '.jpg');
+				if (is_file($folder.'small/s_'.$name.'.png')) {
+					$available[] = $name;
+				}
+			}
+		}
+
+		$family = self::imageFamily($planetImage);
+		$names = function (array $numbers) use ($available) {
+			return array_values(array_intersect(array_map(function ($n) { return sprintf('mond%02d', $n); }, $numbers), $available));
+		};
+		$matching = $names(isset(self::MOON_IMAGES[$family]) ? self::MOON_IMAGES[$family] : array());
+		$neutral = $names(self::NEUTRAL_MOON_IMAGES);
+
+		$pool = array_merge($matching, $neutral);
+		$groups = mt_rand(0, 1) ? array($matching, $neutral) : array($neutral, $matching);
+		$freshPlayer = array_values(array_diff($pool, $ownedImages));
+		$candidates = !empty($freshPlayer)
+			? array(array_values(array_diff($freshPlayer, $systemImages)), $freshPlayer)
+			: array(array_values(array_diff($pool, $systemImages)), $pool);
+		foreach ($candidates as $fresh) {
+			foreach ($groups as $group) {
+				$inGroup = array_values(array_intersect($fresh, $group));
+				if (!empty($inGroup)) {
+					return $inGroup[array_rand($inGroup)];
+				}
+			}
+		}
+
+		return 'mond';
+	}
+
+	/** True while a planet or moon still has the name it was created with. */
+	static public function hasDefaultName($name, $LNG)
+	{
+		return in_array($name, array($LNG['fcm_mainplanet'], $LNG['fcp_colony'], $LNG['type_planet_3']), true);
+	}
+
+	public static function banTarget($universe, $name, bool $lock = false)
+	{
+		return Database::get()->selectSingle('SELECT u.id, u.authlevel, u.urlaubs_modus, u.bana, u.banaday, b.id AS ban_id, b.theme
+			FROM %%USERS%% u LEFT JOIN %%BANNED%% b ON b.who = u.username AND b.universe = u.universe
+				AND u.bana = 1 AND b.longer = u.banaday AND b.longer > :now
+			WHERE u.universe = :universe AND u.username = :name ORDER BY b.id DESC LIMIT 1'.($lock ? ' FOR UPDATE' : ''),
+			[':universe' => $universe, ':name' => $name, ':now' => TIMESTAMP]);
+	}
+
+	/** A null duration lifts the ban. Recheck permissions while the target is locked. */
+	public static function changeBan(array $actor, $universe, $name, ?int $duration, $reason, bool $permanent, bool $vacation): bool
+	{
+		$db = Database::get();
+		$db->beginTransaction();
+		try {
+			$target = self::banTarget($universe, $name, true);
+			if (!$target || $target['id'] == ROOT_USER || !StaffRoles::canBanTarget((int) $actor['authlevel'], (int) $target['authlevel'])) {
+				$db->rollBack();
+				return false;
+			}
+			if ($duration === null) {
+				self::unban($universe, $name);
+			} else {
+				$end = $permanent ? 2147483647 : min(2147483647, max(TIMESTAMP, $target['bana'] ? $target['banaday'] : 0) + max(0, $duration));
+				$set = ' SET who = :name, universe = :universe, theme = :reason, `time` = :now, longer = :end, author = :author, email = :mail';
+				$params = [':name' => $name, ':universe' => $universe, ':reason' => $reason, ':now' => TIMESTAMP,
+					':end' => $end, ':author' => $actor['username'], ':mail' => $actor['email']];
+				if ($target['ban_id']) {
+					$db->update('UPDATE %%BANNED%%'.$set.' WHERE id = :id', $params + [':id' => $target['ban_id']]);
+				} else {
+					$db->insert('INSERT INTO %%BANNED%%'.$set, $params);
+				}
+				$db->update('UPDATE %%USERS%% SET bana = 1, banaday = :end, urlaubs_modus = :vacation WHERE id = :id',
+					[':end' => $end, ':vacation' => (int) $vacation, ':id' => $target['id']]);
+			}
+			$db->commit();
+			return true;
+		} catch (Throwable $e) {
+			$db->rollBack();
+			throw $e;
+		}
+	}
+
+	static public function unban($universe, $name)
+	{
+		$db = Database::get();
+		$params = [':universe' => $universe, ':name' => $name];
+		$db->update('UPDATE %%USERS%% SET bana = 0, banaday = 0 WHERE universe = :universe AND username = :name;', $params);
+		// Keep the history of bans that expired normally.
+		$db->delete('DELETE FROM %%BANNED%% WHERE universe = :universe AND who = :name AND longer > :now;',
+			$params + [':now' => TIMESTAMP]);
+	}
+
+	static public function createMoon($universe, $galaxy, $system, $position, $userId, $chance, $diameter = NULL, $moonName = NULL, $fields = 1)
 	{
 		global $LNG;
 
 		$db	= Database::get();
 
-		$sql = "SELECT id_luna, planet_type, id, name, temp_max, temp_min
+		$sql = "SELECT id_luna, planet_type, id, name, temp_max, temp_min, image
 				FROM %%PLANETS%%
 				WHERE universe = :universe
 				AND galaxy = :galaxy
@@ -540,7 +752,8 @@ class PlayerUtil
 	 		':type'		=> 1,
 		));
 
-		if ($parentPlanet['id_luna'] != 0)
+		// A mobile moon on its way to the planet turns back and leaves the place to the new moon.
+		if ($parentPlanet['id_luna'] != 0 && !CorsairMoons::giveWay((int) $parentPlanet['id_luna']))
 		{
 			return false;
 		}
@@ -557,6 +770,17 @@ class PlayerUtil
 		{
 			$moonName		= $LNG['type_planet_3'];
 		}
+
+		$ownedMoons		= $db->select('SELECT image FROM %%PLANETS%% WHERE id_owner = :userId AND planet_type = \'3\';', array(
+			':userId'	=> $userId,
+		));
+		$systemMoons	= $db->select('SELECT image FROM %%PLANETS%% WHERE universe = :universe AND galaxy = :galaxy AND `system` = :system AND planet_type = \'3\' AND destruyed = 0;', array(
+			':universe'	=> $universe,
+			':galaxy'	=> $galaxy,
+			':system'	=> $system,
+		));
+		$moonImage		= $parentPlanet['image'] === self::ROOT_HOME_IMAGE ? self::ROOT_MOON_IMAGE
+			: self::pickMoonImage($parentPlanet['image'], array_column($ownedMoons, 'image'), null, array_column($systemMoons, 'image'));
 
 		$sql	= "INSERT INTO %%PLANETS%% SET
 		name				= :name,
@@ -579,7 +803,7 @@ class PlayerUtil
 		deuterium			= :deuterium,
 		deuterium_perhour	= :deuPerHour;";
 
-		$db->insert($sql, array(
+		$moonId = self::insertAtCoordinate($sql, array(
 			':name'				=> $moonName,
 			':owner'			=> $userId,
 			':universe'			=> $universe,
@@ -588,9 +812,9 @@ class PlayerUtil
 			':planet'			=> $position,
 			':updateTimestamp'	=> TIMESTAMP,
 			':type'				=> 3,
-			':image'			=> 'mond',
+			':image'			=> $moonImage,
 			':diameter'			=> $diameter,
-			':fields'			=> 1,
+			':fields'			=> $fields,
 			':minTemperature'	=> $minTemperature,
 			':maxTemperature'	=> $maxTemperature,
 			':metal'			=> 0,
@@ -601,7 +825,9 @@ class PlayerUtil
 			':deuPerHour'		=> 0,
 		));
 
-		$moonId	= $db->lastInsertId();
+		if ($moonId === false) {
+			return false;
+		}
 
 		$sql	= "UPDATE %%PLANETS%% SET id_luna = :moonId WHERE id = :planetId;";
 
@@ -644,6 +870,14 @@ class PlayerUtil
 				$sql	= 'UPDATE %%ALLIANCE%% SET ally_members = ally_members - 1 WHERE id = :allianceId;';
 				$db->update($sql, array(
 					':allianceId'	=> $userData['ally_id']
+				));
+
+				// A founder leaves the alliance to its oldest member.
+				$sql	= 'UPDATE %%ALLIANCE%% SET ally_owner = (SELECT id FROM %%USERS%% WHERE ally_id = :allianceId AND id != :userId
+					ORDER BY ally_register_time, id LIMIT 1) WHERE id = :allianceId AND ally_owner = :userId;';
+				$db->update($sql, array(
+					':allianceId'	=> $userData['ally_id'],
+					':userId'		=> $userId
 				));
 			}
 			else
@@ -694,10 +928,21 @@ class PlayerUtil
 			':userId'	=> $userId
 		));
 
+		foreach (array('EXPEDITION_LOG', 'EXPEDITION_DAILY', 'EXPEDITION_FOUND', 'RAID_LOG') as $table) {
+			$db->delete('DELETE FROM %%'.$table.'%% WHERE owner = :userId;', array(':userId' => $userId));
+		}
+		$db->delete('DELETE FROM %%RANKING_HOURLY%% WHERE id_owner = :userId;', array(':userId' => $userId));
+
 		$sql	= 'DELETE FROM %%NOTES%% WHERE owner = :userId;';
 		$db->delete($sql, array(
 			':userId'	=> $userId
 		));
+
+		// A mobile moon of another account over one of these planets leaves; none of them points to this account's moons.
+		CorsairMoons::release(array_column($db->select('SELECT id FROM %%PLANETS%% WHERE id_owner = :userId AND planet_type = 1;',
+			array(':userId' => $userId)), 'id'));
+		$db->update('UPDATE %%PLANETS%% p INNER JOIN %%PLANETS%% m ON m.id = p.id_luna SET p.id_luna = 0 WHERE m.id_owner = :userId;',
+			array(':userId' => $userId));
 
 		$sql	= 'DELETE FROM %%PLANETS%% WHERE id_owner = :userId;';
 		$db->delete($sql, array(
@@ -723,15 +968,6 @@ class PlayerUtil
 		{
 			FleetFunctions::SendFleetBack(array('id' => $userId), $fleetId['fleet_id']);
 		}
-
-        /*
-		$sql	= 'UPDATE %%UNIVERSE%% SET userAmount = userAmount - 1 WHERE universe = :universe;';
-		$db->update($sql, array(
-			':universe' => $userData['universe']
-		));
-		
-		Cache::get()->flush('universe');
-        */
 
 		return true;
 	}
@@ -772,6 +1008,7 @@ class PlayerUtil
 				':planetId'	=> $planetId
 			));
 		} else {
+			CorsairMoons::release(array($planetId));
 			$sql	= 'DELETE FROM %%PLANETS%% WHERE id = :planetId OR id_luna = :planetId;';
 			$db->delete($sql, array(
 			   ':planetId'	=> $planetId
@@ -829,7 +1066,8 @@ class PlayerUtil
 		}
 	}
 
-	static public function sendMessage($userId, $senderId, $senderName, $messageType, $subject, $text, $time, $parentID = NULL, $unread = 1, $universe = NULL)
+	/** $kind: the fleet event of a Flottes message (MessageKind), 0 for any other message. */
+	static public function sendMessage($userId, $senderId, $senderName, $messageType, $subject, $text, $time, $parentID = NULL, $unread = 1, $universe = NULL, $kind = MessageKind::OTHER)
 	{
 		if(is_null($universe))
 		{
@@ -843,6 +1081,7 @@ class PlayerUtil
 		message_sender		= :sender,
 		message_time		= :time,
 		message_type		= :type,
+		message_kind		= :kind,
 		message_from		= :from,
 		message_subject 	= :subject,
 		message_text		= :text,
@@ -854,6 +1093,7 @@ class PlayerUtil
 			':sender'	=> $senderId,
 			':time'		=> $time,
 			':type'		=> $messageType,
+			':kind'		=> $kind,
 			':from'		=> $senderName,
 			':subject'	=> $subject,
 			':text'		=> $text,

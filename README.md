@@ -1,8 +1,6 @@
 # Risistar Browsergame Engine
 
-Risistar is a free Space Browsergame based on JKroepke's 2Moons, with many more functionalities, including an implementation of OPBE.
-
-Please note that the installation is currently not operational, as the install.sql doesn't reflect the actual state of the game.
+Risistar is a free Space Browsergame based on JKroepke's 2Moons, with many more functionalities, including RONCH (Risistar Orbital Naval Combat Histogram), derived from OPBE by Jstar.
 
 WARNING : FRENCH IS THE ONLY WORKING LANGUAGE AS OF RIGHT NOW
 
@@ -14,7 +12,7 @@ This project is under active development.
 
 This version already has a lot of major differences when compared to its source. Here are some :
 
--OPBE is the combat engine instead of the default one
+-RONCH is the combat engine instead of the default one
 
 -Dark Matter has been completely overhauled with a completely unique twist preventing pay-to-win activities
 

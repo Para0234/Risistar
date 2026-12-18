@@ -57,13 +57,11 @@ class Database
 		if (class_exists('TelemetryConnection', false)) {
 			TelemetryConnection::configure($database, $telemetry ?? []);
 		}
-		//Connect
-		$db = new PDO("mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'], $database['user'], $database['userpw']);
+		//Connect (the charset is set during the handshake, same as SET NAMES utf8mb4, without two extra queries)
+		$db = new PDO(self::buildDsn($database), $database['user'], $database['userpw']);
 		//error behaviour
 		$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		$db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-		$db->query("set character set utf8");
-		$db->query("set names utf8");
 		$this->dbHandle = $db;
 
 		$dbTableNames = array();
@@ -75,6 +73,12 @@ class Database
 			$this->dbTableNames['keys'][]	= '%%'.$key.'%%';
 			$this->dbTableNames['names'][]	= $name;
 		}
+	}
+
+	/** PDO DSN for includes/config.php's $database array. */
+	public static function buildDsn(array $database)
+	{
+		return "mysql:host=".$database['host'].";port=".$database['port'].";dbname=".$database['databasename'].";charset=utf8mb4";
 	}
 
 	public function disconnect()
@@ -175,6 +179,28 @@ class Database
 		return $this->transactionDepth;
 	}
 
+	/** True when MySQL undid the whole transaction to break a deadlock (error 1213). */
+	public static function isDeadlock(Throwable $e): bool
+	{
+		for (; $e; $e = $e->getPrevious()) {
+			if ($e instanceof PDOException && ($e->errorInfo[1] ?? 0) == 1213) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** After a deadlock: drops what is left of the lost transaction and opens a new one for the rest of the request. */
+	public function restartTransaction(): void
+	{
+		if ($this->dbHandle->inTransaction()) {
+			$this->dbHandle->rollBack();
+		}
+		$this->commitCallbacks = [];
+		$this->transactionDepth = 0;
+		$this->beginTransaction();
+	}
+
 	/**
 	 * Abort the entire request transaction (all savepoints). Used when a request
 	 * dies inside a nested atomic section so partial writes are not committed.
@@ -194,6 +220,24 @@ class Database
 		}
 
 		return false;
+	}
+
+	/**
+	 * Called by the global exception handler. Rolls back the open request
+	 * transaction (if a connection exists and a transaction is open) and marks the
+	 * request as rolled back, so GameRequest::finish() saves nothing and commits
+	 * nothing. Never opens a connection.
+	 */
+	public static function rollBackAfterUncaughtError()
+	{
+		if (!isset(self::$instance) || self::$instance->dbHandle === NULL) {
+			return false;
+		}
+		$db = self::$instance;
+		if ($db->transactionDepth <= 0 && !$db->dbHandle->inTransaction()) {
+			return false;
+		}
+		return $db->rollBackAll();
 	}
 
 	/**
@@ -261,7 +305,7 @@ class Database
 			$success = (count($params) !== 0 && !isset($params[':limit']) && !isset($params[':offset'])) ? $stmt->execute($params) : $stmt->execute();
 		}
 		catch (PDOException $e) {
-			throw new Exception($e->getMessage()."<br>\r\n<br>\r\nQuery-Code:".str_replace(array_keys($params), array_values($params), $qry));
+			throw new Exception($e->getMessage()."<br>\r\n<br>\r\nQuery-Code:".str_replace(array_keys($params), array_values($params), $qry), 0, $e);
 		}
 
 		$this->queryCounter++;

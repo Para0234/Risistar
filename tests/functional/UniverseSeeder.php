@@ -21,12 +21,12 @@ class UniverseSeeder
         }
     }
 
-    private static function getFreeCoords(array &$occupiedCoords, int $maxGalaxy, int $maxSystem): array
+    private static function getFreeCoords(array &$occupiedCoords, int $maxGalaxy, int $maxSystem, ?int $position = null): array
     {
         for ($i = 0; $i < 1000; $i++) {
             $g = mt_rand(1, min(3, $maxGalaxy));
             $s = mt_rand(1, min(50, $maxSystem));
-            $p = mt_rand(1, 12);
+            $p = $position ?? mt_rand(1, 12);
             $key = "{$g}:{$s}:{$p}";
 
             if (!isset($occupiedCoords[$key])) {
@@ -34,7 +34,7 @@ class UniverseSeeder
                 return [$g, $s, $p];
             }
         }
-        return [1, 1, mt_rand(1, 15)];
+        return [1, 1, $position ?? mt_rand(1, 15)];
     }
 
     public static function seed(bool $doReset = false, bool $isCli = true): void
@@ -57,6 +57,7 @@ class UniverseSeeder
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "fleet_event;");
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "log_fleets;");
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "statpoints;");
+            $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "ranking_hourly;");
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "messages;");
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "aks;");
             $db->nativeQuery("TRUNCATE TABLE " . DB_PREFIX . "users_to_acs;");
@@ -114,6 +115,8 @@ class UniverseSeeder
         ];
 
         // Charger positions déjà occupées
+        require_once __DIR__ . '/../../includes/classes/PlayerPlacement.class.php';
+        $homePosition = min($config->max_planets, PlayerPlacement::HOME_POSITION);
         $occupiedCoords = [];
         $existingPlanets = $db->select("SELECT galaxy, `system`, planet FROM %%PLANETS%%;");
         foreach ($existingPlanets as $ep) {
@@ -129,7 +132,7 @@ class UniverseSeeder
                 $userId = $existingUser['id'];
                 self::outputLog("👤 Joueur '{$pConfig['name']}' déjà existant (User ID: {$userId}).", 'info', $isCli);
             } else {
-                list($g, $s, $p) = self::getFreeCoords($occupiedCoords, $config->max_galaxy, $config->max_system);
+                list($g, $s, $p) = self::getFreeCoords($occupiedCoords, $config->max_galaxy, $config->max_system, $homePosition);
 
                 $authLevel = $pConfig['authlevel'] ?? 0;
                 $userEmail = strtolower($pConfig['name']) . '@risistar.local';
@@ -202,6 +205,9 @@ class UniverseSeeder
                     list($cg, $cs, $cp) = self::getFreeCoords($occupiedCoords, $config->max_galaxy, $config->max_system);
                     try {
                         $colonyId = PlayerUtil::createPlanet($cg, $cs, $cp, 1, $userId, 'Colonie ' . ($c + 1), false, 0);
+                        if ($colonyId === false) {
+                            continue;
+                        }
                         $playerPlanets[] = [
                             'id' => $colonyId,
                             'galaxy' => $cg,

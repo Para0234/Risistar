@@ -29,28 +29,29 @@ class ShowImperiumPage extends AbstractGamePage
 	{
 		global $USER, $PLANET, $resource, $reslist;
 
+		require_once 'includes/pages/game/ShowTechtreePage.class.php';
+		$fleetOrder = ShowTechtreePage::orderFleet($reslist['fleet']);
+
         $db = Database::get();
 
+		$direction = $USER['planet_sort_order'] == 1 ? 'DESC' : 'ASC';
 		switch($USER['planet_sort'])
 		{
 			case 2:
-				$orderBy = 'name';
+				$orderBy = 'name '.$direction;
 				break;
 			case 1:
-				$orderBy = 'galaxy, `system`, planet, planet_type';
+				$orderBy = 'galaxy '.$direction.', `system` '.$direction.', planet '.$direction.', planet_type ASC';
 				break;
 			default:
-				$orderBy = 'id';
+				$orderBy = 'id '.$direction;
 				break;
 		}
-		
-		$orderBy .= ' '.($USER['planet_sort_order'] == 1) ? 'DESC' : 'ASC';
 
-        $sql = "SELECT * FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND destruyed = '0' ORDER BY :order;";
+        $sql = "SELECT * FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND destruyed = '0' ORDER BY ".$orderBy.";";
         $PlanetsRAW = $db->select($sql, array(
             ':planetID' => $PLANET['id'],
             ':userID'   => $USER['id'],
-            ':order'    => $orderBy,
         ));
 
         $PLANETS	= array($PLANET);
@@ -70,6 +71,7 @@ class ShowImperiumPage extends AbstractGamePage
 		foreach($PLANETS as $Planet)
 		{
 			$planetList['name'][$Planet['id']]					= $Planet['name'];
+			$planetList['moon'][$Planet['id']]					= (int) $Planet['planet_type'] === 3;
 			$planetList['image'][$Planet['id']]					= $Planet['image'];
 			
 			$planetList['coords'][$Planet['id']]['galaxy']		= $Planet['galaxy'];
@@ -91,7 +93,7 @@ class ShowImperiumPage extends AbstractGamePage
 				$planetList['build'][$elementID][$Planet['id']]	= $Planet[$resource[$elementID]];
 			}
 			
-			foreach($reslist['fleet'] as $elementID) {
+			foreach($fleetOrder as $elementID) {
 				$planetList['fleet'][$elementID][$Planet['id']]	= $Planet[$resource[$elementID]];
 			}
 			
@@ -104,9 +106,19 @@ class ShowImperiumPage extends AbstractGamePage
 			$planetList['tech'][$elementID]	= $USER[$resource[$elementID]];
 		}
 		
+		$colonizedPlanets = 0;
+		foreach ($PLANETS as $Planet) {
+			if ((int) ($Planet['planet_type'] ?? 0) === 1) {
+				$colonizedPlanets++;
+			}
+		}
+
 		$this->assign(array(
-			'colspan'		=> count($PLANETS) + 2,
-			'planetList'	=> $planetList,
+			'colspan'			=> count($PLANETS) + 2,
+			'planetList'		=> $planetList,
+			'colonizedPlanets'	=> $colonizedPlanets,
+			'moonCount'			=> count($PLANETS) - $colonizedPlanets,
+			'maxPlanets'		=> PlayerUtil::maxPlanetCount($USER),
 		));
 
 		$this->display('page.empire.default.tpl');

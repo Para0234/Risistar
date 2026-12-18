@@ -1,31 +1,17 @@
 {block name="title" prepend}{$LNG.lm_alliance}{/block}
 {block name="content"}
-<form name="message" id="message">
-	<table style="width:95%">
-	<tr>
-		<th colspan="2">{$LNG.al_circular_send_ciruclar}</th>
-	</tr>
-	<tr>
-		<td>{$LNG.al_diplo_ally}</td>
-		<td>{html_options name="ally_id" values=$IdList output=$AllyList}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_diplo_level_des}</td>
-		<td>{html_options name="level" values=range(1,6) output=$LNG.al_diplo_level selected=$diploMode}</td>
-	</tr>
-	<tr>
-		<td>{$LNG.al_diplo_text}<br>(<span id="cntChars">0</span> / 5000 {$LNG.al_characters})</td>
-		<td>
-			<textarea name="text" cols="60" rows="10" onkeyup="$('#cntChars').text($(this).val().length);"></textarea>
-		</td>
-	</tr>
-	<tr>
-		<th colspan="2" style="text-align:center;">
-		<input type="reset" value="{$LNG.al_circular_reset}">
-		<input type="button" onclick="return check();" value="{$LNG.al_circular_send_submit}">
-		</th>
-	</tr>
-	</table>
+<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
+<form name="message" id="message" class="rs-panel rs-panel-wide ally-panel ally-popup-form" onsubmit="return false;">
+	<header class="rs-panel-head"><h2 class="rs-panel-title">{$LNG.al_diplo_request}</h2></header>
+	<div class="ally-form-stack">
+		<label class="ally-field"><span class="ally-field-label">{$LNG.al_diplo_ally}</span>{html_options name="ally_id" values=$IdList output=$AllyList class="ally-input"}</label>
+		<label class="ally-field"><span class="ally-field-label">{$LNG.al_diplo_level_des}</span>{html_options name="level" options=$LNG.al_diplo_level selected=$diploMode class="ally-input"}</label>
+		<label class="ally-field"><span class="ally-field-label">{$LNG.al_diplo_text} <span class="ally-counter">(<span id="cntChars">0</span> / 5000 {$LNG.al_characters})</span></span><textarea name="text" class="ally-input" cols="60" rows="8" maxlength="5000" onkeyup="$('#cntChars').text($(this).val().length);"></textarea></label>
+	</div>
+	<div class="ally-actions ally-actions--end">
+		<input type="reset" class="ally-btn" value="{$LNG.al_circular_reset}">
+		<input type="button" class="ally-btn ally-btn--primary" onclick="return check();" value="{$LNG.al_circular_send_submit}">
+	</div>
 </form>
 {/block}
 {block name="script" append}
@@ -45,16 +31,5 @@ function check(){
 		return true;
 	}
 }
-
-$(function() {	
-	$('#name').autocomplete({
-		source: "game.php?page=search&mode=autocomplete&type=allyname",
-		minLength: 0,
-		select: function(event, ui) {
-			$(event.target).val(ui.item.label.replace(/<\/?b>/gim, ''));
-			return false;
-		}
-	});
-});
 </script>
 {/block}

@@ -176,80 +176,19 @@ switch ($mode) {
             $dbVersion  = 0;
         }
 
-		$httpRoot = PROTOCOL . HTTP_HOST . str_replace(array('\\', '//'), '/', dirname(dirname($_SERVER['SCRIPT_NAME'])) . '/');
-		$revision = $dbVersion;
+		require_once ROOT_PATH.'install/upgrade.php';
+		$revision = (int) $dbVersion;
 		$fileList = array();
-		$directoryIterator = new DirectoryIterator(ROOT_PATH . 'install/migrations/');
-		/** @var $fileInfo DirectoryIterator */
-		foreach ($directoryIterator as $fileInfo) {
-			if (!$fileInfo->isFile()) {
-				continue;
-			}
-			$fileRevision = substr($fileInfo->getFilename(), 10, -4);
-			if ($fileRevision > $revision && $fileRevision <= DB_VERSION_REQUIRED) {
-				$fileExtension = pathinfo($filePath, PATHINFO_EXTENSION);
-				$key           = $fileRevision . ((int)$fileExtension === 'php');
-				$fileList[$key] = array(
-					'fileName'      => $fileInfo->getFilename(),
-					'fileRevision'  => $fileRevision,
-					'fileExtension' => $fileExtension
-				);
-			}
+		while ($revision < DB_VERSION_REQUIRED) {
+			$fileList[++$revision] = ROOT_PATH.'install/migrations/migration_'.$revision.'.sql';
 		}
-		ksort($fileList);
-        foreach ($fileList as $fileInfo) {
-            switch ($fileInfo['fileExtension']) {
-                case 'php':
-                    copy(ROOT_PATH.'install/migrations/' . $fileInfo['fileName'], ROOT_PATH.$fileInfo['fileName']);
-                    $ch = curl_init($httpRoot . $fileInfo['fileName']);
-                    curl_setopt($ch, CURLOPT_HEADER, false);
-                    curl_setopt($ch, CURLOPT_NOBODY, true);
-                    curl_setopt($ch, CURLOPT_MUTE, true);
-                    curl_exec($ch);
-                    if (curl_errno($ch)) {
-                        $errorMessage = 'CURL-Error on update ' . basename($fileInfo['filePath']) . ':' . curl_error($ch);
-                        try {
-                            $dump->restoreDatabase($filePath);
-                            $message = 'Update error.<br><br>' . $errorMessage . '<br><br><b><i>Backup restored.</i></b>';
-                        }
-                        catch (Exception $e) {
-                            $message = 'Update error.<br><br>' . $errorMessage . '<br><br><b><i>Can not restore backup. Your game is maybe broken right now.</i></b><br><br>Restore error:<br>' . $e->getMessage();
-                        }
-                        throw new Exception($message);
-                    }
-                    curl_close($ch);
-                    unlink($fileInfo['fileName']);
-                    break;
-                case 'sql';
-                    $data = file_get_contents(ROOT_PATH . 'install/migrations/' . $fileInfo['fileName']);
-                    try {
-                        $queries	= explode(";\n", str_replace('%PREFIX%', DB_PREFIX, $data));
-                        $queries	= array_filter($queries);
-                        foreach($queries as $query)
-                        {
-                            Database::get()->nativeQuery(trim($query));
-                        }
-                    }
-                    catch (Exception $e) {
-                        $errorMessage = $e->getMessage();
-                        try {
-                            $dump->restoreDatabase($filePath);
-                            $message = 'Update error.<br><br>' . $errorMessage . '<br><br><b><i>Backup restored.</i></b>';
-                        }
-                        catch (Exception $e) {
-                            $message = 'Update error.<br><br>' . $errorMessage . '<br><br><b><i>Can not restore backup. Your game is maybe broken right now.</i></b><br><br>Restore error:<br>' . $e->getMessage();
-                        }
-                        throw new Exception($message);
-                    }
-                    break;
-            }
-        }
-        $revision = end($fileList);
-        $revision = $revision['fileRevision'];
-
-        Database::get()->update("UPDATE %%SYSTEM%% SET dbVersion = " . DB_VERSION_REQUIRED . ";");
+		if ($fileList) {
+			runSqlUpgrade($fileList, DB_PREFIX, $dbTables, $dump, $filePath);
+		}
 
         ClearCache();
+        require_once 'includes/classes/Cronjob.class.php';
+        Cronjob::reCalculateCronjobs();
 
 		$template->assign_vars(array(
 			'update'   => !empty($fileList),
@@ -518,7 +457,6 @@ switch ($mode) {
 					$config->OverviewNewsText	= $LNG['sql_welcome'] . $installVersion;
 					$config->uni_name			= $LNG['fcm_universe'] . ' ' . Universe::current();
 					$config->close_reason		= $LNG['sql_close_reason'];
-					$config->moduls				= implode(';', array_fill(0, MODULE_AMOUNT - 1, 1));
 
 					unset($installSQL, $installRevision, $installVersion);
 
@@ -571,7 +509,17 @@ switch ($mode) {
 					exit;
 				}
 
-				list($userId, $planetId) = PlayerUtil::createPlayer(Universe::current(), $username, $hashPassword, $mail, $LNG->getLanguage(), 1, 1, 2, NULL, AUTH_ADM);
+				list($userId, $planetId) = PlayerUtil::createPlayer(Universe::current(), $username, $hashPassword, $mail, $LNG->getLanguage(), 1, 1, 2, 'Bob', AUTH_ADM);
+				Lairs::createAccounts(Universe::current());
+				// The lairs of the default target are in place from the start.
+				$lairTemplate = Lairs::settings(Universe::current());
+				if ($lairTemplate && $lairTemplate['target'] > 0) {
+					try {
+						Lairs::sync(Universe::current(), (int) $lairTemplate['target']);
+					} catch (DomainException $e) {
+						// Corsairs module off: the lairs come with the first save of the target in admin.
+					}
+				}
 
 				$session	= Session::create();
 				$session->userId		= $userId;

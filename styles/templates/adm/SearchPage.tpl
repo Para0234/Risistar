@@ -1,86 +1,33 @@
 {include file="overall_header.tpl"}
-<form action="" method="POST">
-<table width="90%">
-<tr>
-<td class="transparent left">
-<input type="checkbox" {$minimize} name="minimize"><input type="submit" value="{$se_contrac}" class="button">
-<img src="./styles/resource/images/admin/GO.png" onClick="javascript:$('#seeker').slideToggle();" style="cursor:pointer;padding-right:60px;" class="tooltip" data-tooltip-content="{$ac_minimize_maximize}">
-</td>
-</tr>
-</table>
-<div id="seeker"{$diisplaay}>
-<table width="90%">
-	<tr>
-		<th colspan="8">
-			{$se_search_title}
-		</td>
-	</tr>
-	<tr>
-		<td>
-			{$se_intro}
-		</td>
-		<td>
-			{$se_type_typee}
-		</td>
-		<td>
-			{$se_search_in}
-		</td>
-		<td>
-			{$se_filter_title}
-		</td>
-		<td>
-			{$se_limit}
-		</td>
-		<td>
-			{$se_asc_desc}
-		</td>
-		{if $OrderBYParse}
-		<td>
-			{$se_search_order}
-		</td>
-		{/if}
-		<td>
-			&nbsp;
-		</td>
-	</tr>
-<tr>
-	<td>
-		<input type="text" name="key_user" value="{$search}">
-	</td>
-	<td>
-		{html_options name=search options=$Selector.list selected=$SearchFile}
-	</td>
-	<td>
-		{html_options name=search_in options=$Selector.search selected=$SearchFor}
-	</td>
-	<td>
-		{html_options name=fucki options=$Selector.filter selected=$Searchmethod}
-	</td>
-	<td>
-		{html_options name=limit options=$Selector.limit selected=$limit}
-	</td>
-	<td>
-		{html_options name=key_acc options=$Selector.order selected=$OrderBY}
-	</td>
-	{if $OrderBYParse}
-	<td>
-		{html_options name=key_order options=$OrderBYParse selected=$Order}
-	</td>
-	{/if}
-	<td>
-		<input type="submit" value="{$se_search}">
-	</td>
-</tr>
-{if !empty($error)}
-<tr>
-	<td colspan="8">
-		<span style="color:red">{$error}</span>
-	</td>
-</tr>
-{/if}
-</table>
+{if $SearchFile != 'online' && $SearchFile != 'users'}
+<div class="adm-quick-tabs">
+	<a href="admin.php?page=search&amp;search=planet&amp;minimize=on" class="adm-quick-tab{if $SearchFile == 'planet'} is-active{/if}">{$LNG.mu_planet_list}</a>
+	<a href="admin.php?page=search&amp;search=p_connect&amp;minimize=on" class="adm-quick-tab{if $SearchFile == 'p_connect'} is-active{/if}">{$LNG.mu_active_planets}</a>
+	<a href="admin.php?page=search&amp;search=moon&amp;minimize=on" class="adm-quick-tab{if $SearchFile == 'moon'} is-active{/if}">{$LNG.mu_moon_list}</a>
 </div>
-<br>
+{/if}
+<form action="" method="POST">
+<details id="seeker"{if !$minimize || !empty($error)} open{/if}>
+<summary>Filtres de recherche</summary>
+<div class="adm-seeker">
+    <div class="adm-seeker-fields">
+		<label class="adm-seeker-field adm-seeker-key"><span>{$se_intro}</span><input type="text" name="key_user" value="{$search}"></label>
+		<label class="adm-seeker-field"><span>Catégorie</span>{html_options name=search options=$Selector.list selected=$SearchFile}</label>
+		<label class="adm-seeker-field"><span>Champ</span>{html_options name=search_in options=$Selector.search selected=$SearchFor}</label>
+		<label class="adm-seeker-field"><span>{$se_filter_title}</span>{html_options name=fuki options=$Selector.filter selected=$Searchmethod}</label>
+		<label class="adm-seeker-field"><span>{$se_limit}</span>{html_options name=limit options=$Selector.limit selected=$limit}</label>
+		<label class="adm-seeker-field"><span>Ordre</span>{html_options name=key_acc options=$Selector.order selected=$OrderBY}</label>
+		{if $OrderBYParse}
+		<label class="adm-seeker-field"><span>{$se_search_order}</span>{html_options name=key_order options=$OrderBYParse selected=$Order}</label>
+		{/if}
+		<div class="adm-seeker-field adm-seeker-submit"><input type="submit" value="{$se_search}"></div>
+	</div>
+	{if !empty($error)}
+	<div class="adm-seeker-error">{$error}</div>
+	{/if}
+</div>
+</details>
+
 <table width="90%" border="0px">
 {$PAGES}
 </table>
@@ -90,3 +37,4 @@
 {$PAGES}
 </table>
 </form>
+{include file="overall_footer.tpl"}

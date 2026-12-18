@@ -1,0 +1,18 @@
+/* Class icons of the spy reports, also used by combat reports. */
+.spy-class-icon { flex: none; width: 18px; height: 18px; margin-right: 6px; background: #9fd4e8; -webkit-mask: var(--spy-icon) no-repeat center / contain; mask: var(--spy-icon) no-repeat center / contain; }
+.spy-ci-fregate { --spy-icon: url("../../images/spy-classes/fregate.svg"); }
+.spy-ci-bombardier { --spy-icon: url("../../images/spy-classes/bombardier.svg"); }
+.spy-ci-escorte { --spy-icon: url("../../images/spy-classes/escorte.svg"); }
+.spy-ci-cuirasse { --spy-icon: url("../../images/spy-classes/cuirasse.svg"); }
+.spy-ci-capital { --spy-icon: url("../../images/spy-classes/capital.svg"); }
+.spy-ci-auxiliaire { --spy-icon: url("../../images/spy-classes/auxiliaire.svg"); }
+.spy-ci-orbital { --spy-icon: url("../../images/spy-classes/orbital.svg"); }
+.spy-ci-chasseur-embarque { --spy-icon: url("../../images/spy-classes/chasseur-embarque.svg"); }
+.spy-ci-production-masse { --spy-icon: url("../../images/spy-classes/production-masse.svg"); }
+.spy-ci-hors-classe { --spy-icon: url("../../images/spy-classes/hors-classe.svg"); }
+.spy-ci-missile-502 { --spy-icon: url("../../images/spy-classes/missile-502.svg"); }
+.spy-ci-missile-503 { --spy-icon: url("../../images/spy-classes/missile-503.svg"); }
+.spy-ci-bouclier { --spy-icon: url("../../images/spy-classes/bouclier.svg"); }
+.spy-ci-def-leger { --spy-icon: url("../../images/spy-classes/def-leger.svg"); }
+.spy-ci-def-moyen { --spy-icon: url("../../images/spy-classes/def-moyen.svg"); }
+.spy-ci-def-lourd { --spy-icon: url("../../images/spy-classes/def-lourd.svg"); }

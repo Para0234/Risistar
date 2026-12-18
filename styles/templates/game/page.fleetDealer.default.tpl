@@ -30,7 +30,7 @@
 </form>
 {/block}
 {block name="script" append}
-<script src="scripts/game/fleettrader.js"></script>
+<script src="scripts/game/fleettrader.js?v={$REV}"></script>
 <script>
 var CostInfo = {$CostInfos|json};
 var Charge = {$Charge};

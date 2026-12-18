@@ -71,16 +71,13 @@ function ShowLogDetail() {
 	$logid = HTTP::_GP('id', 0);
 	$result   	= $GLOBALS['DATABASE']->getFirstRow("SELECT l.*, u_a.username as admin_username FROM ".LOG." as l LEFT JOIN ".USERS." as u_a ON  u_a.id = l.admin  WHERE l.id = ".$logid."");
 	
-	$data = unserialize($result['data']);
-	$conf_before	= array();
-	$conf_after		= array();
-	foreach ($data[0] as $key => $i) {
-		$conf_before[$key] = $i;
+	if (!$result) {
+		template::printMessage($LNG['log_no_data']);
 	}
-	foreach ($data[1] as $key => $i) {
-		$conf_after[$key] = $i;
-	}
-	
+	$data = unserialize($result['data'], ['allowed_classes' => false]);
+	$conf_before = Log::redact((array) ($data[0] ?? []));
+	$conf_after = Log::redact((array) ($data[1] ?? []));
+
 	$Wrapper = array(
 		'resource_multiplier' 		=> $LNG['se_resources_producion_speed'],
 		'forum_url' 				=> $LNG['se_forum_link'],
@@ -131,7 +128,7 @@ function ShowLogDetail() {
 	
 	$LogArray = array();
 	foreach ($conf_before as $key => $val) {
-		if ($key != 'universe') {
+		if ($key !== 'universe' && array_key_exists($key, $conf_after)) {
 			if(isset($LNG['tech'][$key]))
 				$Element = $LNG['tech'][$key];
 			elseif(isset($LNG['se_'.$key]))
@@ -145,8 +142,8 @@ function ShowLogDetail() {
 			
 			$LogArray[]	= array(
 				'Element'	=> $Element,
-				'old'		=> ($Element == 'urlaubs_until' ? _date($LNG['php_tdformat'], $val) : (is_numeric($val) ? pretty_number($val) : $val)),
-				'new'		=> ($Element == 'urlaubs_until' ? _date($LNG['php_tdformat'], $conf_after[$key]) : (is_numeric($conf_after[$key]) ? pretty_number($conf_after[$key]) : $conf_after[$key])),
+				'old'		=> ($key === 'urlaubs_until' ? _date($LNG['php_tdformat'], $val) : (is_numeric($val) ? pretty_number($val) : $val)),
+				'new'		=> ($key === 'urlaubs_until' ? _date($LNG['php_tdformat'], $conf_after[$key]) : (is_numeric($conf_after[$key]) ? pretty_number($conf_after[$key]) : $conf_after[$key])),
 			);
 		}
 	}
@@ -185,7 +182,8 @@ function ShowLogSettingsList() {
 		2 => $LNG['log_statsettings'],
 		3 => $LNG['log_chatsettings'],
 		4 => $LNG['log_tssettings'],
-		5 => $LNG['log_disclamersettings']
+		5 => $LNG['log_disclamersettings'],
+		6 => $LNG['log_activationsettings'],
 	);
 	
 	$LogArray = array();

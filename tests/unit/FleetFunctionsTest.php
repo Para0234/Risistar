@@ -87,12 +87,131 @@ class FleetFunctionsTest extends UnitTestCase
         $this->assertEquals(20400, $speed);
     }
 
-    public function testCheckUserSpeed()
+    /**
+     * Runs $callback and fails on any PHP notice, warning or deprecation
+     * (e.g. PHP 8.4 "Implicit conversion from float to int loses precision").
+     */
+    private function withoutPhpWarnings(callable $callback)
     {
-        $this->assertTrue(FleetFunctions::CheckUserSpeed(10));
-        $this->assertTrue(FleetFunctions::CheckUserSpeed(1));
-        $this->assertFalse(FleetFunctions::CheckUserSpeed(0));
-        $this->assertFalse(FleetFunctions::CheckUserSpeed(11));
+        $errors = [];
+        set_error_handler(function ($errno, $errstr) use (&$errors) {
+            $errors[] = $errno . ': ' . $errstr;
+            return true;
+        });
+        try {
+            $result = $callback();
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame([], $errors, 'PHP raised warnings: ' . implode(' | ', $errors));
+        return $result;
+    }
+
+    public function testCheckUserSpeedAccepts5PercentAndEvery10PercentStep()
+    {
+        $this->withoutPhpWarnings(function () {
+            foreach ([10, 10.0, 1, 1.0, 0.5, '0.5', '7', '10'] as $speed) {
+                $this->assertTrue(FleetFunctions::CheckUserSpeed($speed), 'speed ' . var_export($speed, true));
+            }
+            for ($step = 1; $step <= 10; $step++) {
+                $this->assertTrue(FleetFunctions::CheckUserSpeed($step), 'speed ' . $step);
+            }
+        });
+    }
+
+    public function testCheckUserSpeedRejectsInvalidValues()
+    {
+        $this->withoutPhpWarnings(function () {
+            foreach ([0, 0.0, 0.25, 1.5, 5.5, 9.5, '9.5', 9.7, 10.5, 11, -1, -0.5, 0.49, 10.01, NAN, INF, -INF, '', 'abc', '9.5abc', null, true, false, [], [10]] as $speed) {
+                $this->assertFalse(FleetFunctions::CheckUserSpeed($speed), 'speed ' . var_export($speed, true));
+            }
+        });
+    }
+
+    public function testNormalizeUserSpeed()
+    {
+        $this->assertSame(7.0, FleetFunctions::normalizeUserSpeed('7'));
+        $this->assertSame(0.5, FleetFunctions::normalizeUserSpeed(0.5000000001));
+        $this->assertSame(10.0, FleetFunctions::normalizeUserSpeed(10));
+    }
+
+    public function testFlightTimeBonusesRespectTheConfiguredFloor()
+    {
+        $player = ['combustion_tech' => 0, 'impulse_motor_tech' => 6, 'hyperspace_motor_tech' => 8, 'factor' => ['FlyTime' => 0]];
+        $fleet = [self::ID_LARGE_CARGO => 10];
+        $maxSpeed = FleetFunctions::GetFleetMaxSpeed($fleet, $player);
+        $distance = FleetFunctions::GetTargetDistance([1, 1, 1], [1, 200, 1]);
+        $time = static function (float $bonus) use ($player, $maxSpeed, $distance) {
+            $player['factor']['FlyTime'] = $bonus;
+            return FleetFunctions::GetMissionDuration(10, $maxSpeed, $distance, 1, $player);
+        };
+
+        $floor = \BuildFunctions::MIN_TIME_MULTIPLIER;
+        $this->assertEqualsWithDelta($time(0) * $floor, $time($floor - 1), 1e-6);
+        $this->assertEqualsWithDelta($time($floor - 1), $time(-1.4), 1e-6);
+        // the fuel of a capped flight is the fuel of the same flight without bonus
+        $capped = $player;
+        $capped['factor']['FlyTime'] = -1.4;
+        $this->assertSame(
+            FleetFunctions::GetFleetConsumption($fleet, $time(0), $distance, $player, 1),
+            FleetFunctions::GetFleetConsumption($fleet, $time(-1.4), $distance, $capped, 1)
+        );
+    }
+
+    public function testMissionDurationAndConsumptionAtFractionalSpeeds()
+    {
+        $player = [
+            'combustion_tech' => 0,
+            'impulse_motor_tech' => 6,
+            'hyperspace_motor_tech' => 8,
+            'factor' => ['FlyTime' => 0],
+        ];
+        $fleet = [self::ID_LARGE_CARGO => 10];
+        $maxSpeed = FleetFunctions::GetFleetMaxSpeed($fleet, $player);
+        $distance = FleetFunctions::GetTargetDistance([1, 1, 1], [1, 20, 1]);
+        $gameSpeed = 1;
+
+        $this->withoutPhpWarnings(function () use ($player, $fleet, $maxSpeed, $distance, $gameSpeed) {
+            $duration = [];
+            $consumption = [];
+            foreach ([0.5, 1.0, 1.5, 9.5, 10.0] as $speed) {
+                $duration[(string) $speed] = FleetFunctions::GetMissionDuration($speed, $maxSpeed, $distance, $gameSpeed, $player);
+                $consumption[(string) $speed] = FleetFunctions::GetFleetConsumption($fleet, $duration[(string) $speed], $distance, $player, $gameSpeed);
+                $this->assertTrue(is_finite($duration[(string) $speed]) && $duration[(string) $speed] > 0);
+                $this->assertTrue(is_finite($consumption[(string) $speed]) && $consumption[(string) $speed] > 0);
+            }
+
+            // Slower is longer and cheaper, step by step.
+            $this->assertGreaterThan($duration['1'], $duration['0.5']);
+            $this->assertGreaterThan($duration['1.5'], $duration['1']);
+            $this->assertGreaterThan($duration['10'], $duration['9.5']);
+            $this->assertLessThan($consumption['1'], $consumption['0.5']);
+            $this->assertLessThan($consumption['9.5'], $consumption['1.5']);
+            $this->assertLessThan($consumption['10'], $consumption['9.5']);
+
+            // Duration is (3500 / (s * 0.1)) * sqrt(...) + 10: halving the speed doubles the travel part.
+            $this->assertEqualsWithDelta(2 * ($duration['1'] - 10) + 10, $duration['0.5'], 1e-6);
+            $this->assertEqualsWithDelta(2 * $duration['1'], $duration['0.5'], 10);
+        });
+    }
+
+    public function testFloatDefaultKeepsHalfStepSpeedFromRequest()
+    {
+        require_once self::rootPath() . 'includes/classes/HTTP.class.php';
+        $backup = $_REQUEST;
+        try {
+            $_REQUEST['speed'] = '9.5';
+            $this->assertSame(9.5, \HTTP::_GP('speed', 0.0));
+            $_REQUEST['speed'] = '0.5';
+            $this->assertSame(0.5, \HTTP::_GP('speed', 0.0));
+            $_REQUEST['speed'] = '10';
+            $this->assertSame(10.0, \HTTP::_GP('speed', 0.0));
+            // The old int default truncated 9.5 to 9.
+            $_REQUEST['speed'] = '9.5';
+            $this->assertSame(9, \HTTP::_GP('speed', 0));
+        } finally {
+            $_REQUEST = $backup;
+        }
     }
 
     public function testGetTargetDistance()
@@ -111,6 +230,36 @@ class FleetFunctionsTest extends UnitTestCase
         ];
 
         $this->assertEquals(100000, FleetFunctions::GetFleetRoom($fleet));
+        // Every hold counts the cargo bonus the same way: quick send, fleet steps, recycling and plunder.
+        $this->assertEquals(120000, FleetFunctions::GetFleetRoom($fleet, ['ShipStorage' => 0.2]));
+    }
+
+    public function testSpeedChoicesAreTheSpeedsTheServerAccepts()
+    {
+        $choices = FleetFunctions::speedChoices();
+        $this->assertSame([0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], $choices);
+        foreach ($choices as $speed) {
+            $this->assertTrue(FleetFunctions::CheckUserSpeed($speed));
+            $this->assertSame($speed, FleetFunctions::normalizeUserSpeed($speed));
+        }
+    }
+
+    public function testHoldPartnerNeedsTheSameAllianceOrAnAcceptedFriend()
+    {
+        $this->assertTrue(FleetFunctions::isHoldPartner(7, 7, false));
+        $this->assertTrue(FleetFunctions::isHoldPartner(0, 0, true));
+        // Two players without an alliance are not partners.
+        $this->assertFalse(FleetFunctions::isHoldPartner(0, 0, false));
+        $this->assertFalse(FleetFunctions::isHoldPartner(7, 8, false));
+    }
+
+    public function testMissileRangeStaysInTheGalaxy()
+    {
+        $from = ['galaxy' => 1, 'system' => 50];
+        $this->assertTrue(FleetFunctions::inMissileRange($from, ['galaxy' => 1, 'system' => 54], 1));
+        $this->assertFalse(FleetFunctions::inMissileRange($from, ['galaxy' => 1, 'system' => 55], 1));
+        $this->assertTrue(FleetFunctions::inMissileRange($from, ['galaxy' => 1, 'system' => 50], 0));
+        $this->assertFalse(FleetFunctions::inMissileRange($from, ['galaxy' => 2, 'system' => 50], 4));
     }
 
     public function testGetMissileRange()

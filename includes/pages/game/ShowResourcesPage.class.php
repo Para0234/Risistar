@@ -39,7 +39,7 @@ class ShowResourcesPage extends AbstractGamePage
 			foreach($_POST['prod'] as $resourceId => $Value)
 			{
 				$FieldName = $resource[$resourceId].'_porcent';
-				if (!isset($PLANET[$FieldName]) || !in_array($Value, range(0, 10)))
+				if (!isset($PLANET[$FieldName]) || !in_array($Value, range(0, ResourceUpdate::FULL_PRODUCTION)))
 					continue;
 				
 				$updateSQL[]	= $FieldName." = :".$FieldName;
@@ -63,6 +63,144 @@ class ShowResourcesPage extends AbstractGamePage
 		$this->save();
 		$this->redirectTo('game.php?page=resources');
 	}
+	/**
+	 * Hourly production added by the planet's orbital position bonus, on what the mines make
+	 * (not on what the fusion plant burns). Moons (planet_type != 1) have no position bonus.
+	 *
+	 * @param array<int, array{plus: int|float, minus: int|float}> $temp
+	 * @param array<int, int|float> $bonusProduction
+	 * @return array{production: array<int, float>, rates: array<int, int>}
+	 */
+	public static function computePositionBonus(array $temp, array $bonusProduction, int $position, int $planetType = 1): array
+	{
+		if ($planetType !== 1) {
+			return array(
+				'production' => array(901 => 0.0, 902 => 0.0, 903 => 0.0, 911 => 0.0),
+				'rates' => array(901 => 0, 902 => 0, 903 => 0),
+			);
+		}
+
+		list($bonusMet, $bonusCry, $bonusDeut) = ResourceUpdate::getPositionBonus($position);
+
+		return array(
+			'production' => array(
+				901 => ($temp[901]['plus'] + $bonusProduction[901]) * $bonusMet,
+				902 => ($temp[902]['plus'] + $bonusProduction[902]) * $bonusCry,
+				903 => ($temp[903]['plus'] + $bonusProduction[903]) * $bonusDeut,
+				911 => 0.0,
+			),
+			'rates' => array(
+				901 => (int) round($bonusMet * 100),
+				902 => (int) round($bonusCry * 100),
+				903 => (int) round($bonusDeut * 100),
+			),
+		);
+	}
+
+	/**
+	 * Build a compact human-readable label like "Pos. 8 (+40% Métal)".
+	 *
+	 * @param array<int, int> $rates
+	 * @param array<int, string> $techLabels
+	 */
+	public static function formatPositionBonusDetail(int $position, array $rates, array $techLabels): string
+	{
+		$parts = array();
+		foreach (array(901, 902, 903) as $resId) {
+			$pct = (int) ($rates[$resId] ?? 0);
+			if ($pct > 0) {
+				$name = $techLabels[$resId] ?? (string) $resId;
+				$parts[] = '+' . $pct . '% ' . $name;
+			}
+		}
+		if (empty($parts)) {
+			return 'Pos. ' . $position;
+		}
+		return 'Pos. ' . $position . ' (' . implode(', ', $parts) . ')';
+	}
+
+	/**
+	 * Format a percentage cleanly (+25 %, +25,5 %, 0 %).
+	 */
+	private static function formatBonusPercent(float $pct): string
+	{
+		$rounded = round($pct, 1);
+		if (abs($rounded) < 0.05) {
+			return '0 %';
+		}
+		$sign = $rounded > 0 ? '+' : '';
+		$isInt = abs($rounded - round($rounded)) < 0.05;
+		$num = $isInt ? (string) (int) round($rounded) : str_replace('.', ',', number_format($rounded, 1, '.', ''));
+		return $sign . $num . ' %';
+	}
+
+	/**
+	 * Hover tooltips for the Bonus (Officiers/Bonus-MN) row on the Resources page.
+	 * Uses data already in memory ($USER['factor'], Gilbert 239, production techs 131-133).
+	 *
+	 * @param array<string, mixed> $user
+	 * @param array<string, mixed> $planet
+	 * @param array<int, int|float> $bonusProduction
+	 * @param array<int, string> $resource
+	 * @param array<int, string> $techLabels
+	 * @return array<int, string>
+	 */
+	public static function computeBonusTooltips(array $user, array $planet, array $bonusProduction, array $resource, array $techLabels): array
+	{
+		$fmtQty = static function ($n): string {
+			return function_exists('pretty_number') ? pretty_number($n) : number_format((float) $n, 0, ',', '.');
+		};
+
+		$resFactorPct = (float) ($user['factor']['Resource'] ?? 0) * 100.0;
+		$energyFactorPct = (float) ($user['factor']['Energy'] ?? 0) * 100.0;
+		$gilbertKey = $resource[239] ?? '';
+		$gilbertPct = $gilbertKey !== '' ? (float) ($planet[$gilbertKey] ?? 0) * 100 * ResourceUpdate::GILBERT_BONUS : 0.0;
+		$gilbertLabel = (string) ($techLabels[239] ?? 'Gilbert');
+
+		$techMap = array(
+			901 => array(131, (string) ($techLabels[901] ?? 'Métal')),
+			902 => array(132, (string) ($techLabels[902] ?? 'Cristal')),
+			903 => array(133, (string) ($techLabels[903] ?? 'Deutérium')),
+		);
+
+		$tooltips = array();
+		foreach ($techMap as $resId => $meta) {
+			list($techId, $resName) = $meta;
+			$techKey = $resource[$techId] ?? '';
+			$techPct = $techKey !== '' ? (float) ($user[$techKey] ?? 0) * 100 * ResourceUpdate::RESOURCE_TECH_BONUS : 0.0;
+			$totalPct = $resFactorPct + $gilbertPct + $techPct;
+
+			$parts = array();
+			if (abs($resFactorPct) >= 0.05) {
+				$parts[] = 'Classe et officiers ' . self::formatBonusPercent($resFactorPct);
+			}
+			if ($gilbertPct > 0) {
+				$parts[] = $gilbertLabel . ' ' . self::formatBonusPercent($gilbertPct);
+			}
+			if ($techPct > 0) {
+				$parts[] = 'Tech ' . $resName . ' ' . self::formatBonusPercent($techPct);
+			}
+
+			$qty = $fmtQty($bonusProduction[$resId] ?? 0);
+			if (count($parts) === 0) {
+				$tooltips[$resId] = '0 % — ' . $qty;
+			} elseif (count($parts) === 1 && abs($resFactorPct) >= 0.05) {
+				$tooltips[$resId] = self::formatBonusPercent($totalPct) . ' (Classe et officiers) — ' . $qty;
+			} else {
+				$tooltips[$resId] = self::formatBonusPercent($totalPct) . ' (' . implode(', ', $parts) . ') — ' . $qty;
+			}
+		}
+
+		$energyQty = $fmtQty($bonusProduction[911] ?? 0);
+		if (abs($energyFactorPct) < 0.05) {
+			$tooltips[911] = '0 % — ' . $energyQty;
+		} else {
+			$tooltips[911] = self::formatBonusPercent($energyFactorPct) . ' (Classe et officiers) — ' . $energyQty;
+		}
+
+		return $tooltips;
+	}
+
 	function show()
 	{
 		global $LNG, $ProdGrid, $resource, $reslist, $USER, $PLANET;
@@ -114,7 +252,7 @@ class ShowResourcesPage extends AbstractGamePage
 		}
 
 		/* Data for eval */
-		$BuildEnergy		= $USER[$resource[113]];
+		$BuildEnergy		= $USER[$resource[ResourceUpdate::ENERGY_TECH]];
 		$BuildTemp          = $PLANET['temp_max'];
 
 		foreach($reslist['prod'] as $ProdID)
@@ -148,14 +286,13 @@ class ShowResourcesPage extends AbstractGamePage
 				}
 				else
 				{
-					$Production	*= $prodLevel * $config->resource_multiplier;
+					// As ResourceUpdate: an energy shortage slows what mines make, not what the fusion plant burns.
+					$Production	*= ($Production > 0 ? $prodLevel : 1) * $config->resource_multiplier;
 				}
 				
 				$productionList[$ProdID]['production'][$ID]	= $Production;
 				
 				if($Production > 0) {
-					if($PLANET[$resource[$ID]] == 0) continue;
-					
 					$temp[$ID]['plus']	+= $Production;
 				} else {
 					$temp[$ID]['minus']	+= $Production;
@@ -184,11 +321,33 @@ class ShowResourcesPage extends AbstractGamePage
 		);
 		
 		$bonusProduction	= array(
-			901 => $temp[901]['plus'] * ($USER['factor']['Resource'] + 0.01 * $PLANET[$resource[239]] + 0.02 * $USER[$resource[131]]),
-			902 => $temp[902]['plus'] * ($USER['factor']['Resource'] + 0.01 * $PLANET[$resource[239]] + 0.02 * $USER[$resource[132]]),
-			903	=> $temp[903]['plus'] * ($USER['factor']['Resource'] + 0.01 * $PLANET[$resource[239]] + 0.02 * $USER[$resource[133]]),
 			911	=> $temp[911]['plus'] * $USER['factor']['Energy'],
-		);//On a ajouté Gilbert à la formule (la ressource 239)
+		);
+		foreach (ResourceUpdate::RESOURCE_TECHS as $resId => $techId) {
+			$bonusProduction[$resId] = $temp[$resId]['plus'] * ($USER['factor']['Resource'] + ResourceUpdate::GILBERT_BONUS * $PLANET[$resource[239]] + ResourceUpdate::RESOURCE_TECH_BONUS * $USER[$resource[$techId]]);
+		}
+		ksort($bonusProduction);
+
+		$bonusTooltips		= self::computeBonusTooltips(
+			$USER,
+			$PLANET,
+			$bonusProduction,
+			$resource,
+			(array) ($LNG['tech'] ?? array())
+		);
+
+		$positionBonusData		= self::computePositionBonus(
+			$temp,
+			$bonusProduction,
+			(int) $PLANET['planet'],
+			(int) $PLANET['planet_type']
+		);
+		$positionBonusProduction	= $positionBonusData['production'];
+		$positionBonusDetail		= self::formatPositionBonusDetail(
+			(int) $PLANET['planet'],
+			$positionBonusData['rates'],
+			$LNG['tech']
+		);
 		
 		$dailyProduction	= array(
 			901 => $totalProduction[901] * 24,
@@ -206,8 +365,8 @@ class ShowResourcesPage extends AbstractGamePage
 			
 		$prodSelector	= array();
 		
-		foreach(range(10, 0) as $percent) {
-			$prodSelector[$percent]	= ($percent * 10).'%';
+		foreach(range(ResourceUpdate::FULL_PRODUCTION, 0) as $percent) {
+			$prodSelector[$percent]	= ($percent * 100 / ResourceUpdate::FULL_PRODUCTION).'%';
 		}
 		
 		$this->assign(array(
@@ -216,8 +375,12 @@ class ShowResourcesPage extends AbstractGamePage
 			'productionList'	=> $productionList,
 			'basicProduction'	=> $basicProduction,
 			'totalProduction'	=> $totalProduction,
-			'bonusProduction'	=> $bonusProduction,
-			'dailyProduction'	=> $dailyProduction,
+			'bonusProduction'		=> $bonusProduction,
+			'bonusTooltips'			=> $bonusTooltips,
+			'positionBonusProduction'	=> $positionBonusProduction,
+			'positionBonusDetail'		=> $positionBonusDetail,
+			'planetType'			=> (int) $PLANET['planet_type'],
+			'dailyProduction'		=> $dailyProduction,
 			'weeklyProduction'	=> $weeklyProduction,
 			'storage'			=> $storage,
 		));

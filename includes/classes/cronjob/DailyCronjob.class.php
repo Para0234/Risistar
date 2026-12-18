@@ -17,45 +17,24 @@
 
 require_once 'includes/classes/cronjob/CronjobTask.interface.php';
 
+/**
+ * No table rebuild here: on InnoDB a nightly rebuild of every table locks them while it runs, needs twice their
+ * disk space and gains nothing, since InnoDB reuses freed pages and keeps its statistics up to date by itself.
+ */
 class DailyCronJob implements CronjobTask
 {
 	function run()
 	{
-		$this->optimizeTables();
 		$this->clearCache();
-		$this->reCalculateCronjobs();
 		$this->clearEcoCache();
-	}
-	
-	function optimizeTables()
-	{
-		$sql			= "SHOW TABLE STATUS FROM `".DB_NAME."`;";
-		$sqlTableRaw	= Database::get()->nativeQuery($sql);
-
-		$prefixCounts	= strlen(DB_PREFIX);
-		$dbTables		= array();
-
-		foreach($sqlTableRaw as $table)
-		{
-			if (DB_PREFIX == substr($table['Name'], 0, $prefixCounts)) {
-				$dbTables[] = $table['Name'];
-			}
-		}
-
-		if(!empty($dbTables))
-		{
-			Database::get()->nativeQuery("OPTIMIZE TABLE ".implode(', ', $dbTables).";");
+		foreach (Universe::availableUniverses() as $universe) {
+			CorsairMoons::payDaily($universe);
 		}
 	}
 
 	function clearCache()
 	{
 		ClearCache();
-	}
-	
-	function reCalculateCronjobs()
-	{
-		Cronjob::reCalculateCronjobs();
 	}
 	
 	function clearEcoCache()

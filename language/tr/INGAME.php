@@ -230,6 +230,8 @@ $LNG['gl_yes'] 								= 'Evet';
 $LNG['gl_no'] 								= 'Hayir';
 $LNG['gl_points'] 							= 'Puan';
 $LNG['gl_player']							= 'Oyuncu';
+$LNG['gl_moon_arrival']						= 'Varış';
+$LNG['gl_moon_arrives_in']					= 'Varışa kalan';
 $LNG['gl_to']								= ' ';
 
 //----------------------------------------------------------------------------//
@@ -283,29 +285,24 @@ $LNG['fl_order']							= 'Gorev Turu';
 $LNG['fl_new_mission_title']				= 'Yeni Gorev: Filoyu Sec';
 $LNG['fl_ship_type']						= 'Gemi Turu';
 $LNG['fl_ship_available']					= 'Mevcut gemiler';
-$LNG['fl_planet_shortcut']					= '(G)';
-$LNG['fl_debris_shortcut']					= '(HA)';
 $LNG['fl_moon_shortcut']					= '(A)';
 $LNG['fl_no_shortcuts']						= 'Hicbir kisayol yok';
 $LNG['fl_register_shorcut']					= 'Olustur';
 $LNG['fl_shortcuts']						= 'Kisayollar';
-$LNG['fl_dlte_shortcut']					= 'Sil';
-$LNG['fl_shortcut_add']						= 'Ekle';
-$LNG['fl_shortcut_edition']					= 'Duzenle';
-$LNG['fl_shortcut_save']					= 'Kisayolu Kaydet';
 $LNG['fl_shortcut_saved']					= 'Kisayol kaydedildi!';
 $LNG['fl_no_colony']						= 'Hic koloniniz yok';
 $LNG['fl_send_fleet']						= 'Filo Yolla';
 $LNG['fl_fleet_speed']						= 'Hiz';
 $LNG['fl_distance']							= 'Uzaklik';
-$LNG['fl_shortcut_name']					= 'isim';
 $LNG['fl_flying_time']					    = 'Sure';
 $LNG['fl_flying_arrival']					= 'Varis';
 $LNG['fl_flying_return']					= 'Geri Donus';
 $LNG['fl_fuel_consumption']			        = 'Yakit Tuketimi';
 $LNG['fl_max_speed']						= 'Max Hiz';
 $LNG['fl_cargo_capacity']				    = 'Kargo Kapasitesi';
-$LNG['fl_shortcut']							= 'Kisayollar';
+$LNG['fl_my_planet'] = 'Gezegenim';
+$LNG['fl_my_moon'] = 'Ayım';
+$LNG['fl_my_moons'] = 'Aylarım';
 $LNG['fl_my_planets']					    = 'Gezegenlerim';
 $LNG['fl_acs_title']						= 'Ittifak Saldirisi';
 $LNG['fl_hold_time']						= 'Durma Suresi';
@@ -340,7 +337,6 @@ $LNG['fl_dont_exist']						= ' saldiriya eklenemedi.';
 $LNG['fl_acs_invitation_message']			= ' sizi ittifak saldirisina davet ediyor.';
 $LNG['fl_acs_invitation_title']				= 'Ittifak Saldirisi';
 $LNG['fl_sac_of_fleet']						= 'Ittifak Filosu';
-$LNG['fl_modify_sac_name']					= 'Ittifak Saldiri Ismi';
 $LNG['fl_members_invited']					= 'Uye Katildi';
 $LNG['fl_invite_members']					= 'Diger uyeleri davet et';
 $LNG['fl_simulate']							= 'Simulasyon';
@@ -367,6 +363,7 @@ $LNG['fl_bash2_protection']					= 'Ayni kisiye gunluk saldiri limitini doldurdun
 $LNG['fl_admin_attack']						= 'Saldirdigin kisinin Admin oldugunun farkindamisin?';
 $LNG['fl_target_exists']					= 'Hedef Gezegen';
 $LNG['fl_target_not_exists']				= 'Hedef Gezegen mevcut degil!';
+$LNG['fl_expedition_needs_tech']			= 'Keşif seferine çıkmak için %s teknolojisi gerekir.';
 $LNG['fl_only_planets_colonizable']			= 'Sadece gezegenler kolonilestirilebilir.';
 $LNG['fl_player_is_noob']					= 'Oyuncu zayif korumasinda!';
 $LNG['fl_player_is_strong']					= 'Oyuncu cok guclu!';
@@ -408,6 +405,7 @@ $LNG['bd_price_for_destroy']				= 'Yoketmek icin gereken:';
 $LNG['bd_ready']							= 'Bitti';
 $LNG['bd_finished']							= 'Bitti';
 $LNG['bd_maxlevel']                         = 'Maksimum kademeye ulasildi';
+$LNG['bd_post_mail_round']					= 'Postman: 11 pm';
 $LNG['bd_on']                               = 'baglandi';
 $LNG['bd_max_builds']                       = 'Maksimum  %d binayi insaa listesine ekleyebilirsin!';
 $LNG['bd_next_level']                       = 'Sonraki kademe icin :';
@@ -451,18 +449,10 @@ $LNG['of_active']							= 'aktif';
 //----------------------------------------------------------------------------//
 // Tuccar
 
-$LNG['tr_cost_dm_trader']					= 'The value of the merchant is %s %s!';
 $LNG['tr_not_enought']						= "Yeterli miktarda %s yok.";
 $LNG['tr_exchange_done']					= 'Takas basari ile tamamlandi';
 $LNG['tr_exchange_error']					= 'Girilen miktar yanlis yada yeterli miktarda kaynagin yok';
-$LNG['tr_call_trader']						= 'Tuccar ortalikta gorunmuyor!';
-$LNG['tr_call_trader_who_buys']				= 'Tuccara ne satmak istiyorsun?';
 $LNG['tr_call_trader_submit']				= 'Tuccari Cagir';
-$LNG['tr_exchange_quota']					= 'Satin alma oranlari';
-$LNG['tr_sell']								= 'Sattigin Maden: ';
-$LNG['tr_resource']							= 'Hammadde';
-$LNG['tr_amount']							= 'Miktar';
-$LNG['tr_quota_exchange']					= 'Oranlar';
 $LNG['tr_exchange']							= 'Takasi gerceklestir';
 
 //----------------------------------------------------------------------------//
@@ -957,6 +947,9 @@ $LNG['bn_from']								= 'Baslangic';
 $LNG['bn_until']							= 'Bitis';
 $LNG['bn_by']								= 'Cezayi veren';
 $LNG['bn_writemail']						= 'Mail at %s';
+$LNG['bn_staff']							= 'Staff';
+$LNG['bn_staff_role']						= 'Role';
+$LNG['bn_staff_contact']					= 'Message';
 //----------------------------------------------------------------------------//
 // Oyun
 

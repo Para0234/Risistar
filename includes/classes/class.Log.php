@@ -33,8 +33,38 @@ class Log
 	public function __isset($key){
         return isset($this->data[$key]);
     }
+	/** A change of settings (mode 3) with only the values that changed; nothing when none did. */
+	public static function settings(array $before, array $after): void
+	{
+		$old = $new = array();
+		foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $key) {
+			if ((string) ($before[$key] ?? '') !== (string) ($after[$key] ?? '')) {
+				$old[$key] = $before[$key] ?? '';
+				$new[$key] = $after[$key] ?? '';
+			}
+		}
+		if (empty($old)) {
+			return;
+		}
+		$log = new self(3);
+		$log->target = 1;
+		$log->old = $old;
+		$log->new = $new;
+		$log->save();
+	}
+
+	public static function redact(array $values): array
+	{
+		foreach (['smtp_pass', 'smtp_user', 'capprivate', 'cappublic', 'ts_password', 'password'] as $key) {
+			if (array_key_exists($key, $values)) {
+				$values[$key] = '••••';
+			}
+		}
+		return $values;
+	}
+
 	function save() {
-		$data = serialize(array($this->data['old'], $this->data['new']));
+		$data = serialize([self::redact((array) $this->old), self::redact((array) $this->new)]);
 		$uni = (empty($this->data['universe']) ? $this->data['uni'] : $this->data['universe']);
 		$GLOBALS['DATABASE']->query("INSERT INTO ".LOG." (`id`,`mode`,`admin`,`target`,`time`,`data`,`universe`) VALUES 
 		(NULL , ".$GLOBALS['DATABASE']->sql_escape($this->data['mode']).", ".$GLOBALS['DATABASE']->sql_escape($this->data['admin']).", '".$GLOBALS['DATABASE']->sql_escape($this->data['target'])."', ".TIMESTAMP." , '".$GLOBALS['DATABASE']->sql_escape($data)."', '".$uni."');");

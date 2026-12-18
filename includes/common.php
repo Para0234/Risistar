@@ -32,12 +32,13 @@ if (function_exists('mb_internal_encoding')) {
 }
 
 ignore_user_abort(true);
-error_reporting(E_ALL & ~E_STRICT & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 
 // If date.timezone is invalid
 date_default_timezone_set(@date_default_timezone_get());
 
-ini_set('display_errors', 1);
+// Fatal errors the handlers cannot catch go to the log only, never on screen.
+ini_set('display_errors', PHP_SAPI === 'cli' ? 1 : 0);
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
 	header('Content-Type: text/html; charset=UTF-8');
 }
@@ -63,13 +64,16 @@ require_once 'includes/classes/TelemetryStore.class.php';
 require_once 'includes/classes/PlayerTelemetry.class.php';
 require_once 'includes/classes/GameRequest.class.php';
 require 'includes/classes/Config.class.php';
+require 'includes/classes/Corsairs.class.php';
+require 'includes/classes/CorsairMoons.class.php';
+require 'includes/classes/Lairs.class.php';
 require 'includes/classes/class.FleetFunctions.php';
 require 'includes/classes/HTTP.class.php';
 require 'includes/classes/Language.class.php';
 require 'includes/classes/PlayerUtil.class.php';
-require 'includes/classes/SpyReportHtmlParser.class.php';
+require 'includes/classes/MessageKind.class.php';
 require 'includes/classes/SpyReportStore.class.php';
-require 'includes/classes/SpyReportMigrator.class.php';
+require 'includes/classes/SpyReportSummary.class.php';
 require 'includes/classes/Session.class.php';
 
 require 'includes/classes/class.theme.php';
@@ -152,22 +156,36 @@ if (MODE === 'INGAME' || MODE === 'ADMIN' || MODE === 'CRON')
 	
 	$db		= Database::get();
 
-	$sql	= "SELECT 
-	user.*,
-	COUNT(message.message_id) as messages
-	FROM %%USERS%% as user
-	LEFT JOIN %%MESSAGES%% as message ON message.message_owner = user.id AND message.message_unread = :unread
-	WHERE user.id = :userId
-	GROUP BY message.message_owner;";
-	
+	$sql	= "SELECT * FROM %%USERS%% WHERE id = :userId;";
+
 	$USER	= $db->selectSingle($sql, array(
-		':unread'	=> 1,
 		':userId'	=> $session->userId
 	));
-	
+
+	// Unread messages in their own indexed count: a join with GROUP BY built and sorted a temporary table on every page.
+	if(!empty($USER))
+	{
+		$sql = "SELECT COUNT(*) AS unread, COUNT(CASE WHEN message_type = 15 THEN 1 END) AS expeditions
+			FROM %%MESSAGES%% WHERE message_owner = :userId AND message_unread = 1 AND message_deleted IS NULL;";
+		$counts = $db->selectSingle($sql, array(':userId' => $USER['id']));
+		$USER['expedition_unseen'] = (int) $counts['expeditions'];
+		$USER['messages'] = (int) $counts['unread'] - $USER['expedition_unseen'];
+		// Dark matter as read now: the save at the end of the request writes only the change from it.
+		ResourceUpdate::rememberLoadedDarkmatter($USER);
+		ResourceUpdate::rememberLoadedResearch($USER);
+	}
+
 	if(empty($USER))
 	{
 		HTTP::redirectTo('index.php?code=3');
+	}
+
+	if (MODE === 'INGAME' && $USER['bana'] == 1 && $USER['banaday'] <= TIMESTAMP) {
+		$db->update('UPDATE %%USERS%% SET bana = 0, banaday = 0 WHERE id = :userId;', array(
+			':userId'	=> $USER['id'],
+		));
+		$USER['bana'] = 0;
+		$USER['banaday'] = 0;
 	}
 	
 	$LNG	= new Language($USER['lang']);
@@ -192,9 +210,14 @@ if (MODE === 'INGAME' || MODE === 'ADMIN' || MODE === 'CRON')
 			HTTP::redirectToUniverse($USER['universe']);
 		}
 
+		// The Corsair class brings its two moons; a session that could not place them asks again 10 minutes later.
+		if (!empty($USER['class_corsair']) && (int) $session->corsairMoons < TIMESTAMP) {
+			$session->corsairMoons = CorsairMoons::ensure($USER) ? PHP_INT_MAX : TIMESTAMP + 600;
+		}
+
 		$session->selectActivePlanet();
 
-		$sql	= "SELECT * FROM %%PLANETS%% WHERE id = :planetId FOR UPDATE;";
+		$sql	= "SELECT * FROM %%PLANETS%% WHERE id = :planetId AND destruyed = 0 FOR UPDATE;";
 		$PLANET	= $db->selectSingle($sql, array(
 			':planetId'	=> $session->planetId,
 		));
@@ -226,7 +249,8 @@ if (MODE === 'INGAME' || MODE === 'ADMIN' || MODE === 'CRON')
 	{
 		error_reporting(E_ERROR | E_WARNING | E_PARSE);
 		
-		$USER['rights']		= unserialize($USER['rights']);
+		// Admin access follows the staff role (StaffRoles); the legacy per-page users.rights column is ignored.
+		unset($USER['rights']);
 		$LNG->includeData(array('ADMIN', 'CUSTOM'));
 	}
 }

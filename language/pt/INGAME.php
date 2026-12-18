@@ -224,6 +224,8 @@ $LNG['gl_yes'] 								= 'Sim';
 $LNG['gl_no'] 								= 'Não';
 $LNG['gl_points'] 							= 'Pontos';
 $LNG['gl_player']							= 'Jogador';
+$LNG['gl_moon_arrival']						= 'Chegada';
+$LNG['gl_moon_arrives_in']					= 'Chega em';
 $LNG['gl_to']								= 'a';
 
 //----------------------------------------------------------------------------//
@@ -277,29 +279,24 @@ $LNG['fl_order']							= 'Ordem';
 $LNG['fl_new_mission_title']				= 'Nova Missão : Selecionar frota';
 $LNG['fl_ship_type']						= 'Tipo de Nave';
 $LNG['fl_ship_available']					= 'Naves disponíveis';
-$LNG['fl_planet_shortcut']					= '(P)';
-$LNG['fl_debris_shortcut']					= '(CD)';
 $LNG['fl_moon_shortcut']					= '(L)';
 $LNG['fl_no_shortcuts']						= 'Sem atalhos';
 $LNG['fl_register_shorcut']					= 'Criar';
 $LNG['fl_shortcuts']						= 'Atalhos';
-$LNG['fl_dlte_shortcut']					= 'Apagar';
-$LNG['fl_shortcut_add']						= 'Adicionar';
-$LNG['fl_shortcut_edition']					= 'Editar Atalho';
-$LNG['fl_shortcut_save']					= 'Guardar Atalho';
 $LNG['fl_shortcut_saved']					= 'Atalho guardado!';
 $LNG['fl_no_colony']						= 'Não existe colónia';
 $LNG['fl_send_fleet']						= 'Enviar fleet';
 $LNG['fl_fleet_speed']						= 'Velocidade da Frota';
 $LNG['fl_distance']							= 'Distância';
-$LNG['fl_shortcut_name']					= 'Nome';
 $LNG['fl_flying_time']					    = 'Tempo de vôo';
 $LNG['fl_flying_arrival']					= 'Chegada';
 $LNG['fl_flying_return']					= 'Retorno';
 $LNG['fl_fuel_consumption']			        = 'Consumo de deuterio';
 $LNG['fl_max_speed']						= 'Velocidade Max.';
 $LNG['fl_cargo_capacity']				    = 'Capacidade de carga';
-$LNG['fl_shortcut']							= 'Atalhos';
+$LNG['fl_my_planet'] = 'O meu planeta';
+$LNG['fl_my_moon'] = 'A minha lua';
+$LNG['fl_my_moons'] = 'As minhas luas';
 $LNG['fl_my_planets']					    = 'Os meus planetas';
 $LNG['fl_acs_title']						= 'Ataque de Aliança';
 $LNG['fl_hold_time']						= 'Em órbita';
@@ -334,7 +331,6 @@ $LNG['fl_dont_exist']						= ' não existe.';
 $LNG['fl_acs_invitation_message']			= ' convidado a ACS.';
 $LNG['fl_acs_invitation_title']				= 'ACS';
 $LNG['fl_sac_of_fleet']						= 'Frota para ACS';
-$LNG['fl_modify_sac_name']					= 'Nome de ACS';
 $LNG['fl_members_invited']					= 'Convidados';
 $LNG['fl_invite_members']					= 'Convidar membros';
 $LNG['fl_simulate']							= 'Simular';
@@ -360,6 +356,7 @@ $LNG['fl_bash_protection']					= 'Bash Rule';
 $LNG['fl_admin_attack']						= 'Não podes atacar os administradores';
 $LNG['fl_target_exists']					= 'Planeta de destino';
 $LNG['fl_target_not_exists']				= 'Planeta de destino não existe!';
+$LNG['fl_expedition_needs_tech']			= 'Precisas da tecnologia %s para partir em expedição.';
 $LNG['fl_only_planets_colonizable']			= 'Apenas planetas podem ser colonizados.';
 $LNG['fl_player_is_noob']					= 'Jogador está na proteção Noob!';
 $LNG['fl_player_is_strong']					= 'Jogador é muito forte!';
@@ -401,6 +398,7 @@ $LNG['bd_price_for_destroy']				= 'Custo para destruir:';
 $LNG['bd_ready']							= 'Acabado';
 $LNG['bd_finished']							= 'Acabou';
 $LNG['bd_maxlevel']                         = 'Nível máximo atingido';
+$LNG['bd_post_mail_round']					= 'Postman: 11 pm';
 $LNG['bd_on']                               = 'ligado';
 $LNG['bd_max_builds']                       = 'Só poderás ter max. %d de filas de construção!';
 $LNG['bd_next_level']                       = 'Nível Seguinte:';
@@ -446,18 +444,10 @@ $LNG['of_active']							= 'ativo';
 //----------------------------------------------------------------------------//
 // Mercado
 
-$LNG['tr_cost_dm_trader']					= 'O valor do mercador é de %s %s!';
 $LNG['tr_not_enought']						= 'Não possuis suficiente %s.';
 $LNG['tr_exchange_done']					= 'Troca feita com sucesso';
 $LNG['tr_exchange_error']					= 'O montante de recursos está errado ou são insuficientes';
-$LNG['tr_call_trader']						= 'Chamar um Mercador';
-$LNG['tr_call_trader_who_buys']				= 'Chamar um mercador que compre';
 $LNG['tr_call_trader_submit']				= 'Chamar Mercador';
-$LNG['tr_exchange_quota']					= 'A taxa de troca é de';
-$LNG['tr_sell']								= 'Compra de ';
-$LNG['tr_resource']							= 'Recurso';
-$LNG['tr_amount']							= 'Montante';
-$LNG['tr_quota_exchange']					= 'Taxa';
 $LNG['tr_exchange']							= 'Trocar';
 
 //----------------------------------------------------------------------------//
@@ -943,6 +933,9 @@ $LNG['bn_from']					            = 'A partir';
 $LNG['bn_until']					        = 'Até';
 $LNG['bn_by']						        = 'Por';
 $LNG['bn_writemail']                        = 'Enviar e-mail %s';
+$LNG['bn_staff']							= 'Staff';
+$LNG['bn_staff_role']						= 'Role';
+$LNG['bn_staff_contact']					= 'Message';
 
 //----------------------------------------------------------------------------//
 // Sessões do Jogo

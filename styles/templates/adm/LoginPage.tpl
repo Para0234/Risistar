@@ -1,18 +1,10 @@
 {include file="overall_header.tpl"}
-<div id="content">
-	<form action="" method="POST">
-    <table style="width:569px;margin-top:30px;">
-		<tr>
-            <th>{$LNG.adm_login}</th>
-        </tr>
-		<tr>
-            <td>
-				<div><label style="display:inline-block;width:100px;">{$LNG.adm_username}:</label><input type="text" readonly value="{$username}"></div>
-				<div><label style="display:inline-block;width:100px;">{$LNG.adm_password}:</label><input type="password" name="admin_pw"></div>
-				<div><input type="submit" value="{$LNG.adm_absenden}"></div>
-			</td>
-        </tr>
-    </table>
-	</form>
-</div>
+<form class="adm-login" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
+<h1>{$LNG.adm_login}</h1>
+{if !empty($error)}<div class="adm-login-error" role="alert">{$error|escape}</div>{/if}
+<label>{$LNG.adm_username}<input type="text" autocomplete="username" readonly value="{$username|escape}"></label>
+<label>{$LNG.adm_password}<input type="password" name="admin_pw" autocomplete="current-password" required autofocus></label>
+<input type="submit" value="{$LNG.adm_absenden|escape}">
+</form>
 {include file="overall_footer.tpl"}

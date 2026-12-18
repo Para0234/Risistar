@@ -1,5 +1,7 @@
 {include file="overall_header.tpl"}
-<form action="" method="post">
+{include file="EditorAssets.tpl"}
+<form class="ed ed-create" action="" method="post">
+<input type="hidden" name="token" value="{$adm_token}">
 <table width="40%">
 <tr>
 	<th colspan="3">{$po_add_moon}</th>

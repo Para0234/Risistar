@@ -44,16 +44,50 @@ class MissionCaseStay extends MissionFunctions implements Mission
 		
 		$this->UpdateFleet('fleet_resource_deuterium', $this->_fleet['fleet_resource_deuterium'] + $consumption / 2);
 		
-		$LNG				= $this->getLanguage($senderUser['lang']);
-		$TargetUserID       = $this->_fleet['fleet_target_owner'];
-		$TargetMessage      = sprintf($LNG['sys_stat_mess'], GetTargetAddressLink($this->_fleet, ''), pretty_number($this->_fleet['fleet_resource_metal']), $LNG['tech'][901], pretty_number($this->_fleet['fleet_resource_crystal']), $LNG['tech'][902], pretty_number($this->_fleet['fleet_resource_deuterium']), $LNG['tech'][903]);
-
-		PlayerUtil::sendMessage($TargetUserID, 0, $LNG['sys_mess_tower'], 5,
-			$LNG['sys_stat_mess_stay'], $TargetMessage, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		$this->stayMessages($senderUser, $fleetArray);
 		
 		$this->RestoreFleet(false);
 	}
 	
+	/**
+	 * The arrival message: to the owner on their own planet, or to each player when the fleet is stationed on
+	 * another player's planet (a Corsair handing over Corvettes).
+	 */
+	private function stayMessages(array $senderUser, array $fleetArray)
+	{
+		$db			= Database::get();
+		$planetName	= $db->selectSingle('SELECT name FROM %%PLANETS%% WHERE id = :planetId;', array(
+			':planetId'	=> $this->_fleet['fleet_end_id']
+		), 'name');
+
+		$recipients	= $this->_fleet['fleet_target_owner'] == $this->_fleet['fleet_owner']
+			? array(array($this->_fleet['fleet_owner'], 'sys_stat_mess_own', '', 'sys_stat_mess_stay'))
+			: array(
+				array($this->_fleet['fleet_target_owner'], 'sys_stat_mess_foreign', $senderUser['username'], 'sys_stat_mess_stay_foreign'),
+				array($this->_fleet['fleet_owner'], 'sys_stat_mess_given', (string) $db->selectSingle('SELECT username FROM %%USERS%% WHERE id = :userId;',
+					array(':userId' => $this->_fleet['fleet_target_owner']), 'username'), 'sys_stat_mess_stay_foreign'),
+			);
+		foreach ($recipients as list($userId, $key, $otherName, $subject)) {
+			$LNG	= $this->getLanguage(NULL, $userId);
+			$ships	= array();
+			foreach ($fleetArray as $shipId => $amount) {
+				$ships[]	= pretty_number($amount).' '.$LNG['tech'][$shipId];
+			}
+			// On one's own planet the ships show on hovering the word "fleet", to keep the line short.
+			$shipList	= $key === 'sys_stat_mess_own'
+				? '<span class="tooltip" data-tooltip-content="'.htmlspecialchars("<div class='gtip gtip-text'>".implode('<br>', $ships).'</div>', ENT_QUOTES, 'UTF-8').'">'.$LNG['sys_stat_mess_fleet'].'</span>'
+				: implode(', ', $ships);
+			$Message	= sprintf($LNG[$key], htmlspecialchars($otherName, ENT_QUOTES, 'UTF-8'), $planetName, GetTargetAddressLink($this->_fleet, ''),
+				$shipList,
+				pretty_number($this->_fleet['fleet_resource_metal']), $LNG['tech'][901],
+				pretty_number($this->_fleet['fleet_resource_crystal']), $LNG['tech'][902],
+				pretty_number($this->_fleet['fleet_resource_deuterium']), $LNG['tech'][903]);
+
+			PlayerUtil::sendMessage($userId, 0, $LNG['sys_mess_tower'], 5, $LNG[$subject], $Message,
+				$this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::STAY);
+		}
+	}
+
 	function EndStayEvent()
 	{
 		return;
@@ -70,8 +104,8 @@ class MissionCaseStay extends MissionFunctions implements Mission
 			pretty_number($this->_fleet['fleet_resource_deuterium']), $LNG['tech'][903]
 		);
 
-		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 4, $LNG['sys_mess_fleetback'],
-			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_mess_tower'], 5, $LNG['sys_mess_fleetback'],
+			$Message, $this->_fleet['fleet_end_time'], NULL, 1, $this->_fleet['fleet_universe'], MessageKind::BACK);
 		
 		$this->RestoreFleet();
 	}

@@ -15,8 +15,28 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
+require_once __DIR__.'/ClassAbilities.class.php';
+
 class BuildFunctions
 {
+    /**
+     * Infinite officers (Magnat 617, Stratège 618): their dark matter price doubles
+     * with every level bought in either of them, 100 x 2^(levels of both).
+     */
+    const SHARED_PRICE_OFFICERS = array(617, 618);
+
+    /** Levels bought in all the shared-price officers. */
+    public static function sharedPriceLevel($USER): int
+    {
+        global $resource;
+
+        $levels = 0;
+        foreach (self::SHARED_PRICE_OFFICERS as $elementId) {
+            $levels += (int) ($USER[$resource[$elementId] ?? ''] ?? 0);
+        }
+
+        return $levels;
+    }
 
     static $bonusList	= array(
         'Attack',
@@ -61,6 +81,73 @@ class BuildFunctions
         }
 
         return $storedLevel;
+    }
+
+    /**
+     * A percentage from the admin settings, kept between 0 and 100.
+     */
+    public static function clampPercent($value): int
+    {
+        return max(0, min(100, (int) $value));
+    }
+
+    /**
+     * Share of the paid price given back when the running order is cancelled, between 0 and 1.
+     * $key is the config column holding the percentage, $default is used while the column is missing.
+     */
+    public static function cancelRefundRatio(string $key, int $default): float
+    {
+        $config = Config::get();
+
+        return self::clampPercent(isset($config->{$key}) ? $config->{$key} : $default) / 100;
+    }
+
+    /**
+     * Part of a paid price given back, $ratio between 0 and 1. Resource columns are doubles, so the amounts stay exact.
+     */
+    public static function getRefund(array $costResources, float $ratio): array
+    {
+        $refund = array();
+        foreach ($costResources as $resType => $amount) {
+            $refund[$resType] = $amount * $ratio;
+        }
+
+        return $refund;
+    }
+
+    /**
+     * Drops every order of $element from position $from on. Their levels were counted on top of
+     * an order that is gone, so they would be charged and built at a wrong level.
+     */
+    public static function removeLaterQueueOrders(array $queue, $element, int $from = 0): array
+    {
+        $result = array();
+        foreach (array_values($queue) as $position => $order) {
+            if ($position >= $from && $order[0] == $element) {
+                continue;
+            }
+            $result[] = $order;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Duration and end time of each building order, one after the other from $startTime,
+     * at the level stored in the order (the same estimate as when it was queued).
+     */
+    public static function rescheduleBuildingQueue($USER, $PLANET, array $queue, $startTime): array
+    {
+        $endTime = $startTime;
+        $result = array();
+        foreach (array_values($queue) as $order) {
+            $order[2] = self::getBuildingTime($USER, $PLANET, $order[0], NULL, $order[4] == 'destroy', $order[1]);
+            $endTime += $order[2];
+            $order[3] = $endTime;
+            $result[] = $order;
+        }
+
+        return $result;
     }
 
     public static function getRestPrice($USER, $PLANET, $Element, $elementPrice = NULL)
@@ -109,8 +196,14 @@ class BuildFunctions
             }
 
             $price[$resType]	= $ressourceAmount;
-            if(isset($pricelist[$Element]['factor']) && $pricelist[$Element]['factor'] != 0 && $pricelist[$Element]['factor'] != 1) {
-                $price[$resType]	*= pow($pricelist[$Element]['factor'], $elementLevel);
+            if (ClassAbilities::isAbility($Element)) {
+                // Class abilities: 100, 200, 300, 400 then 500 dark matter.
+                $price[$resType]	*= $elementLevel + 1;
+            } elseif (in_array((int) $Element, self::SHARED_PRICE_OFFICERS, true)) {
+                $price[$resType]	*= pow(2, self::sharedPriceLevel($USER));
+            } elseif(isset($pricelist[$Element]['factor']) && $pricelist[$Element]['factor'] != 0 && $pricelist[$Element]['factor'] != 1) {
+                // Dark matter grows by one base price per level (100, 200, 300...); resources by the factor.
+                $price[$resType]	*= $resType == 921 ? $elementLevel + 1 : pow($pricelist[$Element]['factor'], $elementLevel);
             }
 
             if($forLevel && (in_array($Element, $reslist['fleet']) || in_array($Element, $reslist['defense']) || in_array($Element, $reslist['missile']))) {
@@ -118,21 +211,6 @@ class BuildFunctions
                 $price[$resType]	*= $elementLevel;
             }
 			
-            if(in_array($Element, $reslist['fleet']) || in_array($Element, $reslist['defense']) || in_array($Element, $reslist['missile'])) {
-				$priceReduction	= min(30, (6 * $USER['class_ability_engineer']));
-//				$priceReduction	= min(50, (5 * $USER['profitincrease']));
-//				$priceReduction	= min(50, (10 * (1 + floor($USER['profitincrease']/4)));
-//				$priceReduction	= priceReduction * min(1, $USER['profitincrease']);
-                $price[$resType]	-= (($price[$resType] / 100) * $priceReduction);
-            }
-            if(in_array($Element, $reslist['build'])) {
-				$priceReduction	= min(40, (8 * $USER['class_ability_negociator']));
-                $price[$resType]	-= (($price[$resType] / 100) * $priceReduction);
-            }
-            if(in_array($Element, $reslist['tech'])) {
-				$priceReduction	= min(40, (8 * $USER['class_ability_researcher']));
-                $price[$resType]	-= (($price[$resType] / 100) * $priceReduction);
-            }
 
             if($forDestroy == true) {
                 $price[$resType]	= $price[$resType]/2;
@@ -142,10 +220,41 @@ class BuildFunctions
         return $price;
     }
 
+    /**
+     * Whether the player meets at least one requirement of each group of alternatives, e.g. Empereur or Horus
+     * for the infinite officers. $requirementsAny: elementID => group => [requireID => level].
+     */
+    public static function meetsAnyRequirements($USER, $PLANET, $Element, ?array $requirementsAny = null): bool
+    {
+        global $resource;
+
+        $requirementsAny = $requirementsAny ?? ($GLOBALS['requirementsAny'] ?? array());
+        foreach ($requirementsAny[$Element] ?? array() as $alternatives) {
+            $met = false;
+            foreach ($alternatives as $reqElement => $reqLevel) {
+                $key = $resource[$reqElement] ?? '';
+                $own = (int) ($PLANET[$key] ?? $USER[$key] ?? 0);
+                if ($key !== '' && $own >= $reqLevel) {
+                    $met = true;
+                    break;
+                }
+            }
+            if (!$met) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static function isTechnologieAccessible($USER, $PLANET, $Element)
     {
 		
         global $requeriments, $resource, $locks;
+        // Existing corvettes keep flying while the Corsairs module is off.
+        if($Element == 280 && !Corsairs::enabled())
+            return false;
+
         if(isset($locks[$Element]))
 		{
 			foreach($locks[$Element] as $lockElement => $EleLevel)
@@ -158,6 +267,9 @@ class BuildFunctions
 				}
 			}
 		}
+        if(!self::meetsAnyRequirements($USER, $PLANET, $Element))
+            return false;
+
         if(!isset($requeriments[$Element]))
             return true;
 
@@ -171,6 +283,15 @@ class BuildFunctions
             }
         }
         return true;
+    }
+
+    /** Shortest share of the normal time any stack of time bonuses can reach (-90 %). */
+    const MIN_TIME_MULTIPLIER = 0.10;
+
+    /** Time multiplier of a time bonus (-0.3 = 30 % faster), never below MIN_TIME_MULTIPLIER. */
+    public static function timeMultiplier($factor): float
+    {
+        return max(self::MIN_TIME_MULTIPLIER, 1 + (float) $factor);
     }
 
     public static function getBuildingTime($USER, $PLANET, $Element, $elementPrice = NULL, $forDestroy = false, $forLevel = NULL)
@@ -196,11 +317,11 @@ class BuildFunctions
         }
 
         if	   (in_array($Element, $reslist['build'])) {
-            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[14]])) * pow(0.5, $PLANET[$resource[15]]) * (1 + $USER['factor']['BuildTime']);
+            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[14]])) * pow(0.5, $PLANET[$resource[15]]) * self::timeMultiplier($USER['factor']['BuildTime']);
         } elseif (in_array($Element, $reslist['fleet'])) {
-            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[21]])) * pow(0.5, $PLANET[$resource[15]]) * (1 + $USER['factor']['ShipTime']);
+            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[21]])) * pow(0.5, $PLANET[$resource[15]]) * self::timeMultiplier($USER['factor']['ShipTime']);
         } elseif (in_array($Element, $reslist['defense'])) {
-            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[21]])) * pow(0.5, $PLANET[$resource[15]]) * (1 + $USER['factor']['DefensiveTime']);
+            $time	= $elementCost / ($config->game_speed * (1 + $PLANET[$resource[21]])) * pow(0.5, $PLANET[$resource[15]]) * self::timeMultiplier($USER['factor']['DefensiveTime']);
         } elseif (in_array($Element, $reslist['tech'])) {
             if(is_numeric($PLANET[$resource[31].'_inter']))
             {
@@ -214,7 +335,7 @@ class BuildFunctions
                 }
             }
 
-            $time	= $elementCost / (1000 * (1 + $Level)) / ($config->game_speed / 2500) * pow(1 - $config->factor_university / 100, $PLANET[$resource[6]]) * (1 + $USER['factor']['ResearchTime']);
+            $time	= $elementCost / (1000 * (1 + $Level)) / ($config->game_speed / 2500) * pow(1 - $config->factor_university / 100, $PLANET[$resource[6]]) * self::timeMultiplier($USER['factor']['ResearchTime']);
         }
 
         if($forDestroy) {
@@ -231,24 +352,16 @@ class BuildFunctions
 			$class		= $db->selectSingle($sql, array(
 			':elementID'	=> $Element
 			));
+			// Shortest time of one ship by ship class.
 			switch ($class['shipclass']) {
-			case 1:
-				return max($time, $config->min_build_time - (($config->min_build_time/17) * min(5, $USER['class_ability_engineer'])));
-				break;
-			case 2:
-				return max($time, $config->min_build_time - (($config->min_build_time/17) * min(5, $USER['class_ability_engineer'])));
-				break;
-			case 3:
-				return max($time, $config->min_build_time - (($config->min_build_time/17) * min(5, $USER['class_ability_engineer'])));
-				break;
 			case 4:
-				return max($time, ($config->min_build_time * 2) - (($config->min_build_time * 10) / 17) * min(5, $USER['class_ability_engineer']));
+				return max($time, $config->min_build_time * 2);
 				break;
 			case 5:
-				return max($time, ($config->min_build_time * 10) - (($config->min_build_time * 60) / 17) * min(5, $USER['class_ability_engineer']));
+				return max($time, $config->min_build_time * 10);
 				break;
 			case 6:
-				return max($time, ($config->min_build_time * 3600) - (($config->min_build_time * 21600) / 17) * min(5, $USER['class_ability_engineer']));
+				return max($time, $config->min_build_time * 3600);
 				break;
 			case 7:
 				return $time;

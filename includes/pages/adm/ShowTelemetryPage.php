@@ -3,6 +3,7 @@
 require_once ROOT_PATH . 'includes/classes/TelemetryDetectors.class.php';
 require_once ROOT_PATH . 'includes/classes/TelemetryReview.class.php';
 require_once ROOT_PATH . 'includes/classes/TelemetryPresentation.class.php';
+require_once ROOT_PATH . 'includes/classes/AdminPickers.class.php';
 
 function ShowTelemetryPage()
 {
@@ -29,11 +30,14 @@ function ShowTelemetryPage()
 	if (!in_array($status, ['open', 'follow_up', 'dismissed'], true)) {
 		$status = 'open';
 	}
-	$actor = max(0, (int) ($_GET['account'] ?? 0));
+	$actor = AdminPickers::playerId((string) ($_GET['account'] ?? ''), $universe);
 	$id = max(0, (int) ($_GET['id'] ?? $_POST['id'] ?? 0));
 	$before = max(1, (int) ($_GET['before'] ?? PHP_INT_MAX));
 	$message = '';
 	$error = '';
+	if (!$actor && trim((string) ($_GET['account'] ?? '')) !== '') {
+		$error = $LNG['telemetry_unknown_player'];
+	}
 	$case = null;
 	$account = [];
 	$warnings = [];
@@ -85,8 +89,16 @@ function ShowTelemetryPage()
 	} elseif (count($accounts) > $pageSize) {
 		$next = $accounts[$pageSize - 1]['account'];
 	}
+	$usernames = [];
+	foreach ($account['players'] ?? [] as $player) {
+		if ($player['username'] !== $LNG['telemetry_deleted_account']) {
+			$usernames[$player['id']] = $player['username'];
+		}
+	}
+	$pick = fn(int $player): string => $player ? (string) ($usernames[$player] ?? $player) : '';
 	$template = new template();
 	$template->assign_vars([
+		'telemetryPick' => ['account' => $pick($actor), 'other' => $pick((int) ($account['other'] ?? 0))],
 		'telemetryMessage' => $message,
 		'telemetryError' => $error,
 		'telemetryWarnings' => array_slice($warnings, 0, $pageSize),
@@ -220,7 +232,7 @@ function telemetryAccount(
 	int $now
 ): array {
 	global $LNG;
-	$other = max(0, (int) ($_GET['other'] ?? 0));
+	$other = AdminPickers::playerId((string) ($_GET['other'] ?? ''), $universe);
 	if ($other === $actor) {
 		$other = 0;
 	}
@@ -245,6 +257,14 @@ function telemetryAccount(
 			$player = ['id' => $accountId, 'username' => $LNG['telemetry_deleted_account']];
 		}
 		$counts = $store->actionCounts($universe, $accountId, $from, $now);
+		$player['pageCounts'] = [];
+		foreach ($counts as $kind => $count) {
+			if (str_starts_with($kind, 'page.')) {
+				$page = TelemetryPresentation::page(substr($kind, 5));
+				$player['pageCounts'][$page] = ($player['pageCounts'][$page] ?? 0) + $count;
+			}
+		}
+		arsort($player['pageCounts']);
 		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now);
 		$player['sends'] = $counts['fleet.send'] ?? 0;
 		$player['recalls'] = $counts['fleet.recall'] ?? 0;
@@ -273,13 +293,82 @@ function telemetryAccount(
 		}
 	}
 	$account['events'] = array_reverse($view->timeline($account['events']));
+	$account['journal'] = telemetryJournal($store, $view, $universe, $account, $timezone, $from, $now);
 	return $account;
+}
+
+function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, int $universe,
+	array $account, DateTimeZone $timezone, int $from, int $now): array
+{
+	global $LNG;
+	$families = [];
+	foreach (TelemetryStore::ACTIONS as [, $group]) {
+		$families[$group] = $LNG['telemetry_family_' . $group] ?? $group;
+	}
+	$family = (string) ($_GET['family'] ?? '');
+	if (!isset($families[$family])) {
+		$family = '';
+	}
+	$dates = [];
+	foreach (['from' => $from, 'to' => $now] as $key => $default) {
+		$value = (string) ($_GET[$key] ?? '');
+		$date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)
+			? DateTimeImmutable::createFromFormat('!Y-m-d', $value, $timezone) : false;
+		$dates[$key] = $date && $date->format('Y-m-d') === $value ? $date
+			: (new DateTimeImmutable('@' . $default))->setTimezone($timezone)->setTime(0, 0);
+	}
+	$from = $dates['from']->getTimestamp();
+	$to = $dates['to']->modify('+1 day')->getTimestamp() - 1;
+	$before = (int) ($_GET['before_action'] ?? PHP_INT_MAX);
+	$rows = [];
+	foreach ($account['players'] as $player) {
+		$rows = array_merge($rows, $store->actions($universe, $player['id'], $from, $to, $before, $family));
+	}
+	usort($rows, static fn($a, $b) => $b['id'] <=> $a['id']);
+	$more = count($rows) > TelemetryStore::PAGE_SIZE;
+	$rows = array_slice($rows, 0, TelemetryStore::PAGE_SIZE);
+	$refs = [];
+	foreach ($rows as $row) {
+		if (in_array($row['kind'], ['fleet.send', 'fleet.recall', 'fleet.invite'], true)) {
+			$refs[$row['id']] = (int) $row['ref'];
+		}
+	}
+	$places = [];
+	$planets = array_unique(array_filter(array_map('intval', array_column($rows, 'planet'))));
+	if ($planets) {
+		foreach (Database::get()->select('SELECT id,name,galaxy,system,planet FROM %%PLANETS%%
+			WHERE universe=:universe AND id IN (' . implode(',', $planets) . ')', [':universe' => $universe]) as $planet) {
+			$places[$planet['id']] = sprintf('%s [%d:%d:%d]', $planet['name'], $planet['galaxy'], $planet['system'], $planet['planet']);
+		}
+	}
+	$fleets = [];
+	if ($refs) {
+		$fleets = array_column(Database::get()->select('SELECT fleet_id,fleet_mission,fleet_target_owner,
+			fleet_start_galaxy,fleet_start_system,fleet_start_planet,fleet_end_galaxy,fleet_end_system,fleet_end_planet,
+			fleet_array,fleet_resource_metal,fleet_resource_crystal,fleet_resource_deuterium
+			FROM %%LOG_FLEETS%% WHERE fleet_universe=:universe AND fleet_id IN (' . implode(',', $refs) . ')',
+			[':universe' => $universe]), null, 'fleet_id');
+	}
+	foreach ($rows as &$row) {
+		$fleet = isset($refs[$row['id']]) ? ($fleets[$row['ref']] ?? null) : null;
+		$row['target'] = $row['target'] ?: ($fleet['fleet_target_owner'] ?? 0);
+		if (isset($places[$row['planet']])) {
+			$row['place'] = $places[$row['planet']];
+		}
+		$row['date'] = $view->date($row['at']);
+		$row['line'] = $view->actionLine($row, $fleet);
+	}
+	unset($row);
+	$params = ['page' => 'telemetry', 'account' => $account['id'], 'other' => $account['other'],
+		'days' => $account['period'], 'family' => $family, 'from' => $dates['from']->format('Y-m-d'), 'to' => $dates['to']->format('Y-m-d')];
+	$next = $more ? end($rows)['id'] : null;
+	return ['rows' => $rows, 'families' => $families, 'next' => $next, 'query' => http_build_query($params)] + $params;
 }
 
 function telemetryAccountIds(?array $case, array $account, array $warnings, array $accounts): array
 {
 	$ids = array_merge(array_column($accounts, 'account'), array_column($account['players'] ?? [], 'id'));
-	$events = $account['events'] ?? [];
+	$events = array_merge($account['events'] ?? [], $account['journal']['rows'] ?? []);
 	foreach ($case['evaluations'] ?? [] as $evaluation) {
 		$events = array_merge($events, $evaluation['timeline']);
 	}
@@ -353,7 +442,11 @@ function telemetryHealth(TelemetryPresentation $view, int $universe, array $sett
 	}
 	$allocated = $LNG['telemetry_measure_pending'];
 	if (isset($health['allocated_mb'])) {
-		$allocated = round($health['allocated_mb'], 1) . $megabytes . ' / ' . TelemetrySettings::BUDGET_MB . $megabytes;
+		$allocated = round($health['allocated_mb'], 1) . $megabytes;
+	}
+
+	if (isset($health['suspend_mb']) && $health['suspend_mb'] != $settings['suspend_mb']) {
+		$allocated .= ' / ' . $health['suspend_mb'] . $megabytes;
 	}
 
 	$date = static fn($at, $none) => $at ? $view->date((int) $at) : $none;
@@ -364,9 +457,12 @@ function telemetryHealth(TelemetryPresentation $view, int $universe, array $sett
 		['label' => $LNG['telemetry_last_pass'], 'value' => $date($analysis['at'] ?? 0, $LNG['telemetry_none'])],
 		['label' => $LNG['telemetry_last_analysis'], 'value' => $date($analysis['completed_at'] ?? 0, $LNG['telemetry_none_female'])],
 		['label' => $LNG['telemetry_allocated'], 'value' => $allocated],
+		['label' => ($LNG['telemetry_setting_suspend_mb'] ?? 'suspend_mb'), 'value' => $settings['suspend_mb'] . $megabytes],
 		['label' => $LNG['telemetry_event_retention'], 'value' => TelemetrySettings::deliveryDays($settings) . $days],
 		['label' => $LNG['telemetry_network_retention'], 'value' => $settings['network_hours'] . ' ' . $LNG['telemetry_unit_hours']],
 		['label' => $LNG['telemetry_activity_retention'], 'value' => TelemetrySettings::DAILY_DAYS . $days],
+		['label' => $LNG['telemetry_actions_retention'], 'value' => $settings['actions_days'] . $days . ' · '
+			. sprintf($LNG['telemetry_actions_cap'], pretty_number($settings['actions_keep']))],
 	];
 	if (!empty($health['failure'])) {
 		$failure = TelemetryPresentation::label($health['failure']);

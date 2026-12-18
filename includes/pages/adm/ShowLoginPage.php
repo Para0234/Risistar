@@ -17,12 +17,12 @@
 
 if ($USER['authlevel'] == AUTH_USR)
 {
-	throw new PagePermissionException("Permission error!");
+	throw new Exception("Permission error!");
 }
 
 function ShowLoginPage()
 {
-	global $USER;
+	global $USER, $LNG;
 	
 	$session	= Session::create();
 	if($session->adminAccess == 1)
@@ -30,12 +30,12 @@ function ShowLoginPage()
 		HTTP::redirectTo('admin.php');
 	}
 	
-	if(isset($_REQUEST['admin_pw']))
+	$error	= '';
+	if(isset($_POST['admin_pw']))
 	{
-		$password	= PlayerUtil::cryptPassword($_REQUEST['admin_pw']);
-
-		if ($password == $USER['password']) {
-			$session->adminAccess	= 1;
+		requireAdminToken(true);
+		$error	= adminLoginAttempt($session, $USER, $_POST['admin_pw']);
+		if ($error === '') {
 			HTTP::redirectTo('admin.php');
 		}
 	}
@@ -44,7 +44,21 @@ function ShowLoginPage()
 
 	$template->assign_vars(array(	
 		'bodyclass'	=> 'standalone',
-		'username'	=> $USER['username']
+		'username'	=> $USER['username'],
+		'error'		=> $error,
 	));
 	$template->show('LoginPage.tpl');
+}
+
+/** Opens the admin session when $password is the account's own; otherwise returns the error to show. */
+function adminLoginAttempt($session, array $user, $password)
+{
+	global $LNG;
+
+	if (PlayerUtil::cryptPassword($password) == $user['password']) {
+		$session->adminAccess	= 1;
+		return '';
+	}
+
+	return $LNG['adm_bad_password'] ?? 'Mot de passe administrateur incorrect.';
 }

@@ -24,11 +24,8 @@ define('HTTPS'						, isset($_SERVER["HTTPS"]) && $_SERVER["HTTPS"]  == 'on');
 define('PROTOCOL'					, HTTPS ? 'https://' : 'http://');
 if(PHP_SAPI === 'cli')
 {
-	$requestUrl	= str_replace(array(dirname(dirname(__FILE__)), '\\'), array('', '/'), $_SERVER["PHP_SELF"]);
-
-	//debug mode
 	define('HTTP_BASE'					, str_replace(array('\\', '//'), '/', dirname($_SERVER['SCRIPT_NAME']).'/'));
-	define('HTTP_ROOT'					, str_replace(basename($_SERVER['SCRIPT_FILENAME']), '', parse_url($requestUrl, PHP_URL_PATH)));
+	define('HTTP_ROOT'					, HTTP_BASE); // CLI scripts have no URL to redirect to.
 
 	define('HTTP_FILE'					, basename($_SERVER['SCRIPT_NAME']));
 	define('HTTP_HOST'					, '127.0.0.1');
@@ -158,7 +155,7 @@ define('AUTH_MOD'					, 1);
 define('AUTH_USR'					, 0);
 
 // Modules
-define('MODULE_AMOUNT'				, 44);
+define('MODULE_AMOUNT'				, 45);
 define('MODULE_ALLIANCE'			, 0);
 define('MODULE_BANLIST'				, 21);
 define('MODULE_BANNER'				, 37);
@@ -166,6 +163,7 @@ define('MODULE_BATTLEHALL'			, 12);
 define('MODULE_BUDDYLIST'			, 6);
 define('MODULE_BUILDING'			, 2);
 define('MODULE_CHAT'				, 7);
+define('MODULE_CORSAIRS'			, 44);
 define('MODULE_DMEXTRAS'			, 8);
 define('MODULE_FLEET_EVENTS'		, 10);
 define('MODULE_FLEET_TABLE'			, 9);

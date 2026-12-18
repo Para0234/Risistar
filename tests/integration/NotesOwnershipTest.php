@@ -37,12 +37,10 @@ class NotesOwnershipTest extends GamePageTestCase
         $this->callPage($this->page(ShowNotesPage::class), 'insert');
 
         $this->assertSame($before, $this->note());
-    }
 
-    public function testOwnerCanEditTheNote(): void
-    {
+        // The owner can.
+        $this->setUser($this->users[0]);
         $this->callPage($this->page(ShowNotesPage::class), 'insert');
-
         $note = $this->note();
         $this->assertSame('Changed', $note['title']);
         $this->assertSame('Changed', $note['text']);
@@ -51,13 +49,14 @@ class NotesOwnershipTest extends GamePageTestCase
 
     public function testOwnerCanCreateANote(): void
     {
-        $GLOBALS['_REQUEST'] = ['title' => 'New note', 'text' => 'New text'];
+        $GLOBALS['_REQUEST'] = ['title' => 'Note 😀 suite', 'text' => 'Début 😀 suite'];
 
         $this->callPage($this->page(ShowNotesPage::class), 'insert');
 
         $note = self::$db->selectSingle('SELECT * FROM %%NOTES%% WHERE id = :id;', [':id' => self::$db->lastInsertId()]);
         $this->assertSame((int) $this->users[0]['id'], (int) $note['owner']);
-        $this->assertSame('New text', $note['text']);
+        $this->assertSame('Note 😀 suite', $note['title']);
+        $this->assertSame('Début 😀 suite', $note['text']);
     }
 
     private function note()

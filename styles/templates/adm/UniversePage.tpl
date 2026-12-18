@@ -13,7 +13,7 @@
 	{foreach $uniList as $uniID => $uniRow}
 	<tr style="height:23px;">
 		<td>{$uniID}</td>
-		<td>{$uniRow.uni_name|number}</td>
+		<td>{$uniRow.uni_name|escape}</td>
 		<td>{($uniRow.game_speed / 2500)|number}</td>
 		<td>{($uniRow.fleet_speed / 2500)|number}</td>
 		<td>{$uniRow.resource_multiplier|number}</td>

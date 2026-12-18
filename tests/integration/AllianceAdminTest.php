@@ -33,13 +33,27 @@ class AllianceAdminTest extends GamePageTestCase
         $this->setUser($this->users[0]);
     }
 
-    public function testEmptyActionOpensTheOverview(): void
+    public function testSearchMatchesPartialNamesAndTagsWithLiteralWildcards(): void
     {
-        $GLOBALS['_REQUEST'] = ['action' => ''];
+        $this->setUser($this->users[2]);
+        self::$db->update('UPDATE %%ALLIANCE%% SET ally_name = :name, ally_tag = :tag WHERE id = :id;',
+            [':name' => 'Sonnet QA Flotte', ':tag' => 'SQA', ':id' => $this->allianceId]);
+        foreach (['net QA' => true, 'SQA' => true, 'S%nnet' => false, 'S_A' => false] as $term => $expected) {
+            $GLOBALS['_REQUEST'] = ['searchtext' => $term];
+            $this->callPage($this->page(ShowAlliancePage::class), 'search');
+            $this->assertSame($expected, in_array($this->allianceId, array_column($this->assigned['searchList'], 'id')));
+        }
+    }
 
-        $this->runAdminAction();
-
-        $this->assertSame('page.alliance.admin.overview.tpl', $this->displayed);
+    public function testAnUnknownAllianceShowsTheGameMessage(): void
+    {
+        $this->setUser($this->users[2]);
+        foreach ([['info', 999999999], ['info', 0], ['apply', 999999999]] as [$mode, $id]) {
+            $this->message = null;
+            $GLOBALS['_REQUEST'] = ['id' => $id];
+            $this->callPage($this->page(ShowAlliancePage::class), $mode);
+            $this->assertSame($GLOBALS['LNG']['al_not_exists'], $this->message, $mode . ' ' . $id);
+        }
     }
 
     public function testPlayerWithoutAllianceCannotOpenTheAdminPages(): void
@@ -79,6 +93,52 @@ class AllianceAdminTest extends GamePageTestCase
         $this->assertSame('New description', $this->alliance()['ally_description']);
     }
 
+    public function testARefusedLogoKeepsThePreviousOne(): void
+    {
+        self::$db->update('UPDATE %%ALLIANCE%% SET ally_image = :image WHERE id = :id;',
+            [':image' => 'https://i.imgur.com/old.png', ':id' => $this->allianceId]);
+        $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'text' => 'x', 'ally_max_members' => 10,
+            'image' => 'https://evil.example.com/track.png'];
+
+        $this->runAdminAction();
+
+        $this->assertSame('https://i.imgur.com/old.png', $this->alliance()['ally_image']);
+        $this->assertTrue($this->assigned['imageRefused']);
+    }
+
+    public function testAnAllowedLogoIsSaved(): void
+    {
+        $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'text' => 'x', 'ally_max_members' => 10,
+            'image' => 'https://i.imgur.com/logo.png'];
+
+        $this->runAdminAction();
+
+        $this->assertSame('https://i.imgur.com/logo.png', $this->alliance()['ally_image']);
+        $this->assertFalse($this->assigned['imageRefused']);
+    }
+
+    public function testOverviewRejectsTagAndNameOutsideLengthLimits(): void
+    {
+        $before = $this->alliance();
+
+        foreach (['AB', 'ABCDEFGH'] as $badTag) {
+            $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'ally_tag' => $badTag, 'ally_max_members' => 10];
+            $this->runAdminAction();
+            $this->assertSame($before['ally_tag'], $this->alliance()['ally_tag'], "tag '$badTag' should be rejected");
+        }
+
+        foreach (['AB', str_repeat('A', 26)] as $badName) {
+            $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'ally_name' => $badName, 'ally_max_members' => 10];
+            $this->runAdminAction();
+            $this->assertSame($before['ally_name'], $this->alliance()['ally_name'], "name '$badName' should be rejected");
+        }
+
+        $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'ally_tag' => 'TAG1234', 'ally_name' => str_repeat('B', 25), 'ally_max_members' => 10];
+        $this->runAdminAction();
+        $this->assertSame('TAG1234', $this->alliance()['ally_tag']);
+        $this->assertSame(str_repeat('B', 25), $this->alliance()['ally_name']);
+    }
+
     public function testFounderCannotTransferToAPlayerOutsideTheAlliance(): void
     {
         $this->assertTransferRefused($this->users[2]['id']);
@@ -98,15 +158,15 @@ class AllianceAdminTest extends GamePageTestCase
 
     public function testFounderCanTransferToAMemberWithTheTransferRank(): void
     {
-        $rank = $this->createRank($this->allianceId, 'TRANSFER');
-        $this->setRank(1, $rank);
+        $member = ShowAlliancePage::createDefaultRanks($this->allianceId, 'Membre', 'Leader');
+        $this->setRank(1, $this->createRank($this->allianceId, 'TRANSFER'));
         $GLOBALS['_REQUEST'] = ['action' => 'transfer', 'newleader' => $this->users[1]['id']];
 
         $this->runAdminAction();
 
         $this->assertSame((int) $this->users[1]['id'], (int) $this->alliance()['ally_owner']);
         $this->assertSame(0, $this->rankOf(1));
-        $this->assertSame($rank, $this->rankOf(0));
+        $this->assertSame($member, $this->rankOf(0));
     }
 
     public function testTransferListOnlyShowsMembersWithTheTransferRank(): void
@@ -138,26 +198,31 @@ class AllianceAdminTest extends GamePageTestCase
         $this->runAdminAction();
 
         $this->assertArrayNotHasKey('applyDetail', $this->assigned);
-    }
 
-    public function testOwnApplicationCanBeOpened(): void
-    {
-        $id = $this->createApplication($this->allianceId);
-        $GLOBALS['_REQUEST'] = ['action' => 'detailApply', 'id' => $id];
-
+        // The alliance's own application opens.
+        $this->assigned = [];
+        $GLOBALS['_REQUEST'] = ['action' => 'detailApply', 'id' => $this->createApplication($this->allianceId)];
         $this->runAdminAction();
-
         $this->assertSame($this->users[2]['username'], $this->assigned['applyDetail']['username']);
     }
 
     public function testOtherAllianceApplicationCannotBeAccepted(): void
     {
         $this->assertOtherAllianceApplicationUnchanged('yes');
+        $this->assertOtherAllianceApplicationUnchanged('no');
     }
 
-    public function testOtherAllianceApplicationCannotBeRejected(): void
+    public function testAcceptanceCannotReplaceAnotherAlliance(): void
     {
-        $this->assertOtherAllianceApplicationUnchanged('no');
+        $id = $this->createApplication($this->allianceId);
+        $other = $this->createAlliance($this->users[2]['id']);
+        $this->setAlliance(2, $other);
+
+        $this->answer($id, 'yes');
+
+        $this->assertSame($other, $this->allianceOf(2));
+        $this->assertSame(2, (int) $this->alliance()['ally_members']);
+        $this->assertSame([], $this->application($id));
     }
 
     public function testOwnApplicationCanBeAccepted(): void
@@ -171,6 +236,48 @@ class AllianceAdminTest extends GamePageTestCase
         $this->assertSame(3, (int) $this->alliance()['ally_members']);
     }
 
+    public function testNewAllianceStartsWithMembreAndLeaderRanks(): void
+    {
+        $this->setUser($this->users[2]);
+        $GLOBALS['_REQUEST'] = ['action' => 'send', 'atag' => 'NEWT', 'aname' => 'New alliance'];
+
+        $this->callPage($this->page(ShowAlliancePage::class), 'create');
+
+        $alliance = self::$db->selectSingle('SELECT * FROM %%ALLIANCE%% WHERE ally_tag = :tag;', [':tag' => 'NEWT']);
+        $ranks = self::$db->select('SELECT * FROM %%ALLIANCE_RANK%% WHERE allianceID = :id ORDER BY rankID;', [':id' => $alliance['id']]);
+        $this->assertCount(2, $ranks);
+        foreach (['MEMBERLIST', 'ONLINESTATE', 'TRANSFER', 'SEEAPPLY', 'MANAGEAPPLY', 'ROUNDMAIL', 'ADMIN', 'KICK', 'DIPLOMATIC', 'RANKS', 'MANAGEUSERS', 'EVENTS'] as $right) {
+            $this->assertSame(1, (int) $ranks[0][$right], 'Leader: ' . $right);
+            $this->assertSame(in_array($right, ['MEMBERLIST', 'ONLINESTATE', 'EVENTS'], true) ? 1 : 0, (int) $ranks[1][$right], 'Membre: ' . $right);
+        }
+        $this->assertSame((int) $ranks[1]['rankID'], (int) $alliance['ally_member_rank']);
+        // The founder keeps the founder's place, above every rank.
+        $this->assertSame((int) $alliance['id'], $this->allianceOf(2));
+        $this->assertSame(0, $this->rankOf(2));
+    }
+
+    public function testAcceptedApplicantGetsTheMembreRank(): void
+    {
+        $member = \ShowAlliancePage::createDefaultRanks($this->allianceId, 'Membre', 'Leader');
+        $id = $this->createApplication($this->allianceId);
+
+        $this->answer($id, 'yes');
+
+        $this->assertSame($member, $this->rankOf(2));
+    }
+
+    public function testDeletingTheMembreRankLetsNewMembersJoinWithoutRank(): void
+    {
+        $member = \ShowAlliancePage::createDefaultRanks($this->allianceId, 'Membre', 'Leader');
+        $GLOBALS['_REQUEST'] = ['action' => 'permissionsSend', 'deleteRank' => $member];
+        $this->runAdminAction();
+
+        $this->assertSame(0, (int) $this->alliance()['ally_member_rank']);
+        $id = $this->createApplication($this->allianceId);
+        $this->answer($id, 'yes');
+        $this->assertSame(0, $this->rankOf(2));
+    }
+
     public function testOwnApplicationCanBeRejected(): void
     {
         $id = $this->createApplication($this->allianceId);
@@ -179,6 +286,64 @@ class AllianceAdminTest extends GamePageTestCase
 
         $this->assertSame(0, $this->allianceOf(2));
         $this->assertSame([], $this->application($id));
+    }
+
+    public function testFullAllianceCannotAcceptAndKeepsTheApplication(): void
+    {
+        $id = $this->createApplication($this->allianceId);
+
+        $this->withUniverseMemberLimit(2, fn () => $this->answer($id, 'yes'));
+
+        $this->assertSame(0, $this->allianceOf(2));
+        $this->assertNotSame([], $this->application($id));
+        $this->assertSame(2, (int) $this->alliance()['ally_members']);
+    }
+
+    public function testAcceptanceMadeMeanwhileFromAnotherSessionCountsTowardTheLimit(): void
+    {
+        $this->assertAcceptanceBlockedAfterChange('ally_members', 3);
+    }
+
+    public function testLeaderLoweringTheLimitWhileAnApplicationIsOpenBlocksAcceptance(): void
+    {
+        $this->assertAcceptanceBlockedAfterChange('ally_max_members', 2);
+    }
+
+    private function assertAcceptanceBlockedAfterChange(string $column, int $value): void
+    {
+        $id = $this->createApplication($this->allianceId);
+
+        $this->withUniverseMemberLimit(3, function () use ($id, $column, $value) {
+            $GLOBALS['_REQUEST'] = ['action' => 'sendAnswerToApply', 'id' => $id, 'answer' => 'yes', 'text' => 'Response'];
+            $page = $this->page(ShowAlliancePage::class);
+            (new ReflectionProperty(ShowAlliancePage::class, 'hasAlliance'))->setValue($page, true);
+            (new ReflectionMethod(ShowAlliancePage::class, 'setAllianceData'))->invoke($page, $this->allianceId);
+            self::$db->update("UPDATE %%ALLIANCE%% SET $column = :value WHERE id = :id;",
+                [':value' => $value, ':id' => $this->allianceId]);
+            $this->callPage($page, 'admin');
+        });
+
+        $this->assertSame(0, $this->allianceOf(2));
+        $this->assertNotSame([], $this->application($id));
+    }
+
+    public function testFullAllianceRefusesNewApplications(): void
+    {
+        $this->setUser($this->users[2]);
+        $GLOBALS['_REQUEST'] = ['id' => $this->allianceId, 'text' => 'Let me in'];
+
+        $this->withUniverseMemberLimit(2, fn () => $this->callPage($this->page(ShowAlliancePage::class), 'apply'));
+
+        $this->assertSame([], self::$db->select('SELECT * FROM %%ALLIANCE_REQUEST%% WHERE userId = :id;', [':id' => $this->users[2]['id']]));
+    }
+
+    public function testLeaderLimitStaysUnderTheUniverseLimit(): void
+    {
+        $GLOBALS['_REQUEST'] = ['action' => 'overview', 'send' => 1, 'text' => 'New description', 'ally_max_members' => 50];
+
+        $this->withUniverseMemberLimit(10, fn () => $this->runAdminAction());
+
+        $this->assertSame(10, (int) $this->alliance()['ally_max_members']);
     }
 
     public function testPlayerInAnAllianceCannotApply(): void
@@ -226,6 +391,18 @@ class AllianceAdminTest extends GamePageTestCase
         $this->assertSame($player, $this->player(2));
         $this->assertSame($alliance, $this->alliance());
         $this->assertSame($messages, self::$db->select('SELECT message_id FROM %%MESSAGES%% ORDER BY message_id;'));
+    }
+
+    private function withUniverseMemberLimit(int $limit, callable $action): void
+    {
+        $config = \Config::get();
+        $before = (int) $config->alliance_max_members;
+        $config->alliance_max_members = $limit;
+        try {
+            $action();
+        } finally {
+            $config->alliance_max_members = $before;
+        }
     }
 
     private function runAdminAction(): void

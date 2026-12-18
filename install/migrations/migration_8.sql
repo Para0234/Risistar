@@ -34,11 +34,12 @@ CREATE TABLE IF NOT EXISTS `%PREFIX%telemetry_network` (
     actor INT UNSIGNED NOT NULL,
     day DATE NOT NULL,
     ip VARCHAR(45) CHARACTER SET ascii NOT NULL,
+    forwarded_ip VARCHAR(45) CHARACTER SET ascii NOT NULL DEFAULT '',
     client VARCHAR(64) NOT NULL,
     requests INT UNSIGNED NOT NULL,
     first_at INT UNSIGNED NOT NULL,
     last_at INT UNSIGNED NOT NULL,
-    PRIMARY KEY (universe,actor,day,ip,client),
+    PRIMARY KEY (universe,actor,day,ip,forwarded_ip,client),
     KEY cleanup (last_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

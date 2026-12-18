@@ -25,7 +25,7 @@ $user = $database['user'];
 $pass = $database['userpw'];
 
 $admin = new PDO(
-    "mysql:host={$host};port={$port};charset=utf8",
+    "mysql:host={$host};port={$port};charset=utf8mb4",
     $user,
     $pass,
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
@@ -43,7 +43,7 @@ if (!is_readable($schemaPath)) {
 
 $sql = str_replace('%PREFIX%', $prefix, file_get_contents($schemaPath));
 $testDbHandle = new PDO(
-    "mysql:host={$host};port={$port};dbname={$testDb};charset=utf8",
+    "mysql:host={$host};port={$port};dbname={$testDb};charset=utf8mb4",
     $user,
     $pass,
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]

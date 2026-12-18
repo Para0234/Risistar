@@ -94,7 +94,10 @@ class Language implements ArrayAccess {
 	
     public function setLanguage($language)
 	{
-		if(!is_null($language) && in_array($language, self::getAllowedLangs()))
+		if(!is_null($language) && (
+			in_array($language, self::getAllowedLangs())
+			|| (defined('MODE') && MODE === 'TEST' && preg_match('/^[a-z]{2}$/', (string) $language) && is_file(ROOT_PATH.'language/'.$language.'/LANG.cfg'))
+		))
 		{
 			$this->language = $language;
 		}

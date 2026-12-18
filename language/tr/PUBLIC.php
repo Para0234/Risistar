@@ -22,7 +22,6 @@
 // Site Title
 $LNG['siteTitleIndex']				= 'Ana Sayfa';
 $LNG['siteTitleRegister']			= 'Kayit Ol';
-$LNG['siteTitleScreens']			= 'Ekran Goruntuleri';
 $LNG['siteTitleBanList']			= 'Banlananlar';
 $LNG['siteTitleBattleHall']			= 'En Buyuk Savaslar';
 $LNG['siteTitleRules']				= 'Kurallar';
@@ -47,7 +46,6 @@ $LNG['uni_closed']					= ' (Offline)';
 
 // Button
 $LNG['buttonRegister']				= 'Kayit Ol!';
-$LNG['buttonScreenshot']			= 'Ekran Goruntuleri';
 $LNG['buttonLostPassword']			= 'Sifremi Unuttum?';
 
 // Start

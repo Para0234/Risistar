@@ -33,8 +33,9 @@ class Config
 										   'chat_logmessage', 'chat_nickchange', 'chat_botname', 'chat_channelname',
 										   'chat_socket_active', 'chat_socket_host', 'chat_socket_ip', 'chat_socket_port',
 										   'chat_socket_chatid', 'ttf_file', 'sendmail_inactive', 'del_user_sendmail',
-										   'del_user_automatic', 'del_oldstuff', 'del_user_manually', 'ref_max_referals',
-										   'disclamerAddress','disclamerPhone','disclamerMail','disclamerNotice');
+										   'del_user_automatic', 'del_oldstuff', 'hall_combat_days', 'hall_expedition_days', 'del_user_manually', 'ref_max_referals',
+										   'disclamerAddress','disclamerPhone','disclamerMail','disclamerNotice',
+										   'combat_engine_level', 'combat_telemetry_until');
 
 	public static function getGlobalConfigKeys()
 	{

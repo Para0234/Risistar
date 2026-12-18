@@ -19,6 +19,15 @@ require_once 'includes/pages/game/ShowPhalanxPage.class.php';
 
 class GalaxyRows
 {
+	/** Galaxy spheres: full size from the first diameter, one step smaller under each of the next ones. */
+	const SPHERE_SIZE_STEPS = array('moon' => array(8000, 6900, 5800, 4700), 'planet' => array(18000, 16000, 14000, 12000));
+
+	/** 0 (full size) to 4, from SPHERE_SIZE_STEPS. */
+	private static function sphereSize(string $kind, $diameter): int
+	{
+		return count(array_filter(self::SPHERE_SIZE_STEPS[$kind], fn ($km) => $diameter < $km));
+	}
+
 	private $Galaxy;
 	private $System;
 	private $galaxyData;
@@ -45,22 +54,25 @@ class GalaxyRows
 		global $USER;
 
         $sql	= 'SELECT SQL_BIG_RESULT DISTINCT
-		p.galaxy, p.system, p.planet, p.id, p.id_owner, p.name, p.image, p.last_update, p.diameter, p.temp_min, p.destruyed, p.der_metal, p.der_crystal, p.id_luna, 
-		u.id as userid, u.ally_id, u.username, u.onlinetime, u.urlaubs_modus, u.banaday, u.authlevel, 
-		m.id as m_id, m.diameter as m_diameter, m.name as m_name, m.temp_min as m_temp_min, m.last_update as m_last_update,
+		p.galaxy, p.system, p.planet, p.id, p.id_owner, p.name, p.image, p.last_update, p.diameter, p.temp_min, p.destruyed, p.der_metal, p.der_crystal, p.id_luna, p.lair_tier, p.abandoned_until, 
+		u.id as userid, u.ally_id, u.username, u.onlinetime, u.urlaubs_modus, u.banaday, u.is_corsair, u.class_corsair, u.id_planet, u.authlevel,
+		m.id as m_id, m.id_owner as m_owner, mu.username as m_owner_name, m.moon_role as m_role, m.moon_arrival as m_arrival, m.image as m_image, m.diameter as m_diameter, m.name as m_name, m.temp_min as m_temp_min, m.last_update as m_last_update,
 		s.total_points, s.total_rank, 
-		a.id as allyid, a.ally_tag, a.ally_web, a.ally_members, a.ally_name, 
+		a.id as allyid, a.ally_tag, a.ally_members, a.ally_name, 
 		allys.total_rank as ally_rank,
 		COUNT(buddy.id) as buddy,
+		COUNT(DISTINCT CASE WHEN buddyRequest.id IS NULL THEN buddy.id END) as buddyAccepted,
 		d.level as diploLevel
 		FROM %%PLANETS%% p
 		LEFT JOIN %%USERS%% u ON p.id_owner = u.id
 		LEFT JOIN %%PLANETS%% m ON m.id = p.id_luna
+		LEFT JOIN %%USERS%% mu ON mu.id = m.id_owner AND m.id_owner != p.id_owner
 		LEFT JOIN %%STATPOINTS%% s ON s.id_owner = u.id AND s.stat_type = :statTypeUser
 		LEFT JOIN %%ALLIANCE%% a ON a.id = u.ally_id
 		LEFT JOIN %%DIPLO%% as d ON (d.owner_1 = :allianceId AND d.owner_2 = a.id) OR (d.owner_1 = a.id AND d.owner_2 = :allianceId) AND d.accept = :accept
 		LEFT JOIN %%STATPOINTS%% allys ON allys.stat_type = :statTypeAlliance AND allys.id_owner = a.id
 		LEFT JOIN %%BUDDY%% buddy ON (buddy.sender = :userId AND buddy.owner = u.id) OR (buddy.sender = u.id AND buddy.owner = :userId)
+		LEFT JOIN %%BUDDY_REQUEST%% buddyRequest ON buddyRequest.id = buddy.id
 		WHERE p.universe = :universe AND p.galaxy = :galaxy AND p.system = :system AND p.planet_type = :planetTypePlanet
 		GROUP BY p.id;';
 
@@ -98,6 +110,13 @@ class GalaxyRows
 			$this->getPlayerData();
 			$this->getPlanetData();
 			$this->getAllianceData();
+			// An abandoned planet only shows its debris: no player, alliance or activity.
+			if (!empty($this->galaxyRow['abandoned_until'])) {
+				$this->galaxyData[$this->galaxyRow['planet']]['user']			= false;
+				$this->galaxyData[$this->galaxyRow['planet']]['alliance']		= false;
+				$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= '';
+				$this->galaxyData[$this->galaxyRow['planet']]['planet']['phalanx']	= false;
+			}
 			$this->getDebrisData();
 			$this->getMoonData();
 			$this->getActionButtons();
@@ -112,9 +131,9 @@ class GalaxyRows
 		
 		$lastActivity	= floor((TIMESTAMP - max($this->galaxyRow['last_update'], $this->galaxyRow['m_last_update'])) / 60);
 		
-		if ($lastActivity < 5) {
+		if ($lastActivity < 15) {
 			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= $LNG['gl_activity'];
-		} elseif($lastActivity < 30) {
+		} elseif($lastActivity < 60) {
 			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= sprintf($LNG['gl_activity_inactive'], $lastActivity);
 		} else {
 			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= '';
@@ -130,46 +149,67 @@ class GalaxyRows
 	
 	protected function getAllowedMissions()
 	{
+		$this->galaxyData[$this->galaxyRow['planet']]['missions']	= $this->missions($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'],
+			$this->isHoldPartner());
+
+		// Debris (8) stays open on lairs and abandoned planets.
+		$only = Lairs::targetMissions($this->galaxyRow);
+		if ($only !== null) {
+			$kept = array_merge($only, array(8));
+			foreach ($this->galaxyData[$this->galaxyRow['planet']]['missions'] as $mission => $allowed) {
+				$this->galaxyData[$this->galaxyRow['planet']]['missions'][$mission] = $allowed && in_array($mission, $kept);
+			}
+		}
+	}
+
+	// Missions towards a planet or a moon, owned by the player or not, whose owner is a hold partner or not.
+	protected function missions($own, $holdPartner)
+	{
 		global $PLANET, $resource;
-		
-		$this->galaxyData[$this->galaxyRow['planet']]['missions']	= array(
-			1	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && isModuleAvailable(MODULE_MISSION_ATTACK),
+
+		return array(
+			1	=> !$own && isModuleAvailable(MODULE_MISSION_ATTACK),
 			3	=> isModuleAvailable(MODULE_MISSION_TRANSPORT),
-			4	=> $this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && isModuleAvailable(MODULE_MISSION_STATION),
-			5	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && isModuleAvailable(MODULE_MISSION_HOLD),
-			6	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && isModuleAvailable(MODULE_MISSION_SPY),
+			4	=> $own && isModuleAvailable(MODULE_MISSION_STATION),
+			// Hold only makes sense at a friend's or an alliance member's planet (the fleet page refuses the others).
+			5	=> !$own && isModuleAvailable(MODULE_MISSION_HOLD) && $holdPartner,
+			6	=> !$own && isModuleAvailable(MODULE_MISSION_SPY),
 			8	=> isModuleAvailable(MODULE_MISSION_RECYCLE),
-			// j'ai rajouté le quatsansdisse dans la formule pour que cela apparaisse dans la vue galaxie
-			9	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && $PLANET[$resource[214]] || $PLANET[$resource[233]]  > 0 && isModuleAvailable(MODULE_MISSION_DESTROY),
-			12	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && $PLANET[$resource[233]] > 0 && isModuleAvailable(MODULE_MISSION_DESTROY),
-			10	=> !$this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] && $PLANET[$resource[503]] > 0 && isModuleAvailable(MODULE_MISSION_ATTACK) && isModuleAvailable(MODULE_MISSILEATTACK) && $this->inMissileRange(),
+			9	=> !$own && FleetFunctions::canDestroyMoon(array(214 => $PLANET[$resource[214]], 233 => $PLANET[$resource[233]])),
+			12	=> !$own && $PLANET[$resource[233]] > 0 && isModuleAvailable(MODULE_MISSION_DESTROY),
+			10	=> !$own && $PLANET[$resource[503]] > 0 && isModuleAvailable(MODULE_MISSION_ATTACK) && isModuleAvailable(MODULE_MISSILEATTACK) && $this->inMissileRange(),
 		);
+	}
+
+	/**
+	 * True when the planet's owner is an accepted friend or a member of the player's alliance.
+	 */
+	protected function isHoldPartner()
+	{
+		global $USER;
+
+		return !empty($this->galaxyRow['userid'])
+			&& FleetFunctions::isHoldPartner($USER['ally_id'], $this->galaxyRow['ally_id'], (int) $this->galaxyRow['buddyAccepted'] > 0);
 	}
 
 	protected function inMissileRange()
 	{
 		global $USER, $PLANET, $resource;
 		
-		if ($this->galaxyRow['galaxy'] != $PLANET['galaxy'])
-			return false;
-		
-		$Range		= FleetFunctions::GetMissileRange($USER[$resource[117]]);
-		$systemMin	= $PLANET['system'] - $Range;
-		$systemMax	= $PLANET['system'] + $Range;
-		
-		return $this->galaxyRow['system'] >= $systemMin && $this->galaxyRow['system'] <= $systemMax;
-	}
+		return FleetFunctions::inMissileRange($PLANET, $this->galaxyRow, $USER[$resource[117]]);
+}
 	
 	protected function getActionButtons()
 	{
 		global $USER;
-        if($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet']) {
+        if($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'] || !empty($this->galaxyRow['abandoned_until'])) {
             $this->galaxyData[$this->galaxyRow['planet']]['action'] = false;
         } else {
+            $canContact = empty($this->galaxyRow['lair_tier']);
             $this->galaxyData[$this->galaxyRow['planet']]['action'] = array(
                 'esp'		=> $USER['settings_esp'] == 1 && $this->galaxyData[$this->galaxyRow['planet']]['missions'][6],
-                'message'	=> $USER['settings_wri'] == 1 && isModuleAvailable(MODULE_MESSAGES),
-                'buddy'		=> $USER['settings_bud'] == 1 && isModuleAvailable(MODULE_BUDDYLIST) && $this->galaxyRow['buddy'] == 0,
+                'message'	=> $canContact && $USER['settings_wri'] == 1 && isModuleAvailable(MODULE_MESSAGES),
+                'buddy'		=> $canContact && $USER['settings_bud'] == 1 && isModuleAvailable(MODULE_BUDDYLIST) && $this->galaxyRow['buddy'] == 0,
                 'missle'	=> $USER['settings_mis'] == 1 && $this->galaxyData[$this->galaxyRow['planet']]['missions'][10],
             );
         }
@@ -252,7 +292,6 @@ class GalaxyRows
 				'id'		=> $this->galaxyRow['allyid'],
 				'name'		=> htmlspecialchars($this->galaxyRow['ally_name'], ENT_QUOTES, "UTF-8"),
 				'member'	=> sprintf(($this->galaxyRow['ally_members'] == 1) ? $LNG['gl_member_add'] : $LNG['gl_member'], $this->galaxyRow['ally_members']),
-				'web'		=> $this->galaxyRow['ally_web'],
 				'tag'		=> $this->galaxyRow['ally_tag'],
 				'rank'		=> $this->galaxyRow['ally_rank'],
 				'class'		=> $Class,
@@ -273,26 +312,62 @@ class GalaxyRows
 		}
 	}
 
+	// Hours and minutes left, rounded up to the minute: 11h 42m.
+	private static function timeLeft(int $seconds): string
+	{
+		global $LNG;
+		$minutes = (int) ceil($seconds / 60);
+		return sprintf('%d%s %02d%s', intdiv($minutes, 60), $LNG['short_hour'], $minutes % 60, $LNG['short_minute']);
+	}
+
 	protected function getMoonData()
 	{		
+		global $USER, $LNG;
+
 		if(!isset($this->galaxyRow['m_id'])) {
 			$this->galaxyData[$this->galaxyRow['planet']]['moon']	= false;
 		} else {
+			$away	= CorsairMoons::away(array('moon_arrival' => $this->galaxyRow['m_arrival']));
+			$image	= $this->galaxyRow['m_image'];
+			if ($away) {
+				$image	= CorsairMoons::SPHERE_AWAY;
+			} elseif ($this->galaxyRow['m_role'] == CorsairMoons::MOBILE) {
+				$image	= CorsairMoons::SPHERE;
+			} elseif ($this->galaxyRow['m_role'] == CorsairMoons::BASTION) {
+				$image	= CorsairMoons::SPHERE_BASTION;
+			}
+			// A moon over a planet of someone else (the mobile moon at a lair) takes the missions of its own owner.
+			$missions	= $this->galaxyData[$this->galaxyRow['planet']]['missions'];
+			if ($this->galaxyRow['m_owner'] != $this->galaxyRow['id_owner']) {
+				$missions	= $this->missions($this->galaxyRow['m_owner'] == $USER['id'], false);
+			}
 			$this->galaxyData[$this->galaxyRow['planet']]['moon']	= array(
 				'id'		=> $this->galaxyRow['m_id'],
 				'name'		=> htmlspecialchars($this->galaxyRow['m_name'], ENT_QUOTES, "UTF-8"),
+				'owner'		=> isset($this->galaxyRow['m_owner_name']) ? htmlspecialchars($this->galaxyRow['m_owner_name'], ENT_QUOTES, "UTF-8") : false,
+				'image'		=> $image,
+				// The Corsair spheres keep their look: no random turn
+				'turned'	=> $image === $this->galaxyRow['m_image'],
+				'arrival'	=> $away ? self::timeLeft($this->galaxyRow['m_arrival'] - TIMESTAMP) : false,
+				'missions'	=> $away ? array() : $missions,
 				'temp_min'	=> $this->galaxyRow['m_temp_min'], 
 				'diameter'	=> $this->galaxyRow['m_diameter'],
+				'size'		=> self::sphereSize('moon', $this->galaxyRow['m_diameter']),
 			);
 		}
 	}
 
 	protected function getPlanetData()
 	{
+		$image	= empty($this->galaxyRow['lair_tier']) ? $this->galaxyRow['image'] : Lairs::sphere($this->galaxyRow['image'], (int) $this->galaxyRow['id']);
+		// The home planet of the Corsair has its own sphere, which keeps its look
+		$home	= !empty($this->galaxyRow['class_corsair']) && $this->galaxyRow['id'] == $this->galaxyRow['id_planet'];
 		$this->galaxyData[$this->galaxyRow['planet']]['planet']	= array(
 			'id'			=> $this->galaxyRow['id'],
+			'size'			=> self::sphereSize('planet', $this->galaxyRow['diameter']),
 			'name'			=> htmlspecialchars($this->galaxyRow['name'], ENT_QUOTES, "UTF-8"),
-			'image'			=> $this->galaxyRow['image'],
+			'image'			=> $home ? CorsairMoons::SPHERE_HOME : $image,
+			'turned'		=> !$home,
 			'phalanx'		=> isModuleAvailable(MODULE_PHALANX) && ShowPhalanxPage::allowPhalanx($this->galaxyRow['galaxy'], $this->galaxyRow['system']),
 		);
 	}

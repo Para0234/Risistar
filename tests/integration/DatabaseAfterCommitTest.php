@@ -16,10 +16,7 @@ class DatabaseAfterCommitTest extends IntegrationTestCase
     {
         $this->requireDatabase();
 
-        $planet = self::$db->selectSingle('SELECT id, metal FROM %%PLANETS%% ORDER BY id ASC LIMIT 1;');
-        if (!$planet) {
-            $this->markTestSkipped('Need at least one planet in the database.');
-        }
+        $planet = $this->createPlayer()[1][0];
         $this->planetId = (int) $planet['id'];
         $this->metal = (float) $planet['metal'];
         $this->calls = [];
