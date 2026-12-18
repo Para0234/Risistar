@@ -1,4 +1,4 @@
-{block name="title" prepend}{if $officierView|default:'' == 'classes'}{$LNG.lm_classes|default:'Classes'}{else}{$LNG.lm_officiers}{/if}{/block}
+{block name="title" prepend}{if $officierView|default:'' == 'classes'}{$LNG.lm_classes|default:'Classes'}{elseif !empty($officerPages.officers)}{$LNG.lm_officiers}{else}{$LNG.of_dm_extras|default:'Bonus temporaires'}{/if}{/block}
 {block name="content"}
 {* Two pages: Classes (mode=classes) and Officiers (default). Without a view both are shown. *}
 {assign var=officierView value=$officierView|default:''}
