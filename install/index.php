@@ -16,14 +16,44 @@
  */
 
 define('MODE', 'INSTALL');
+/** Same minimum as composer.json. */
+define('INSTALL_PHP_VERSION', '8.1');
 define('ROOT_PATH', str_replace('\\', '/', dirname(dirname(__FILE__))) . '/');
 set_include_path(ROOT_PATH);
 chdir(ROOT_PATH);
 
+/** The steps open at each stage of an installation; none once the game has an administrator: only the upgrade is left. */
+const INSTALL_STEPS = array(
+	'empty'		=> array(2, 3, 4),
+	'connected'	=> array(5, 6),
+	'tables'	=> array(7, 8),
+	'installed'	=> array(),
+	'broken'	=> array(),
+);
+
+/** How far the installation is, read from config.php and the database. */
+function installStage(): string
+{
+	if (!is_file('includes/config.php') || filesize('includes/config.php') === 0) {
+		return 'empty';
+	}
+	try {
+		$db = Database::get();
+	} catch (Exception $e) {
+		return 'broken';
+	}
+	try {
+		$version = $db->selectSingle('SELECT dbVersion FROM %%SYSTEM%%;', array(), 'dbVersion');
+	} catch (Exception $e) {
+		return 'connected';
+	}
+	// Older tables come from a previous season, never from this installation.
+	return $version < DB_VERSION_REQUIRED || $db->selectSingle('SELECT COUNT(*) AS n FROM %%USERS%% WHERE authlevel = :admin;', array(':admin' => AUTH_ADM), 'n') ? 'installed' : 'tables';
+}
+
 require 'includes/common.php';
 $THEME->setUserTheme('gow');
-$LNG = new Language;
-$LNG->getUserAgentLanguage();
+$LNG = new Language('fr');
 $LNG->includeData(array('L18N', 'INGAME', 'INSTALL', 'CUSTOM'));
 
 $mode = HTTP::_GP('mode', '');
@@ -32,10 +62,9 @@ $template = new template();
 $template->setCaching(false);
 $template->assign(array(
 	'lang'       => $LNG->getLanguage(),
-	'Selector'   => $LNG->getAllowedLangs(false),
-	'title'      => $LNG['title_install'] . ' &bull; 2Moons',
+	'title'      => $LNG['title_install'] . ' · Risistar',
 	'header'     => $LNG['menu_install'],
-	'canUpgrade' => file_exists('includes/config.php') && filesize('includes/config.php') !== 0
+	'error'      => ''
 ));
 
 $enableInstallToolFile = 'includes/ENABLE_INSTALL_TOOL';
@@ -66,40 +95,7 @@ if (!is_file($enableInstallToolFile)) {
     $template->message($message, false, 0, true);
 	exit;
 }
-$language = HTTP::_GP('lang', '');
-
-if (!empty($language) && in_array($language, $LNG->getAllowedLangs())) {
-	setcookie('lang', $language);
-}
-
 switch ($mode) {
-	case 'ajax':
-		require 'includes/libs/ftp/ftp.class.php';
-		require 'includes/libs/ftp/ftpexception.class.php';
-		$LNG->includeData(array('ADMIN'));
-		$connectionConfig = array(
-			"host"     => $_GET['host'],
-			"username" => $_GET['user'],
-			"password" => $_GET['pass'],
-			"port"     => 21
-		);
-
-		try {
-			$ftp = FTP::getInstance();
-			$ftp->connect($connectionConfig);
-		}
-		catch (FTPException $error) {
-			exit($LNG['req_ftp_error_data']);
-		}
-		if (!$ftp->changeDir($_GET['path'])) {
-			exit($LNG['req_ftp_error_dir']);
-		}
-
-		$CHMOD = (php_sapi_name() == 'apache2handler') ? 0777 : 0755;
-		$ftp->chmod('cache', $CHMOD);
-		$ftp->chmod('includes', $CHMOD);
-		$ftp->chmod('install', $CHMOD);
-		break;
 	case 'upgrade':
 		// Willkommen zum Update page. Anzeige, von und zu geupdatet wird. Informationen, dass ein backup erstellt wird.
 
@@ -113,7 +109,6 @@ switch ($mode) {
 
         $updates = array();
 
-        $fileRevision = 0;
 
 		$directoryIterator = new DirectoryIterator(ROOT_PATH . 'install/migrations/');
 		/** @var $fileInfo DirectoryIterator */
@@ -128,11 +123,11 @@ switch ($mode) {
                 continue;
             }
 
-            $updates[$fileInfo->getPathname()] = makebr(str_replace('%PREFIX%', DB_PREFIX, file_get_contents($fileInfo->getPathname())));
+            $updates[$fileInfo->getFilename()] = str_replace('%PREFIX%', DB_PREFIX, file_get_contents($fileInfo->getPathname()));
 		}
 
 		$template->assign_vars(array(
-			'file_revision' => min(DB_VERSION_REQUIRED, $fileRevision),
+			'file_revision' => DB_VERSION_REQUIRED,
 			'sql_revision'  => $dbVersion,
             'updates'       => $updates,
 			'header'        => $LNG['menu_upgrade']
@@ -191,7 +186,6 @@ switch ($mode) {
         Cronjob::reCalculateCronjobs();
 
 		$template->assign_vars(array(
-			'update'   => !empty($fileList),
 			'revision' => $revision,
 			'header'   => $LNG['menu_upgrade'],
         ));
@@ -200,134 +194,39 @@ switch ($mode) {
 		break;
 	case 'install':
 		$step = HTTP::_GP('step', 0);
+		if (!in_array($step, INSTALL_STEPS[installStage()], true)) {
+			HTTP::redirectTo('index.php');
+		}
 		switch ($step) {
-			case 1:
-				if (isset($_POST['post'])) {
-					if (isset($_POST['accept'])) {
-						HTTP::redirectTo('index.php?mode=install&step=2');
-					}
-					else {
-						$template->assign(array(
-							'accept' => false
-                        ));
-					}
-				}
-				$template->show('ins_license.tpl');
-				break;
 			case 2:
-				$error = false;
-				$ftp   = false;
-				if (version_compare(PHP_VERSION, "5.3.0", ">=")) {
-					$PHP = "<span class=\"yes\">" . $LNG['reg_yes'] . ", v" . PHP_VERSION . "</span>";
-				}
-				else {
-					$PHP   = "<span class=\"no\">" . $LNG['reg_no'] . ", v" . PHP_VERSION . "</span>";
-					$error = true;
-				}
-
-				if (class_exists('PDO') && in_array('mysql', PDO::getAvailableDrivers())) {
-					$pdo = "<span class=\"yes\">" . $LNG['reg_yes'] . "</span>";
-				}
-				else {
-					$pdo   = "<span class=\"no\">" . $LNG['reg_no'] . "</span>";
-					$error = true;
-				}
-				if (function_exists('json_encode')) {
-					$json = "<span class=\"yes\">" . $LNG['reg_yes'] . "</span>";
-				}
-				else {
-					$json  = "<span class=\"no\">" . $LNG['reg_no'] . "</span>";
-					$error = true;
-				}
-				if (function_exists('ini_set')) {
-					$iniset = "<span class=\"yes\">" . $LNG['reg_yes'] . "</span>";
-				}
-				else {
-					$iniset = "<span class=\"no\">" . $LNG['reg_no'] . "</span>";
-					$error  = true;
-				}
-				if (!ini_get('register_globals')) {
-					$global = "<span class=\"yes\">" . $LNG['reg_yes'] . "</span>";
-				}
-				else {
-					$global = "<span class=\"no\">" . $LNG['reg_no'] . "</span>";
-					$error  = true;
-				}
-				if (!extension_loaded('gd')) {
-					$gdlib = "<span class=\"no\">" . $LNG['reg_no'] . "</span>";
-				}
-				else {
-					$gdVerion = '0.0.0';
-					if (function_exists('gd_info')) {
-						$temp  = gd_info();
-						$match = array();
-						if (preg_match('!([0-9]+\.[0-9]+(?:\.[0-9]+)?)!', $temp['GD Version'], $match)) {
-							if (preg_match('/^[0-9]+\.[0-9]+$/', $match[1])) {
-								$match[1] .= '.0';
-							}
-							$gdVerion = $match[1];
-						}
-					}
-					$gdlib = "<span class=\"yes\">" . $LNG['reg_yes'] . ", v" . $gdVerion . "</span>";
-				}
+				// [label, works, required, state when it does not]
+				$checks = array(
+					array(sprintf($LNG['req_php'], INSTALL_PHP_VERSION), version_compare(PHP_VERSION, INSTALL_PHP_VERSION, '>='), true, PHP_VERSION),
+					array($LNG['req_pdo'], class_exists('PDO') && in_array('mysql', PDO::getAvailableDrivers()), true, $LNG['req_missing']),
+					array($LNG['req_gd'], extension_loaded('gd'), false, $LNG['req_missing']),
+				);
 				clearstatcache();
-				if (file_exists(ROOT_PATH . "includes/config.php") || @touch(ROOT_PATH . "includes/config.php")) {
-					if (is_writable(ROOT_PATH . "includes/config.php")) {
-						$chmod = "<span class=\"yes\"> - " . $LNG['reg_writable'] . "</span>";
-					}
-					else {
-						$chmod = " - <span class=\"no\">" . $LNG['reg_not_writable'] . "</span>";
-						$error = true;
-						$ftp   = true;
-					}
-					$config = "<tr><td class=\"transparent left\"><p>" . sprintf($LNG['reg_file'], 'includes/config.php') . "</p></td><td class=\"transparent\"><span class=\"yes\">" . $LNG['reg_found'] . "</span>" . $chmod . "</td></tr>";
+				foreach (array('cache/', 'cache/templates/', 'cache/sessions/', 'includes/') as $dir) {
+					$found = file_exists(ROOT_PATH . $dir) || @mkdir(ROOT_PATH . $dir);
+					$checks[] = array(sprintf($LNG['req_writable'], $dir), $found && is_writable(ROOT_PATH . $dir), true, $LNG[$found ? 'req_not_writable' : 'req_missing']);
 				}
-				else {
-					$config = "<tr><td class=\"transparent left\"><p>" . sprintf($LNG['reg_file'], 'includes/config.php') . "</p></td><td class=\"transparent\"><span class=\"no\">" . $LNG['reg_not_found'] . "</span></td></tr>";
-					$error  = true;
-					$ftp    = true;
+				$found = file_exists(ROOT_PATH . 'includes/config.php') || @touch(ROOT_PATH . 'includes/config.php');
+				$checks[] = array(sprintf($LNG['req_writable'], 'includes/config.php'), $found && is_writable(ROOT_PATH . 'includes/config.php'), true, $LNG[$found ? 'req_not_writable' : 'req_missing']);
+
+				$ready = true;
+				foreach ($checks as &$check) {
+					list($label, $ok, $required, $problem) = $check;
+					$ready = $ready && ($ok || !$required);
+					$check = array('label' => $label, 'ok' => $ok, 'required' => $required, 'state' => $ok ? $LNG['req_ok'] : $problem);
 				}
-				$directories = array('cache/', 'cache/templates/', 'cache/sessions/', 'includes/');
-				$dirs        = "";
-				foreach ($directories as $dir) {
-					if (file_exists(ROOT_PATH . $dir) || @mkdir(ROOT_PATH . $dir)) {
-						if (is_writable(ROOT_PATH . $dir)) {
-							$chmod = "<span class=\"yes\"> - " . $LNG['reg_writable'] . "</span>";
-						} else {
-							$chmod = " - <span class=\"no\">" . $LNG['reg_not_writable'] . "</span>";
-							$error = true;
-							$ftp = true;
-						}
-						$dirs .= "<tr><td class=\"transparent left\"><p>" . sprintf($LNG['reg_dir'], $dir) . "</p></td><td class=\"transparent\"><span class=\"yes\">" . $LNG['reg_found'] . "</span>" . $chmod . "</td></tr>";
-					}
-					else {
-						$dirs .= "<tr><td class=\"transparent left\"><p>" . sprintf($LNG['reg_dir'], $dir) . "</p></td><td class=\"transparent\"><span class=\"no\">" . $LNG['reg_not_found'] . "</span></td></tr>";
-					}
-				}
-				if ($error == false) {
-					$done = '<tr class="noborder"><td colspan="2" class="transparent"><a href="index.php?mode=install&step=3"><button style="cursor: pointer;">' . $LNG['continue'] . '</button></a></td></tr>';
-				}
-				else {
-					$done = '';
-				}
-				$template->assign(array(
-					'dir'    => $dirs,
-					'json'   => $json,
-					'done'   => $done,
-					'config' => $config,
-					'gdlib'  => $gdlib,
-					'PHP'    => $PHP,
-					'pdo'    => $pdo,
-					'ftp'    => $ftp,
-					'iniset' => $iniset,
-					'global' => $global));
+				unset($check);
+				$template->assign(array('checks' => $checks, 'ready' => $ready));
 				$template->show('ins_req.tpl');
 				break;
 			case 3:
                 $template->assign(array(
                     'host'     => getenv('DB_HOST'),
                     'user'     => getenv('DB_USER'),
-                    'password' => getenv('DB_PASSWORD'),
                     'dbname'   => getenv('DB_NAME'),
                 ));
 				$template->show('ins_form.tpl');
@@ -335,9 +234,10 @@ switch ($mode) {
 			case 4:
 				$host   = HTTP::_GP('host', '');
 				$port   = HTTP::_GP('port', 3306);
-				$user   = HTTP::_GP('user', '', true);
-				$userpw = HTTP::_GP('passwort', '', true);
-				$dbname = HTTP::_GP('dbname', '', true);
+				// As typed: HTTP::_GP would turn the & or the quotes of a password into HTML entities.
+				$user   = trim((string) ($_POST['user'] ?? ''));
+				$userpw = (string) ($_POST['passwort'] ?? '');
+				$dbname = trim((string) ($_POST['dbname'] ?? ''));
 				$prefix = HTTP::_GP('prefix', 'uni1_');
 				$template->assign(array(
 					'host'   => $host,
@@ -345,76 +245,42 @@ switch ($mode) {
 					'user'   => $user,
 					'dbname' => $dbname,
 					'prefix' => $prefix,));
+				$error = '';
+				$detail = '';
 				if (empty($dbname)) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_db_no_dbname'],));
-					$template->show('ins_step4.tpl');
-					exit;
+					$error = $LNG['step2_db_no_dbname'];
+				} elseif (strlen($prefix) > 36) {
+					$error = $LNG['step2_db_too_long'];
+				} elseif (!preg_match('/^(?:[a-z_][a-z0-9_]*)?$/iD', $prefix)) {
+					$error = $LNG['step2_prefix_invalid'];
+				} elseif (!(@touch(ROOT_PATH . 'includes/config.php') && is_writable(ROOT_PATH . 'includes/config.php'))) {
+					$error = $LNG['step2_conf_op_fail'];
+				} else {
+					$blowfish = substr(str_shuffle('./0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 0, 22);
+					// The values go between single quotes: a password may hold a quote or a backslash.
+					$values = array_map(static function ($value) {
+						return addcslashes((string) $value, "'\\");
+					}, array($host, $port, $user, $userpw, $dbname, $prefix, $blowfish));
+					file_put_contents(ROOT_PATH . 'includes/config.php', vsprintf(file_get_contents('includes/config.sample.php'), $values));
+					try {
+						if (Database::get()->nativeQuery("SHOW TABLES LIKE '" . addcslashes($prefix, '_') . "%';")) {
+							$error = $LNG['step2_db_not_empty'];
+						}
+					} catch (Exception $e) {
+						$error = $LNG['step2_db_con_fail'];
+						$detail = $e->getMessage();
+					}
+					if ($error !== '') {
+						unlink(ROOT_PATH . 'includes/config.php');
+					}
 				}
-				if (strlen($prefix) > 36) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_db_too_long'],));
-					$template->show('ins_step4.tpl');
-					exit;
-				}
-				if (strspn($prefix, '-./\\') !== 0) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_prefix_invalid'],));
-					$template->show('ins_step4.tpl');
-					exit;
-				}
-				if (preg_match('!^[0-9]!', $prefix) !== 0) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_prefix_invalid'],));
-					$template->show('ins_step4.tpl');
-					exit;
-				}
-				if (is_file(ROOT_PATH . "includes/config.php") && filesize(ROOT_PATH . "includes/config.php") != 0) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_config_exists'],));
-					$template->show('ins_step4.tpl');
-					exit;
-				}
-				@touch(ROOT_PATH . "includes/config.php");
-				if (!is_writable(ROOT_PATH . "includes/config.php")) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_conf_op_fail'],));
-					$template->show('ins_step4.tpl');
-					exit;
-				}
-				$database                 = array();
-				$database['host']         = $host;
-				$database['port']         = $port;
-				$database['user']         = $user;
-				$database['userpw']       = $userpw;
-				$database['databasename'] = $dbname;
-				$database['tableprefix']  = $prefix;
-				$blowfish = substr(str_shuffle('./0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'), 0, 22);
-				file_put_contents(ROOT_PATH . 'includes/config.php', sprintf(file_get_contents('includes/config.sample.php'), $host, $port, $user, $userpw, $dbname, $prefix, $blowfish));
-				try {
-					Database::get();
-				}
-				catch (Exception $e) {
-					$template->assign(array(
-						'class'   => 'fatalerror',
-						'message' => $LNG['step2_db_con_fail'] . '</p><p>' . $e->getMessage(),));
-					$template->show('ins_step4.tpl');
-
-					unlink(ROOT_PATH . 'includes/config.php');
+				if ($error !== '') {
+					$template->assign(array('error' => $error, 'detail' => $detail));
+					$template->show('ins_form.tpl');
 					exit;
 				}
 				@touch(ROOT_PATH . "includes/error.log");
-				$template->assign(array(
-					'class'   => 'noerror',
-					'message' => $LNG['step2_db_done'],));
-				$template->show('ins_step4.tpl');
-				exit;
+				HTTP::redirectTo('index.php?mode=install&step=5');
 				break;
 			case 5:
 				$template->show('ins_step5.tpl');
@@ -439,7 +305,9 @@ switch ($mode) {
 
 				$installVersion = implode('.', $installVersion);
 				try {
-					$db->query(str_replace(array(
+					// One statement at a time: in a single query, only an error in the first one would be seen.
+					require_once ROOT_PATH.'scripts/split_sql_statements.php';
+					foreach (splitSqlStatements(str_replace(array(
 						'%PREFIX%',
 						'%VERSION%',
 						'%REVISION%',
@@ -449,7 +317,9 @@ switch ($mode) {
 						$installVersion,
 						$installRevision,
                         DB_VERSION_REQUIRED
-					), $installSQL));
+					), $installSQL)) as $statement) {
+						$db->nativeQuery($statement);
+					}
 
 					$config = Config::get(Universe::current());
 					$config->timezone			= @date_default_timezone_get();
@@ -467,24 +337,22 @@ switch ($mode) {
 				catch (Exception $e) {
 					require 'includes/config.php';
 					@unlink('includes/config.php');
-					$error = $e->getMessage();
 					$template->assign(array(
 						'host'    => $database['host'],
 						'port'    => $database['port'],
 						'user'    => $database['user'],
 						'dbname'  => $database['databasename'],
 						'prefix'  => $database['tableprefix'],
-						'class'   => 'fatalerror',
-						'message' => $LNG['step3_db_error'] . '</p><p>' . $error,
+						'error'   => $LNG['step3_db_error'],
+						'detail'  => $e->getMessage(),
 					));
-					$template->show('ins_step4.tpl');
+					$template->show('ins_form.tpl');
 					exit;
 				}
 				break;
 			case 7:
                 $template->assign(array(
                     'name'     => getenv('ADMIN_NAME'),
-                    'password' => getenv('ADMIN_PASSWORD'),
                     'mail'     => getenv('ADMIN_MAIL'),
                 ));
 				$template->show('ins_acc.tpl');
@@ -501,11 +369,11 @@ switch ($mode) {
 
 				if (empty($username) || empty($password) || empty($mail)) {
 					$template->assign(array(
-						'message' 	=> $LNG['step8_need_fields'],
-						'username'	=> $username,
+						'error'		=> $LNG['step8_need_fields'],
+						'name'		=> $username,
 						'mail'		=> $mail,
 					));
-					$template->show('ins_step8error.tpl');
+					$template->show('ins_acc.tpl');
 					exit;
 				}
 
@@ -526,15 +394,13 @@ switch ($mode) {
 				$session->adminAccess	= 1;
 
 				@unlink($enableInstallToolFile);
+				$template->assign('unlocked', is_file($enableInstallToolFile));
 				$template->show('ins_step8.tpl');
 				break;
 		}
 		break;
 	default:
-		$template->assign(array(
-			'intro_text'    => $LNG['intro_text'],
-			'intro_welcome' => $LNG['intro_welcome'],
-			'intro_install' => $LNG['intro_install'],));
+		$template->assign('stage', installStage());
 		$template->show('ins_intro.tpl');
 		break;
 }

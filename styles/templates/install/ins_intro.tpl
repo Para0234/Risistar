@@ -1,24 +1,18 @@
-{include file="ins_header.tpl"}
-<tr>
-	<td colspan="2">
-		<div id="lang" align="right">{$LNG.intro_lang}:&nbsp;<select id="lang" name="lang" onchange="document.location = '?lang='+$(this).val();">{html_options options=$Selector selected=$lang}</select></div>
-		<div id="main" align="left">
-			<h2>{$LNG.intro_welcome}</h2>
-			<p>{$LNG.intro_text}</p>
-		</div><br><a href="index.php?mode=install&amp;step=2"><button style="cursor: pointer;">{$LNG.continue}</button></a>
-	</td>
-</tr>
-{if $canUpgrade}
-<tr>
-	<th colspan="3">{$LNG.menu_upgrade}</th>
-</tr>
-<tr>
-	<td colspan="2">
-		<div id="main" align="left">
-			<h2>{$LNG.intro_upgrade_head}</h2>
-			<p>{$LNG.intro_upgrade_text}</p>
-		</div><br><a href="index.php?mode=upgrade"><button style="cursor: pointer;">{$LNG.continueUpgrade}</button></a>
-	</td>
-</tr>
-{/if}
+{include file="ins_header.tpl" stage=0}
+	{if $stage === 'installed'}
+	<h1>{$LNG.intro_upgrade_head}</h1>
+	<p>{$LNG.intro_upgrade_text}</p>
+	<a class="button" href="index.php?mode=upgrade">{$LNG.continueUpgrade}</a>
+	<p class="hint">{$LNG.intro_reinstall}</p>
+	{elseif $stage === 'broken'}
+	<h1>{$LNG.intro_broken_head}</h1>
+	<p>{$LNG.intro_broken_text}</p>
+	{elseif $stage === 'empty'}
+	<h1>{$LNG.intro_welcome}</h1>
+	<p>{$LNG.intro_text}</p>
+	<a class="button" href="index.php?mode=install&amp;step=2">{$LNG.intro_install}</a>
+	{else}
+	<h1>{$LNG.intro_resume_head}</h1>
+	<a class="button" href="index.php?mode=install&amp;step={if $stage === 'tables'}7{else}5{/if}">{$LNG.continue}</a>
+	{/if}
 {include file="ins_footer.tpl"}

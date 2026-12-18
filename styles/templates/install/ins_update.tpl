@@ -1,22 +1,16 @@
 {include file="ins_header.tpl"}
-<tr>
-	<td colspan="2">
-		<div id="main">
-			<h2 class="left">{$LNG.upgrade_intro_welcome}</h2>
-			{if !empty($updates)}
-				<form action="?mode=doupgrade" method="POST">
-					<p class="left">{sprintf($LNG.upgrade_available,$sql_revision,$file_revision)}</p>
-
-					{foreach $updates as $file => $content}
-						<div><p class="left">{$file}</p><div style="border: 1px solid #1C1F23; padding: 5px 10px; margin: 5px 10px;" class="left">{$content}</div></div>
-					{/foreach}
-					<p><input type="submit" value="{$LNG.continue}"></p>
-				</form>
-			{else}
-				<p class="left">{sprintf($LNG.upgrade_notavailable,$sql_revision)}</p>
-				<p><a href="index.php"><button style="cursor: pointer;">{$LNG.upgrade_back}</button></a></p>
-			{/if}
-		</div>
-	</td>
-</tr>
+	{if !empty($updates)}
+	<h1>{$LNG.upgrade_intro_welcome}</h1>
+	<p>{sprintf($LNG.upgrade_available,$sql_revision,$file_revision)}</p>
+	{foreach $updates as $file => $content}
+	<details><summary>{$file}</summary><pre>{$content|escape}</pre></details>
+	{/foreach}
+	<form action="index.php?mode=doupgrade" method="post" onsubmit="this.querySelector('button').disabled = true">
+		<button class="button">{$LNG.upgrade_start}</button>
+	</form>
+	{else}
+	<h1>{$LNG.upgrade_uptodate}</h1>
+	<p>{sprintf($LNG.upgrade_notavailable,$sql_revision)}</p>
+	<a class="button" href="../index.php">{$LNG.upgrade_back}</a>
+	{/if}
 {include file="ins_footer.tpl"}
