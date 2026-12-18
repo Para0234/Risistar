@@ -572,7 +572,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		if ($link !== '') {
 			require_once 'includes/pages/game/ShowRaportPage.class.php';
 			preg_match('/(?:^|[?&](?:raport|rid|report)=)([a-f0-9]{32})(?:$|[&#])/i', $link, $match);
-			$report = isset($match[1]) ? ShowRaportPage::forSimulator($match[1], $USER) : null;
+			$report = isset($match[1]) ? ShowRaportPage::visibleReport($match[1], $USER) : null;
 			if (!empty($report['rounds'][0])) {
 				$rid = $match[1];
 				[$initial, $real] = self::replay($report, $allowed);

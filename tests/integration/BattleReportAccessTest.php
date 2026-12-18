@@ -184,12 +184,23 @@ class BattleReportAccessTest extends GamePageTestCase
         $this->assertSame('r', $this->assigned['Raport']['result']);
     }
 
+    public function testTheFleetMapFollowsTheReportRules(): void
+    {
+        require_once self::rootPath() . 'includes/classes/FleetMap.class.php';
+        $this->loseInTheFirstRound(TIMESTAMP);
+        self::$db->delete('DELETE FROM %%TOPKB%% WHERE rid = :id;', [':id' => $this->reportId]);
+
+        $this->assertArrayHasKey('refused', \FleetMap::fight($this->reportId, ['authlevel' => AUTH_ADM] + $this->users[0]));
+        $this->assertArrayNotHasKey('refused', \FleetMap::fight($this->reportId, ['authlevel' => AUTH_ADM] + $this->users[1]));
+        $this->assertArrayNotHasKey('refused', \FleetMap::fight($this->reportId, ['authlevel' => AUTH_ADM] + $this->users[2]));
+    }
+
     private function loseInTheFirstRound(int $time): void
     {
         self::$db->update('UPDATE %%RW%% SET raport = :report, time = :time WHERE rid = :id;', [
             ':id' => $this->reportId,
             ':time' => $time,
-            ':report' => serialize(['time' => $time, 'result' => 'r', 'rounds' => [[], []],
+            ':report' => serialize(['time' => $time, 'result' => 'r', 'units' => [0, 0], 'rounds' => [[], []],
                 'debris' => [901 => 0, 902 => 0], 'steal' => [901 => 0, 902 => 0, 903 => 0]]),
         ]);
         $this->addToBattleHall($this->reportId, $time, 100);
