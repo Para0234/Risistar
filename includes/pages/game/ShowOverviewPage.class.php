@@ -94,8 +94,9 @@ class ShowOverviewPage extends AbstractGamePage
 		} elseif (CorsairMoons::away($moon)) {
 			$text = sprintf($LNG['cm_event_coming'], $corsair, $name, $coords);
 		} else {
-			$text = sprintf($LNG['cm_event_over'], $corsair, $name, $coords,
-				_date($LNG['php_tdformat'], $moon['moon_arrival'], $USER['timezone']));
+			// A moon that never moved since it was placed has no arrival.
+			$text = sprintf($LNG['cm_event_over'], $corsair, $name, $coords, empty($moon['moon_arrival']) ? ''
+				: sprintf($LNG['cm_event_since'], _date($LNG['php_tdformat'], $moon['moon_arrival'], $USER['timezone'])));
 		}
 		return array(
 			'text'			=> '<span class="flight '.$class.'">'.$text.'</span>',
