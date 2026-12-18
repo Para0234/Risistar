@@ -83,15 +83,15 @@ class CorsairStatsTest extends GamePageTestCase
         $this->assertEquals(range(1, $listed), array_column($ranks, 'total_rank'));
     }
 
-    public function testTheCorsairAccountIsListedLastWithoutPointsAndCountsAsNoPlayer(): void
+    public function testTheCorsairAccountIsListedAfterRankedPlayersWithoutPointsAndCountsAsNoPlayer(): void
     {
         $onchbot = self::$classPlayers[static::class][2];
         $row = self::$db->selectSingle('SELECT total_points, total_rank FROM %%STATPOINTS%% WHERE id_owner = :id AND stat_type = 1;',
             [':id' => $onchbot]);
         $this->assertNotFalse($row, 'the Corsair account is in the ranking');
         $this->assertEquals(0, $row['total_points']);
-        $last = self::$db->selectSingle('SELECT MAX(total_rank) AS n FROM %%STATPOINTS%% WHERE universe = 1 AND stat_type = 1;', [], 'n');
-        $this->assertEquals($last, $row['total_rank']);
+        $players = self::$db->selectSingle('SELECT users_amount FROM %%CONFIG%% WHERE uni = 1;', [], 'users_amount');
+        $this->assertGreaterThan($players, $row['total_rank']);
     }
 
     public function testCorsairCanOpenTheGalaxy(): void

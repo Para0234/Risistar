@@ -32,6 +32,17 @@ class statbuilder
 			|| !empty($user['bana']) || !empty($user['class_corsair']);
 	}
 
+	public static function unrankedRole(array $user): string
+	{
+		if (!empty($user['class_corsair'])) {
+			return 'corsair';
+		}
+		if ($user['authlevel'] >= AUTH_ADM) {
+			return 'admin';
+		}
+		return $user['authlevel'] > AUTH_USR ? 'staff' : 'banned';
+	}
+
 	function __construct()
 	{
 		$this->starttime   	= microtime(true);
@@ -303,23 +314,29 @@ class statbuilder
 	{
 		foreach($this->Unis as $uni)
 		{
+			$last = '';
+			foreach (['corsair', 'staff', 'admin', 'banned'] as $index => $role) {
+				$ids = $this->unrankedIds[$uni][$role] ?? [];
+				if ($ids) {
+					$last .= ' WHEN id_owner IN ('.implode(',', $ids).') THEN '.($index + 1);
+				}
+			}
+			$last = $last ? 'CASE'.$last.' ELSE 0 END, ' : '';
 			foreach(array('tech', 'build', 'defs', 'fleet', 'total') as $type)
 			{
 				Database::get()->nativeQuery('SELECT @i := 0;');
 
-				$last = empty($this->unrankedIds[$uni]) ? '' : 'id_owner IN ('.implode(',', array_map('intval', $this->unrankedIds[$uni])).') ASC, ';
 				$sql = 'UPDATE %%STATPOINTS_BUILD%% SET '.$type.'_rank = (SELECT @i := @i + 1)
-				WHERE universe = :uni AND stat_type = :type
-				ORDER BY '.$last.$type.'_points DESC, id_owner ASC;';
-
-				Database::get()->update($sql, array(
+				WHERE universe = :uni AND stat_type = :type ORDER BY ';
+				$order = $type.'_points DESC, id_owner ASC;';
+				Database::get()->update($sql.$last.$order, array(
 					':uni'	=> $uni,
 					':type'	=> 1,
 				));
 
 				Database::get()->nativeQuery('SELECT @i := 0;');
 
-				Database::get()->update($sql, array(
+				Database::get()->update($sql.$order, array(
 					':uni'	=> $uni,
 					':type'	=> 2,
 				));
@@ -372,7 +389,7 @@ class statbuilder
 				
 			if (self::unranked($UserData))
 			{
-				$this->unrankedIds[$UserData['universe']][] = (int) $UserData['id'];
+				$this->unrankedIds[$UserData['universe']][self::unrankedRole($UserData)][] = (int) $UserData['id'];
 				$FinalSQL  .= "(".$UserData['id'].",".$UserData['ally_id'].",1,".$UserData['universe'].",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0), ";
 				continue;
 			}

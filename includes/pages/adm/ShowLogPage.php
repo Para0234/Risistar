@@ -109,6 +109,9 @@ function ShowLogDetail() {
 		'stat_settings' 	=> $LNG['cs_point_per_resources_used'],
 		'stat' 				=> $LNG['cs_points_to_zero'],
 		'stat_update_time' 	=> $LNG['cs_time_between_updates'],
+		'ranking_corsair' => $LNG['ranking_corsair'],
+		'ranking_staff' => $LNG['ranking_staff'],
+		'ranking_admin' => $LNG['ranking_admin'],
 		'stat_level' 		=> $LNG['cs_access_lvl'],
 		
 		'capaktiv' 		=> $LNG['se_recaptcha_active'],

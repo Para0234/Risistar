@@ -11,13 +11,16 @@
       <td><input type="text" name="stat_settings" value="{$stat_settings}"></td>
     </tr>
     <tr>
-      <td>{$cs_points_to_zero}</td>
-      <td>{html_options name=stat options=$Selector selected=$stat}</td>
+      <td>{$LNG.cs_access_lvl}</td>
+      <td>{html_options name=stat_level options=$LNG.cs_rank_levels selected=$stat_level}</td>
     </tr>
+    <tr><th colspan="2">{$LNG.cs_rank_visibility}</th></tr>
+    {foreach $roleSettings as $key => $value}
     <tr>
-      <td>{$cs_access_lvl}</td>
-      <td><input type="text" name="stat_level" value="{$stat_level}"></td>
+      <td>{$LNG[$key]}</td>
+      <td>{html_options name=$key options=$LNG.cs_rank_display selected=$value}</td>
     </tr>
+    {/foreach}
     <tr>
       <td colspan="2"><input type="submit" value="{$cs_save_changes}"></td>
     </tr>
