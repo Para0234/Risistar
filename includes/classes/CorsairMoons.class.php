@@ -108,22 +108,52 @@ class CorsairMoons
 			if (self::away($moon)) {
 				throw new DomainException('cm_away');
 			}
-			// Fleets on their way to the moon, back to it or holding there would lose it.
-			if ($db->selectSingle('SELECT 1 AS busy FROM %%FLEETS%% WHERE fleet_start_id = :id OR fleet_end_id = :id LIMIT 1;',
-				[':id' => $moonId], 'busy')) {
-				throw new DomainException('cm_fleets');
-			}
 			$stop = $db->selectSingle('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 				FROM %%PLANETS%% p WHERE p.id = :target AND '.self::STOP.' FOR UPDATE;',
 				[':target' => $targetId] + self::stopParams($user));
 			if (!$stop) {
 				throw new DomainException('cm_bad_target');
 			}
+			self::recallIncoming($moonId, $user);
 			self::send($moonId, $user, $stop);
 			$db->commit();
 		} catch (Throwable $e) {
 			$db->rollBack();
 			throw $e;
+		}
+	}
+
+	/** Called inside move(), with the moon locked against new dispatches. */
+	private static function recallIncoming(int $moonId, array $user): void
+	{
+		// Recall ACS participants (2) before the leader (1), whose recall dissolves the group.
+		$flights = Database::get()->select('SELECT fleet_id, fleet_owner, fleet_mess, fleet_mission, fleet_start_id,
+			fleet_start_time, fleet_end_galaxy, fleet_end_system, fleet_end_planet
+			FROM %%FLEETS%% WHERE fleet_start_id = :moon OR (fleet_end_id = :moon AND fleet_mess != :return)
+			ORDER BY fleet_mission DESC, fleet_id FOR UPDATE;', [':moon' => $moonId, ':return' => FLEET_RETURN]);
+		foreach ($flights as $flight) {
+			if ($flight['fleet_start_id'] == $moonId || $flight['fleet_owner'] == $user['id']
+				|| $flight['fleet_mess'] != FLEET_OUTWARD || $flight['fleet_start_time'] <= TIMESTAMP
+				|| $flight['fleet_mission'] == 10) {
+				throw new DomainException('cm_fleets');
+			}
+		}
+
+		$notified = [];
+		foreach ($flights as $flight) {
+			$owner = (int) $flight['fleet_owner'];
+			if (!FleetFunctions::SendFleetBack(['id' => $owner], $flight['fleet_id'])) {
+				throw new DomainException('cm_fleets');
+			}
+			if (isset($notified[$owner])) {
+				continue;
+			}
+			$notified[$owner] = true;
+			$lang = Database::get()->selectSingle('SELECT lang FROM %%USERS%% WHERE id = :id;', [':id' => $owner], 'lang');
+			$lng = new Language($lang);
+			$lng->includeData(['L18N', 'INGAME']);
+			$text = sprintf($lng['cm_recall'], $flight['fleet_end_galaxy'], $flight['fleet_end_system'], $flight['fleet_end_planet']);
+			PlayerUtil::sendMessage($owner, 0, $lng['cm_mobile'], MessageKind::FLEET_TYPE, $lng['cm_mobile'], $text, TIMESTAMP, null, 1, $user['universe']);
 		}
 	}
 

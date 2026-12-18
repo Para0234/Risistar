@@ -46,9 +46,38 @@ class CorsairMoonsTest extends MoonDestructionTestCase
         parent::tearDown();
     }
 
-    public function testMoveIsRefusedWhileAFleetFliesToTheMoonOrBackToIt(): void
+    public function testDepartureTurnsBackIncomingShipsAndNotifiesTheirOwnerOnce(): void
+    {
+        $attack = $this->sendFleet(1, [204 => 2], TIMESTAMP + 600);
+        $spy = $this->sendFleet(6, [210 => 1], TIMESTAMP + 300);
+        $before = $this->messageCount($attack['fleet_owner']);
+        foreach ([$attack, $spy] as $fleet) {
+            self::$db->update('UPDATE %%FLEETS%% SET start_time = :start WHERE fleet_id = :id;',
+                [':start' => TIMESTAMP - 70, ':id' => $fleet['fleet_id']]);
+        }
+        CorsairMoons::move($this->owner, (int) $this->target['id'], (int) $this->stop['id']);
+        foreach ([$attack, $spy] as $fleet) {
+            $row = self::$db->selectSingle('SELECT f.*, e.time AS due FROM %%FLEETS%% f JOIN %%FLEETS_EVENT%% e
+                ON e.fleetID = f.fleet_id WHERE f.fleet_id = :id;', [':id' => $fleet['fleet_id']]);
+            $this->assertEquals(FLEET_RETURN, $row['fleet_mess']);
+            $this->assertEquals(TIMESTAMP + 70, $row['fleet_end_time']);
+            $this->assertEquals($row['fleet_end_time'], $row['due']);
+            $this->assertSame($fleet['fleet_array'], $row['fleet_array']);
+        }
+        $this->assertSame($before + 1, $this->messageCount($attack['fleet_owner']));
+    }
+
+    public function testDepartureCannotDodgeAnImpactAlreadyDue(): void
+    {
+        $this->sendFleet(1, [204 => 1], TIMESTAMP);
+        $this->assertMoveRefused('cm_fleets');
+    }
+
+    public function testMoveIsRefusedWhileAnOwnersFleetFliesToTheMoonOrBackToIt(): void
     {
         $toMoon = $this->sendFleet(3, [202 => 1], TIMESTAMP + 1000);
+        self::$db->update('UPDATE %%FLEETS%% SET fleet_owner = :owner WHERE fleet_id = :id;',
+            [':owner' => $this->owner['id'], ':id' => $toMoon['fleet_id']]);
         $this->assertMoveRefused('cm_fleets');
 
         self::$db->delete('DELETE FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $toMoon['fleet_id']]);
