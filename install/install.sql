@@ -233,6 +233,9 @@ CREATE TABLE `%PREFIX%config` (
   `stat` tinyint(3) UNSIGNED NOT NULL DEFAULT '0',
   `stat_level` tinyint(3) UNSIGNED NOT NULL DEFAULT '2',
   `stat_last_update` int(11) NOT NULL DEFAULT '0',
+  `ranking_corsair` tinyint unsigned NOT NULL DEFAULT 0,
+  `ranking_staff` tinyint unsigned NOT NULL DEFAULT 0,
+  `ranking_admin` tinyint unsigned NOT NULL DEFAULT 0,
   `ranking_draw_points` bigint unsigned NOT NULL DEFAULT 0,
   `ranking_draw_date` varchar(10) NOT NULL DEFAULT '',
   `stat_settings` int(11) UNSIGNED NOT NULL DEFAULT '1000',
@@ -1117,7 +1120,7 @@ CREATE TABLE `%PREFIX%system` (
 --
 
 INSERT INTO `%PREFIX%system` (`dbVersion`) VALUES
-(10);
+(11);
 
 CREATE TABLE `%PREFIX%placement_zones` (
   `universe` tinyint unsigned NOT NULL,

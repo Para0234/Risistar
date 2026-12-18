@@ -51,7 +51,8 @@ function ShowStatsPage()
 					$error = $LNG['cs_draw_invalid'] ?? 'Invalid minimum or date.';
 				}
 			}
-		} elseif (isset($_POST['stat_settings'], $_POST['stat'], $_POST['stat_level'])) {
+		} elseif (isset($_POST['stat_settings'], $_POST['stat_level'])) {
+			$level = AdminInput::number('stat_level', AUTH_ADM);
 			$config_before = [
 				'stat_settings' => $config->stat_settings,
 				'stat' => $config->stat,
@@ -59,9 +60,13 @@ function ShowStatsPage()
 			];
 			$config_after = [
 				'stat_settings' => AdminInput::number('stat_settings', 4294967295, 1),
-				'stat' => AdminInput::number('stat', 2),
-				'stat_level' => AdminInput::number('stat_level', 255),
+				'stat' => $level ? 1 : 0,
+				'stat_level' => $level ?: AUTH_MOD,
 			];
+			foreach (['ranking_corsair', 'ranking_staff', 'ranking_admin'] as $key) {
+				$config_before[$key] = $config->$key;
+				$config_after[$key] = AdminInput::number($key, 2);
+			}
 		}
 	}
 
@@ -91,16 +96,18 @@ function ShowStatsPage()
 		'drawDate' => $config->ranking_draw_date,
 		'drawToday' => $today,
 		'drawLimit' => RankingDraw::MAX_POINTS,
-		'stat_level'						=> $config->stat_level,
-		'stat'								=> $config->stat,
-		'stat_settings'						=> $config->stat_settings,
-		'cs_access_lvl'						=> $LNG['cs_access_lvl'],
-		'cs_points_to_zero'					=> $LNG['cs_points_to_zero'],
+		'stat_level' => $config->stat ? ($config->stat_level == AUTH_OPS ? AUTH_ADM : $config->stat_level) : 0,
+		'stat_settings' => $config->stat_settings,
+		'roleSettings' => [
+			'ranking_corsair' => $config->ranking_corsair,
+			'ranking_staff' => $config->ranking_staff,
+			'ranking_admin' => $config->ranking_admin,
+		],
 		'cs_point_per_resources_used'		=> $LNG['cs_point_per_resources_used'],
 		'cs_title'							=> $LNG['cs_title'],
 		'cs_resources'						=> $LNG['cs_resources'],
 		'cs_save_changes'					=> $LNG['cs_save_changes'],
-		'Selector'							=> array(1 => $LNG['cs_yes'], 2 => $LNG['cs_no_view'], 0 => $LNG['cs_no']),
+
 	));
 		
 	$template->show('StatsPage.tpl');

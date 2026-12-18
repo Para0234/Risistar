@@ -60,9 +60,19 @@ class ShowStatisticsPage extends AbstractGamePage
                     AND h.universe = s.universe AND h.id_owner = s.id_owner';
             }
             $from .= ' WHERE s.universe = :universe AND s.stat_type = 1';
-            if ($config->stat == 2) {
-                $from .= ' AND u.authlevel < :authLevel';
-                $params[':authLevel'] = $config->stat_level;
+            // Apply visibility before counting and paginating, including the last partial page.
+            if ($config->ranking_corsair == 2) {
+                $from .= ' AND u.class_corsair = 0';
+            }
+            if ($config->stat) {
+                if ($config->ranking_staff == 2) {
+                    $from .= ' AND (u.class_corsair = 1 OR u.authlevel < :staffLevel OR u.authlevel >= '.AUTH_ADM.')';
+                    $params[':staffLevel'] = max(AUTH_MOD, (int) $config->stat_level);
+                }
+                if ($config->ranking_admin == 2) {
+                    $from .= ' AND (u.class_corsair = 1 OR u.authlevel < :adminLevel)';
+                    $params[':adminLevel'] = max(AUTH_ADM, (int) $config->stat_level);
+                }
             }
             // Every listed row, the unranked ones at the bottom included.
             $total = (int) $db->selectSingle("SELECT COUNT(*) AS n $from", $params, 'n');
@@ -98,10 +108,14 @@ class ShowStatisticsPage extends AbstractGamePage
             if ($who === 1) {
                 $entry['allyid'] = $row['ally_id'];
                 if (statbuilder::unranked($row)) {
-                    // At the bottom without points: a dash, no change.
+                    $role = statbuilder::unrankedRole($row);
                     $entry['points'] = '–';
                     $entry['rank'] = '–';
                     $entry['ranking'] = 0;
+                    if ($role !== 'banned' && $config->{'ranking_'.$role} == 0) {
+                        $entry['rank'] = strtoupper($role[0]);
+                        $entry['role'] = $LNG['st_role_'.$role];
+                    }
                 } elseif (isset($row['day_points'])) {
                     $hasHistory = true;
                     $entry['change'] = $this->formatChange(round($row[$points] - $row['day_points']),
