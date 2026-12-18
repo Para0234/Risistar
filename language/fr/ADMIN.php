@@ -2093,6 +2093,69 @@ $LNG['roles_limits'] = array(
 );
 $LNG['ae_read_only'] = 'Seuls les administrateurs modifient les comptes.';
 
+// Flottes › Carte
+$LNG['fm_live'] = 'En direct';
+$LNG['fm_week'] = '7 jours';
+$LNG['fm_search'] = 'Joueur, [ally] ou 1:23';
+$LNG['fm_map'] = 'Carte des flottes';
+$LNG['fm_zoom_in'] = 'Zoomer';
+$LNG['fm_zoom_out'] = 'Dézoomer';
+$LNG['fm_zoom_all'] = 'Tout voir';
+$LNG['fm_play'] = 'Lecture';
+$LNG['fm_speed'] = 'Vitesse';
+$LNG['fm_timeline'] = 'Instant affiché';
+$LNG['fm_text'] = array(
+	'galaxy'		=> 'Galaxie',
+	'loading'		=> 'Chargement…',
+	'error'			=> 'Chargement impossible.',
+	'play'			=> 'Lecture',
+	'pause'			=> 'Pause',
+	'close'			=> 'Fermer',
+	'kind_attack'	=> 'Attaques',
+	'kind_expedition'	=> 'Expéditions',
+	'kind_move'		=> 'Transports',
+	'kind_recycle'	=> 'Recyclage',
+	'kind_spy'		=> 'Espionnage',
+	'inFlight'		=> 'Flottes en vol',
+	'flights'		=> 'Vols',
+	'empty'			=> 'Aucune flotte en vol.',
+	'fights'		=> 'Combats',
+	'fight'			=> 'Combat',
+	'expedition'	=> 'Expédition',
+	'arrives'		=> 'arrive',
+	'leaves'		=> 'repart',
+	'lost'			=> 'détruite',
+	'returns'		=> 'rentre',
+	'recalled'		=> 'rappelée',
+	'nobody'		=> 'Personne',
+	'player'		=> 'Joueur',
+	'target'		=> 'Cible',
+	'from'			=> 'De',
+	'to'			=> 'Vers',
+	'departure'		=> 'Départ',
+	'arrival'		=> 'Arrivée',
+	'recall'		=> 'Rappel',
+	'stayEnd'		=> 'Fin sur place',
+	'back'			=> 'Retour',
+	'destroyed'		=> 'Flotte détruite.',
+	'inList'		=> 'Voir dans la liste',
+	'ships'			=> 'Vaisseaux',
+	'shipsAfter'	=> 'Vaisseaux après combat',
+	'cargo'			=> 'Cargaison',
+	'attacker'		=> 'Attaquant',
+	'defender'		=> 'Défenseur',
+	'won_a'			=> 'Victoire de l’attaquant',
+	'won_r'			=> 'Victoire du défenseur',
+	'won_w'			=> 'Match nul',
+	'losses'		=> 'Pertes :',
+	'loot'			=> 'Butin',
+	'debris'		=> 'Débris',
+	'report'		=> 'Rapport complet ↗',
+	'planet'		=> 'Planète',
+	'moon'			=> 'Lune',
+	'lair'			=> 'Repaire',
+);
+
 // Boîte aux Lettres
 $LNG['pm_mode']				= 'Fonctionnement';
 $LNG['pm_mode_options']		= array(0 => 'Jauge : la MN gardée à 23 h remplit la jauge, pleine elle donne un niveau', 1 => 'Comme en S19 : un niveau si le joueur a gardé toute sa MN', 2 => 'Un niveau chaque soir, MN dépensée ou non');

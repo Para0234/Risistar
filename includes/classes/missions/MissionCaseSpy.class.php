@@ -271,6 +271,10 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			));
 
 			$this->KillFleet();
+			$db->update('UPDATE %%LOG_FLEETS%% SET fleet_state = :fleetState WHERE fleet_id = :fleetId;', array(
+				':fleetId'		=> $this->_fleet['fleet_id'],
+				':fleetState'	=> FLEET_HOLD,
+			));
 		}
 		else
 		{
