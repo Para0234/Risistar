@@ -290,6 +290,32 @@
 	<td>{html_options name=alliance_hostile_fleets options=$alliance_hostile_options selected=$alliance_hostile_fleets}</td>
 	<td>&nbsp;</td>
 </tr><tr>
+	<th colspan="2">{$se_activity_head}</th><th>&nbsp;</th>
+</tr><tr>
+	<td>{$se_activity_mode}</td>
+	<td>{html_options name=activity_mode options=$activity_modes selected=$activity_mode}</td>
+	<td>&nbsp;</td>
+</tr><tr>
+	<td>{$se_galaxy_star_minutes}</td>
+	<td><input name="galaxy_star_minutes" min="1" max="1440" value="{$galaxy_star_minutes}" type="number"></td>
+	<td></td>
+</tr><tr>
+	<td>{$se_galaxy_activity_minutes}</td>
+	<td><input name="galaxy_activity_minutes" min="1" max="1440" value="{$galaxy_activity_minutes}" type="number"></td>
+	<td></td>
+</tr><tr>
+	<td>{$se_galaxy_activity_steps}</td>
+	<td><input name="galaxy_activity_steps" maxlength="60" placeholder="30,45" value="{$galaxy_activity_steps}" type="text"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_galaxy_activity_steps_info}"></td>
+</tr><tr>
+	<td>{$se_activity_galaxy_minutes}</td>
+	<td><input name="activity_galaxy_minutes" min="1" max="1440" value="{$activity_galaxy_minutes}" type="number"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_activity_galaxy_minutes_info}"></td>
+</tr><tr>
+	<td>{$se_activity_steps}</td>
+	<td><input name="activity_steps" maxlength="60" size="25" value="{$activity_steps}" type="text"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_activity_steps_info}"></td>
+</tr><tr>
 	<th colspan="2">{$se_trader_head}</th><th>&nbsp;</th>
 </tr><tr>
     <td>{$se_trader_ships}</td>

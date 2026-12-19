@@ -572,6 +572,23 @@ $LNG['se_max_dm_missions']				= 'Nombre maximum de mission DM en paralélle';
 $LNG['se_alliance_create_min_points']   = 'Nombre minimum de points pour rejoindre une alliance.';
 $LNG['se_alliance_max_members']         = 'Nombre maximum de membres par alliance (0 = sans limite).';
 $LNG['se_alliance_hostile_fleets']      = 'Flottes ennemies visibles sur la page Alliance';
+$LNG['se_galaxy_star_minutes'] = 'Galaxie · Durée du (*) en minutes';
+$LNG['se_galaxy_activity_minutes'] = 'Galaxie · Fin de l’affichage en minutes';
+$LNG['se_galaxy_activity_steps'] = 'Galaxie · Paliers en minutes (facultatif)';
+$LNG['se_galaxy_activity_bad'] = 'Galaxie : la fin doit être au moins égale à la durée du (*). Paliers après le (*) et jusqu’à la fin, séparés par des virgules.';
+$LNG['se_galaxy_activity_steps_info'] = 'Laisser vide pour les minutes exactes. Avec (*) 15, paliers 30,45 et fin 60 : moins de 30, 45 puis 60 minutes. Ensuite rien.';
+$LNG['se_activity_head']				= 'Activité des planètes';
+$LNG['se_activity_mode']				= 'Où elle s\'affiche';
+$LNG['se_activity_modes']				= array(
+	0 => 'Galaxie : (*) puis minutes exactes ou paliers',
+	1 => 'Hybride : (*) sans les minutes en galaxie, palier dans les rapports d\'espionnage',
+	2 => 'Rapports d\'espionnage seulement',
+);
+$LNG['se_activity_galaxy_minutes']		= 'Durée du (*) en galaxie, mode hybride (minutes)';
+$LNG['se_activity_galaxy_minutes_info']	= 'Le (*) reste affiché ce temps après la dernière activité, de 1 à 1440 minutes.';
+$LNG['se_activity_steps']				= 'Paliers dans les rapports d\'espionnage (minutes)';
+$LNG['se_activity_steps_info']			= 'Minutes séparées par des virgules, de 1 à 1440. Avec 5,10,15 : « < 5 min », « < 10 min », « < 15 min », puis « > 15 min ».';
+$LNG['se_activity_steps_bad']			= 'Paliers d\'activité : des minutes de 1 à 1440, séparées par des virgules.';
 $LNG['se_alliance_hostile_options']     = array(0 => 'Aucune', 1 => 'Attaques', 2 => 'Attaques et recyclages');
 $LNG['se_disclaimerAddress']				= 'Addresse';
 $LNG['se_disclaimerPhone']				= 'Numéros de téléphone';

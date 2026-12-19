@@ -133,6 +133,16 @@
 		{/if}
 		{/if}
 	</thead>
+		{if $showActivity}
+	<tbody class="spy-activity">
+		<tr>
+			<td class="spy-label-cell"><span class="spy-label-text">{$LNG.spy_activity}</span></td>
+			{foreach $columns as $column}
+			<td class="empire-qty{if !$column.activity} spy-unscanned{/if}{if $column.is_new} spy-col-new{/if}">{$column.activity|escape:'html'}</td>
+			{/foreach}
+		</tr>
+	</tbody>
+		{/if}
 		{foreach $sections as $section}
 	<tbody class="empire-section" data-section="{$section.classID}">
 		<tr class="empire-section-head">

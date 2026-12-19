@@ -128,21 +128,13 @@ class GalaxyRows
 	protected function setLastActivity()
 	{
 		global $LNG;
-		
+
 		// A visiting moon must not signal activity for the planet's owner.
 		$last = $this->galaxyRow['last_update'];
 		if ($this->galaxyRow['m_owner'] == $this->galaxyRow['id_owner']) {
 			$last = max($last, $this->galaxyRow['m_last_update']);
 		}
-		$lastActivity = floor((TIMESTAMP - $last) / 60);
-		
-		if ($lastActivity < 15) {
-			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= $LNG['gl_activity'];
-		} elseif($lastActivity < 60) {
-			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= sprintf($LNG['gl_activity_inactive'], $lastActivity);
-		} else {
-			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= '';
-		}
+		$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= PlanetActivity::galaxyMark((int) floor((TIMESTAMP - $last) / 60), $LNG);
 	}
 	
 	protected function isOwnPlanet()

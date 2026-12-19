@@ -98,10 +98,13 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 		));
 
 		// A spy sees the lair as a fleet reaching it now would find it: its strength and doctrine of the moment.
-		$sql	= 'SELECT id, planet, lair_tier FROM %%PLANETS%% WHERE id = :planetId;';
+		$sql	= 'SELECT id, id_owner, universe, galaxy, `system`, planet, lair_tier FROM %%PLANETS%% WHERE id = :planetId;';
 		$lair	= $db->selectSingle($sql, array(
 			':planetId'	=> $this->_fleet['fleet_end_id']
 		));
+		// Read before anything here updates the planet: these probes do not count.
+		$activity	= PlanetActivity::mode($this->_fleet['fleet_universe']) !== PlanetActivity::GALAXY
+			? PlanetActivity::minutesBefore($lair, (int) $this->_fleet['fleet_start_time']) : null;
 
 		if(!empty($lair['lair_tier']))
 		{
@@ -205,6 +208,11 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			foreach (SpyReportStore::COMBAT_FACTORS as $elementID => $factor) {
 				$spyData[SpyReportStore::COMBAT_BONUS][$elementID] = round(100 * (float) ($targetUser['factor'][$factor] ?? 0), 2);
 			}
+		}
+
+		if ($activity !== null)
+		{
+			$spyData[SpyReportStore::ACTIVITY]	= array($activity);
 		}
 
 		$spyDestroyed	= $targetChance >= $spyChance;
