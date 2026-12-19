@@ -92,7 +92,7 @@ class ShowGalaxyPage extends AbstractGamePage
         $this->tplObj->loadscript('galaxy.js');
         $this->assign(array(
 			'GalaxyRows'				=> $Result,
-			'activityInReports'			=> PlanetActivity::inReports(),
+			'activityHidden'			=> PlanetActivity::mode() === PlanetActivity::REPORTS,
 			'planetcount'				=> sprintf($LNG['gl_populed_planets'], Database::get()->rowCount($Result)),
 			'action'					=> $action,
 			'galaxy'					=> $galaxy,

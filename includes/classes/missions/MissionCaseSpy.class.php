@@ -103,7 +103,7 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			':planetId'	=> $this->_fleet['fleet_end_id']
 		));
 		// Read before anything here updates the planet: these probes do not count.
-		$activity	= PlanetActivity::inReports($this->_fleet['fleet_universe'])
+		$activity	= PlanetActivity::mode($this->_fleet['fleet_universe']) !== PlanetActivity::GALAXY
 			? PlanetActivity::minutesBefore($lair, (int) $this->_fleet['fleet_start_time']) : null;
 
 		if(!empty($lair['lair_tier']))

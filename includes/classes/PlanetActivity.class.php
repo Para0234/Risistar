@@ -1,17 +1,32 @@
 <?php
 
 /**
- * Last activity of a planet. The galaxy view shows it to everyone, or, with the universe setting activity_in_reports,
- * only the spy reports do, in steps of minutes (activity_steps).
+ * Last activity of a planet, shown as the universe setting activity_mode says: in the galaxy view (GALAXY), only in the
+ * spy reports, in steps of minutes (REPORTS, activity_steps), or both with a vaguer galaxy view (HYBRID): a mark for
+ * activity_galaxy_minutes, without the minutes.
  * Anything that updates the planet counts, a probe as well as its owner.
  */
 class PlanetActivity
 {
 	public const DEFAULT_STEPS = '5,10,15,30,60';
 
-	public static function inReports($universe = 0): bool
+	public const GALAXY = 0;
+	public const HYBRID = 1;
+	public const REPORTS = 2;
+
+	public static function mode($universe = 0): int
 	{
-		return (int) Config::get($universe)->activity_in_reports === 1;
+		return (int) Config::get($universe)->activity_mode;
+	}
+
+	/** What the galaxy view writes next to the planet's name, '' for nothing. */
+	public static function galaxyMark(int $minutes, $LNG): string
+	{
+		switch (self::mode()) {
+			case self::REPORTS: return '';
+			case self::HYBRID: return $minutes < (int) Config::get()->activity_galaxy_minutes ? $LNG['gl_activity'] : '';
+		}
+		return $minutes < 15 ? $LNG['gl_activity'] : ($minutes < 60 ? sprintf($LNG['gl_activity_inactive'], $minutes) : '');
 	}
 
 	/**

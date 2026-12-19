@@ -181,6 +181,27 @@ class LairCombatTest extends GamePageTestCase
         $this->assertSame([1, 1], [$this->reports($this->players[0]), $this->reports($this->players[1])]);
     }
 
+    public function testTheGalaxyMarkFollowsTheActivityMode(): void
+    {
+        $LNG = ['gl_activity' => '(*)', 'gl_activity_inactive' => '(%d min)'];
+        $config = Config::get(1);
+        $before = [$config->activity_mode, $config->activity_galaxy_minutes];
+        $config->activity_galaxy_minutes = 20;
+        $expected = [
+            \PlanetActivity::GALAXY => ['(*)', '(15 min)', '(59 min)', ''],
+            \PlanetActivity::HYBRID => ['(*)', '(*)', '', ''],
+            \PlanetActivity::REPORTS => ['', '', '', ''],
+        ];
+        try {
+            foreach ($expected as $mode => $marks) {
+                $config->activity_mode = $mode;
+                $this->assertSame($marks, array_map(fn($m) => \PlanetActivity::galaxyMark($m, $LNG), [14, 15, 59, 60]));
+            }
+        } finally {
+            [$config->activity_mode, $config->activity_galaxy_minutes] = $before;
+        }
+    }
+
     public function testASpyReportTellsTheActivityBeforeItsOwnProbe(): void
     {
         $spy = function (int $time): ?int {
@@ -193,20 +214,20 @@ class LairCombatTest extends GamePageTestCase
         $quiet = fn() => self::$db->update('UPDATE %%PLANETS%% SET last_update = :time WHERE id = :id;',
             [':time' => TIMESTAMP - 43 * 60, ':id' => $this->lair['id']]);
         $config = Config::get(1);
-        $before = (int) $config->activity_in_reports;
+        $before = (int) $config->activity_mode;
         try {
-            $config->activity_in_reports = 0;
+            $config->activity_mode = 0;
             $quiet();
             $this->assertNull($spy(TIMESTAMP - 600));
 
-            $config->activity_in_reports = 1;
+            $config->activity_mode = 1;
             $quiet();
             $this->assertSame(33, $spy(TIMESTAMP - 600));
             // The first probe leaves its own mark: the next report cannot tell it from the player.
             $this->assertSame(10, $spy(TIMESTAMP));
             $this->assertSame(0, $spy(TIMESTAMP));
         } finally {
-            $config->activity_in_reports = $before;
+            $config->activity_mode = $before;
         }
     }
 

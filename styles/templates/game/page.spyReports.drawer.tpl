@@ -32,8 +32,7 @@
 	<div class="spy-detail-grid">
 		{foreach $drawer.sections as $section}
 		<table class="rs-panel rs-panel-wide spy-detail"><tbody>
-			<tr><th colspan="{if $section.points}3{else}2{/if}">{$section.label}{if $section.points}<span>{if $section.seen}{$section.total|number}{else}<b class="spy-unknown">?</b>{/if} {$LNG.spy_cards_pts}</span>{/if}</th></tr>
-			{if $section.class == 900 && $card.activity}<tr class="spy-activity"><td>{$LNG.spy_activity}</td><td class="num">{$card.activity|escape:'html'}</td></tr>{/if}
+			<tr><th colspan="{if $section.points}3{else}2{/if}">{$section.label}{if $section.points}<span>{if $section.seen}{$section.total|number}{else}<b class="spy-unknown">?</b>{/if} {$LNG.spy_cards_pts}</span>{elseif $section.class == 900 && $card.activity}<span class="spy-activity">{$LNG.spy_activity} <b>{$card.activity|escape:'html'}</b></span>{/if}</th></tr>
 			{if !$section.seen}
 			<tr><td colspan="3" class="spy-unseen">{$LNG.spy_cards_unseen_detail}</td></tr>
 			{elseif !$section.rows}

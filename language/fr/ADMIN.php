@@ -572,9 +572,16 @@ $LNG['se_max_dm_missions']				= 'Nombre maximum de mission DM en paralélle';
 $LNG['se_alliance_create_min_points']   = 'Nombre minimum de points pour rejoindre une alliance.';
 $LNG['se_alliance_max_members']         = 'Nombre maximum de membres par alliance (0 = sans limite).';
 $LNG['se_alliance_hostile_fleets']      = 'Flottes ennemies visibles sur la page Alliance';
-$LNG['se_activity_in_reports']			= 'Activité des planètes visible';
-$LNG['se_activity_in_reports_options']	= array(0 => 'Dans la vue galaxie', 1 => 'Dans les rapports d\'espionnage');
-$LNG['se_activity_steps']				= 'Paliers d\'activité des rapports (minutes)';
+$LNG['se_activity_head']				= 'Activité des planètes';
+$LNG['se_activity_mode']				= 'Où elle s\'affiche';
+$LNG['se_activity_modes']				= array(
+	0 => 'Galaxie : (*) puis les minutes exactes, pendant 1 h',
+	1 => 'Hybride : (*) sans les minutes en galaxie, palier dans les rapports d\'espionnage',
+	2 => 'Rapports d\'espionnage seulement',
+);
+$LNG['se_activity_galaxy_minutes']		= 'Durée du (*) en galaxie, mode hybride (minutes)';
+$LNG['se_activity_galaxy_minutes_info']	= 'Le (*) reste affiché ce temps après la dernière activité, de 1 à 1440 minutes.';
+$LNG['se_activity_steps']				= 'Paliers dans les rapports d\'espionnage (minutes)';
 $LNG['se_activity_steps_info']			= 'Minutes séparées par des virgules, de 1 à 1440. Avec 5,10,15 : « < 5 min », « < 10 min », « < 15 min », puis « > 15 min ».';
 $LNG['se_activity_steps_bad']			= 'Paliers d\'activité : des minutes de 1 à 1440, séparées par des virgules.';
 $LNG['se_alliance_hostile_options']     = array(0 => 'Aucune', 1 => 'Attaques', 2 => 'Attaques et recyclages');

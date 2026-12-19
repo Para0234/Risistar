@@ -99,7 +99,8 @@ function ShowConfigUniPage()
 			'alliance_create_min_points' => $config->alliance_create_min_points,
 			'alliance_max_members' => $config->alliance_max_members,
 			'alliance_hostile_fleets' => $config->alliance_hostile_fleets,
-			'activity_in_reports'	=> $config->activity_in_reports,
+			'activity_mode'			=> $config->activity_mode,
+			'activity_galaxy_minutes'	=> $config->activity_galaxy_minutes,
 			'activity_steps'		=> $config->activity_steps,
 			'max_fleet_per_build'   => $config->max_fleet_per_build,
 		);
@@ -168,7 +169,8 @@ function ShowConfigUniPage()
 		$alliance_create_min_points = AdminInput::number('alliance_create_min_points', PHP_INT_MAX);
 		$alliance_max_members = AdminInput::number('alliance_max_members', 65535);
 		$alliance_hostile_fleets = AdminInput::number('alliance_hostile_fleets', 2);
-		$activity_in_reports	= AdminInput::number('activity_in_reports', 1);
+		$activity_mode			= AdminInput::number('activity_mode', PlanetActivity::REPORTS);
+		$activity_galaxy_minutes	= AdminInput::number('activity_galaxy_minutes', 1440, 1);
 		$activity_steps			= implode(',', PlanetActivity::steps(HTTP::_GP('activity_steps', '')));
 		if ($activity_steps === '' || strlen($activity_steps) > 60) {
 			throw new AdminInputError($LNG['se_activity_steps_bad']);
@@ -244,7 +246,8 @@ function ShowConfigUniPage()
 			'alliance_create_min_points' => $alliance_create_min_points,
 			'alliance_max_members' => $alliance_max_members,
 			'alliance_hostile_fleets' => $alliance_hostile_fleets,
-			'activity_in_reports'	=> $activity_in_reports,
+			'activity_mode'			=> $activity_mode,
+			'activity_galaxy_minutes'	=> $activity_galaxy_minutes,
 			'activity_steps'		=> $activity_steps,
 			'max_fleet_per_build'	=> $max_fleet_per_build
         );
@@ -422,8 +425,11 @@ function ShowConfigUniPage()
 		'se_alliance_max_members' => $LNG['se_alliance_max_members'],
 		'se_alliance_hostile_fleets' => $LNG['se_alliance_hostile_fleets'],
 		'alliance_hostile_options' => $LNG['se_alliance_hostile_options'],
-		'se_activity_in_reports'	=> $LNG['se_activity_in_reports'],
-		'activity_options'			=> $LNG['se_activity_in_reports_options'],
+		'se_activity_head'			=> $LNG['se_activity_head'],
+		'se_activity_mode'			=> $LNG['se_activity_mode'],
+		'activity_modes'			=> $LNG['se_activity_modes'],
+		'se_activity_galaxy_minutes'	=> $LNG['se_activity_galaxy_minutes'],
+		'se_activity_galaxy_minutes_info'	=> $LNG['se_activity_galaxy_minutes_info'],
 		'se_activity_steps'			=> $LNG['se_activity_steps'],
 		'se_activity_steps_info'	=> $LNG['se_activity_steps_info'],
 		'game_name'						=> $config->game_name,
@@ -519,7 +525,8 @@ function ShowConfigUniPage()
 		'alliance_create_min_points' 	=> $config->alliance_create_min_points,
 		'alliance_max_members' 		=> $config->alliance_max_members,
 		'alliance_hostile_fleets' 	=> (int) $config->alliance_hostile_fleets,
-		'activity_in_reports'		=> (int) $config->activity_in_reports,
+		'activity_mode'				=> (int) $config->activity_mode,
+		'activity_galaxy_minutes'	=> (int) $config->activity_galaxy_minutes,
 		'activity_steps'			=> $config->activity_steps
 	));
 	

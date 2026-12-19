@@ -2,7 +2,7 @@
 
 class SpyReportStore
 {
-	/** Pseudo section of a payload: minutes since the planet's last activity, with activity_in_reports. */
+	/** Pseudo section of a payload: minutes since the planet's last activity, unless activity_mode is GALAXY. */
 	public const ACTIVITY = 102;
 	/** Pseudo section of a payload: the target's combat bonuses in %, by tech. Stored only with the research. */
 	public const COMBAT_BONUS = 101;
