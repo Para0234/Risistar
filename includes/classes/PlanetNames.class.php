@@ -96,18 +96,24 @@ class PlanetNames
 		'Cobalt-9', 'Ember-6', 'Halcyon-2', 'Lorne-14', 'Quill-5', 'Sentra-8',
 	);
 
-	/** Forum jokes, drawn on their own and never given a designation. */
+	/** Forum jokes and cultural nods, drawn on their own and never given a designation. */
 	const JOKES = array(
 		'Issou', 'Bagnadère', 'Chancla', 'Kheyland', 'Paratonnerre', 'Pigeonnier', 'Poulailler', 'Volière',
 		'Risitas', 'El Risitas', 'Kheyou', 'Hap', 'Sournois', 'Las Paelleras', 'Onche',
 		'Risiland', 'Risibank', 'Risistan', 'Risitania', 'Risilune', 'Risiville', 'Risibot', 'Risitown',
 		'Risichiale', 'Kheyopolis', 'Parachute', 'Parafoudre', 'Parapente', 'Paradoxe', 'Parabole', 'Basse-Cour',
-		'Perchoir', 'Nichoir', 'Cocorico', 'Onchopolis', 'Saint-Onche', 'Onchidée', 'Ronchon', 'Bronche',
-		'Tronche', 'Ronch Prime', 'Aya', 'AYAA', 'AYAAAA', 'AYAAAAAAAA', 'Parapharmacie', 'Paracétamol',
-		'Paranormal', 'Paradis Fiscal', 'Boulangerie', 'Pharmacie', 'VendsTongs', 'VendsCanapé', 'Tabac-Presse', 'Laverie',
-		'Supérette', 'Rond-Point', 'Péage', 'Kebab Prime', 'Friterie', 'Pressing', 'Celestin-x2b', 'Celestin-x3c',
-		'Saint-Celestin', 'Celestinopolis', 'Ahi', 'Golmon', 'Golem', 'Caliméro', 'Christ Cosmique', 'Grand Monarque',
-		'Kheyouland', 'Kikoo', 'Cimer Chef', 'Ptdr', 'Wesh', 'Bescherelle',
+		'Perchoir', 'Nichoir', 'Cocorico', 'Onchopolis', 'Saint-Onche', 'Onchidée', 'Aya', 'AYAAAA',
+		'Parapharmacie', 'Paracétamol', 'Paranormal', 'Paradis Fiscal', 'Boulangerie', 'Pharmacie', 'VendsTongs', 'VendsCanapé',
+		'Tabac-Presse', 'Laverie', 'Supérette', 'Rond-Point', 'Péage', 'Kebab Prime', 'Friterie', 'Pressing',
+		'Celestin-x2b', 'Celestin-x3c', 'Saint-Celestin', 'Celestinopolis', 'Ahi', 'Golmon', 'Golem', 'Caliméro',
+		'Christ Cosmique', 'Grand Monarque', 'Kheyouland', 'Kikoo', 'Cimer Chef', 'Ptdr', 'Wesh', 'Bescherelle',
+		'Chef Dumas', 'Secteur 410', 'Noelshack', 'Noelisme', 'Blabla 18-25', 'Yorarien', 'Yorakekchose', 'Planète DDB',
+		'Topic Clos', 'Boucle Infinie', 'Paz Prime', 'Bide Cosmique', 'Grotte Profonde', 'Glissade', 'El Famoso', 'Élite de la Nation',
+		'RSA Prime', 'Zinzin', 'Singe Savant', 'Éco Plus', 'Carmélide', 'Orcanie', 'Logres', 'Cul de Chouette',
+		'Sloubi', 'Pays de Galles', 'Otis', 'Numérobis', 'Amonbofis', 'Itinéris', 'Tour de Numérobis', 'Pudding Arsenic',
+		'Bonne Situation', 'Cité de la Peur', 'Odile Deray', 'Simon Jérémi', 'Karamazov', 'Red is Dead', 'Kerbin', 'Nauvis',
+		'RimWorld', 'Amakna', 'Bonta', 'Brâkmar', 'Incarnam', 'Bourg Palette', 'Bordeciel', 'Naheulbeuk',
+		'Fangh', 'Groland', 'Moulinsart', 'Montcuq', 'Aurillac', 'Fort Boyard',
 	);
 
 	const EXOPLANETS = array(
@@ -142,13 +148,20 @@ class PlanetNames
 	);
 
 	/** Middle syllable and French ending, used together: Cal + imé + ro = "Caliméro". */
-	const MIDDLES = array('imé', 'ari', 'oli', 'ébou', 'ati', 'oki', 'uli', 'éva', 'ira', 'olo', 'ami', 'ouki');
-	const FRENCH_ENDS = array('ro', 'lette', 'rouille', 'chard', 'chou', 'chon', 'gasse', 'zot', 'nou', 'pin');
+	const MIDDLES = array(
+		'imé', 'ari', 'oli', 'ébou', 'ati', 'oki', 'uli', 'éva', 'ira', 'olo', 'ami', 'ouki',
+		'ora', 'éli', 'ano', 'émi', 'ori', 'ala', 'éni', 'ini', 'aro', 'uma', 'éla', 'ivo',
+	);
+	const FRENCH_ENDS = array(
+		'ro', 'lette', 'rouille', 'chard', 'chou', 'chon', 'gasse', 'zot', 'nou', 'pin',
+		'ville', 'court', 'mont', 'val', 'bourg', 'bois', 'lac', 'roc', 'fort', 'clair',
+		'neuf', 'vent', 'lune', 'fer',
+	);
 
 	const PREFIXES = array(
 		'Port', 'Cap', 'Mont', 'Val', 'Fort', 'Station', 'New', 'Old', 'Saint', 'Lac', 'Pic', 'Anse',
 		'Havre', 'Camp', 'Fjord', 'Pointe', 'Far', 'Vieux', 'Haut', 'Grand', 'Bas', 'Baie', 'Col',
-		'Île', 'Bourg', 'Méga', 'Giga', 'Turbo', 'Ultra', 'Noel',
+		'Île', 'Bourg', 'Méga', 'Giga', 'Turbo', 'Ultra',
 	);
 
 	const ROOTS = array(
@@ -167,7 +180,7 @@ class PlanetNames
 	);
 
 	const TAILS = array(
-		'Reach', 'Drift', 'Hollow', 'Crest', 'Gate', 'Spire', 'Landing', 'Harbor', 'Moor', 'Vale', 'Deep', 'Wake',
+		'Reach', 'Drift', 'Hollow', 'Crest', 'Gate', 'Spire', 'Landing', 'Harbor', 'Moor', 'Vale', 'Deep', 'Wake', 'Station',
 	);
 
 	/** Glued to a one-word root: "Écokhey", "Risiorion", "Hapgivre"; each one in 40 prefixes. */
@@ -179,11 +192,11 @@ class PlanetNames
 	/** French endings, written with their own separator: "Orion-les-Bains", "Basalte Nord". */
 	const FRENCH_TAILS = array(
 		' Nord', ' Sud', '-sur-Mer', '-les-Bains', '-la-Forêt', '-en-Brume', '-le-Haut', '-le-Bas',
-		' Profond', ' Humide', ' Noel',
+		'-les-Eaux', ' Profond', ' Humide',
 	);
 
 	/** Forum-style endings glued to the root: "Givreland", "Risiopolis", "Kheymou", "Golemtron". */
-	const FORUM_TAILS = array('land', 'opolis', 'ville', 'mou', 'tron', 'core', 'porn');
+	const FORUM_TAILS = array('land', 'opolis', 'ville', 'mou', 'tron', 'core', 'porn', 'istan', 'grad', 'topia', 'zone', 'city');
 
 	/** Rare: glued German ("Givreheim") or Spanish after a space ("Brume del Sur"). */
 	const GERMAN_TAILS = array('heim', 'burg', 'wald');
@@ -206,11 +219,11 @@ class PlanetNames
 	private static function draw()
 	{
 		$roll = mt_rand(1, 100);
-		if ($roll <= 5) {
+		if ($roll <= 3) {
 			return self::pick(self::EXOPLANETS);
 		}
 
-		if ($roll <= 10) {
+		if ($roll <= 11) {
 			return self::ent(self::pick(self::JOKES));
 		}
 
@@ -226,21 +239,35 @@ class PlanetNames
 			$name = self::rootAndTail(self::root());
 		}
 
-		if (mt_rand(1, 100) <= 25 && !preg_match('/\d/', $name)) {
+		if (mt_rand(1, 100) <= 25 && !preg_match('/[\d-]/', $name)) {
 			return $name.self::designation();
 		}
 
 		return self::ent($name);
 	}
 
-	/** Now and then a name gets the forum's "ENT" ending: "KelvaraENT", "Port AyaENT". */
+	/** Now and then a name gets the forum's "ENT" ending: "KelvaraENT", "Rocher ArdENT", "Brasier LENT". */
 	private static function ent($name)
 	{
-		if (mt_rand(1, 100) <= 2 && preg_match('/\p{L}$/u', $name)) {
-			return $name.'ENT';
+		if (mt_rand(1, 100) <= 2) {
+			return self::applyEnt($name);
 		}
 
 		return $name;
+	}
+
+	/** Applies the "ENT" twist cleanly, uppercasing an existing "-ent" tail and skipping ALL-CAPS words. */
+	public static function applyEnt($name)
+	{
+		if (!preg_match('/\p{Ll}$/u', $name)) {
+			return $name;
+		}
+
+		if (preg_match('/ent$/u', $name)) {
+			return preg_replace('/ent$/u', 'ENT', $name);
+		}
+
+		return $name.'ENT';
 	}
 
 	/** Letters looked at before picking the next one when inventing a word. */
@@ -262,8 +289,8 @@ class PlanetNames
 			self::$learnTable = array();
 			self::$learnKnown = array();
 			foreach (array_merge(self::NAMES, self::JOKES) as $name) {
-				// "Para" words stay out: the jokes list already has enough of them.
-				if (!preg_match('/^\p{L}+$/u', $name) || stripos($name, 'para') === 0) {
+				// "Para" words and all-caps exclamations stay out: they skew Markov output.
+				if (!preg_match('/^\p{L}+$/u', $name) || !preg_match('/\p{Ll}/u', $name) || stripos($name, 'para') === 0) {
 					continue;
 				}
 				$word = mb_strtolower($name);
@@ -333,16 +360,16 @@ class PlanetNames
 		return self::pick(self::PREFIXES).' '.$root;
 	}
 
-	/** English tail 55 %, French 25 %, forum 10 %, German 5 %, Spanish 5 %. */
+	/** French tail 45 %, English 35 %, forum 10 %, German 5 %, Spanish 5 %. */
 	private static function rootAndTail($root)
 	{
 		$roll = mt_rand(1, 100);
 		$glue = preg_match('/^\p{L}+$/u', $root);
-		if ($roll <= 55) {
-			return $root.' '.self::pick(self::TAILS);
+		if ($roll <= 45) {
+			return $root.self::pick(self::FRENCH_TAILS);
 		}
 		if ($roll <= 80) {
-			return $root.self::pick(self::FRENCH_TAILS);
+			return $root.' '.self::pick(self::TAILS);
 		}
 		if ($roll <= 90 && $glue) {
 			return $root.self::pick(self::FORUM_TAILS);

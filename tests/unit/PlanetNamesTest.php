@@ -37,4 +37,15 @@ class PlanetNamesTest extends UnitTestCase
             $this->assertSame(array_values(array_unique($bricks)), $bricks);
         }
     }
+
+    public function testApplyEntAdaptsExistingEntAndSkipsAllCaps(): void
+    {
+        $this->assertSame('Rocher ArdENT', PlanetNames::applyEnt('Rocher Ardent'));
+        $this->assertSame('Brasier LENT', PlanetNames::applyEnt('Brasier Lent'));
+        $this->assertSame('KelvaraENT', PlanetNames::applyEnt('Kelvara'));
+        $this->assertSame('AYAAAA', PlanetNames::applyEnt('AYAAAA'));
+        $this->assertSame('Planète DDB', PlanetNames::applyEnt('Planète DDB'));
+        $this->assertSame('Arven-3', PlanetNames::applyEnt('Arven-3'));
+        $this->assertContains('Chef Dumas', PlanetNames::JOKES);
+    }
 }
