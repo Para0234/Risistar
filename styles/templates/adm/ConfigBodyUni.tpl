@@ -1,5 +1,6 @@
 {include file="overall_header.tpl"}
 <center>
+{if !empty($recallWarning)}<p role="alert" style="color:#ffad82">{$recallWarning|escape}</p>{/if}
 <form action="" method="post">
 <input type="hidden" name="token" value="{$adm_token}">
 <input type="hidden" name="opt_save" value="1">
@@ -315,6 +316,20 @@
 	<td>{$se_activity_steps}</td>
 	<td><input name="activity_steps" maxlength="60" size="25" value="{$activity_steps}" type="text"></td>
 	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_activity_steps_info}"></td>
+</tr><tr>
+	<th colspan="2">{$se_attack_pause_head}</th><th>&nbsp;</th>
+</tr><tr>
+	<td><label for="attack_pause_from">{$se_attack_pause_from}</label></td>
+	<td><input id="attack_pause_from" name="attack_pause_from" value="{$attack_pause_from}" type="datetime-local"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_attack_pause_info}"></td>
+</tr><tr>
+	<td><label for="attack_pause_to">{$se_attack_pause_to}</label></td>
+	<td><input id="attack_pause_to" name="attack_pause_to" value="{$attack_pause_to}" type="datetime-local"></td>
+	<td>&nbsp;</td>
+</tr><tr>
+	<td><label for="attack_pause_recall">{$se_attack_pause_recall}</label></td>
+	<td><input id="attack_pause_recall" name="attack_pause_recall" min="0" max="9999" value="{$attack_pause_recall}" type="number"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_attack_pause_recall_info}"></td>
 </tr><tr>
 	<th colspan="2">{$se_trader_head}</th><th>&nbsp;</th>
 </tr><tr>

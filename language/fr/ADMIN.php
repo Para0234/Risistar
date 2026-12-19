@@ -589,6 +589,14 @@ $LNG['se_activity_galaxy_minutes_info']	= 'Le (*) reste affiché ce temps après
 $LNG['se_activity_steps']				= 'Paliers dans les rapports d\'espionnage (minutes)';
 $LNG['se_activity_steps_info']			= 'Minutes séparées par des virgules, de 1 à 1440. Avec 5,10,15 : « < 5 min », « < 10 min », « < 15 min », puis « > 15 min ».';
 $LNG['se_activity_steps_bad']			= 'Paliers d\'activité : des minutes de 1 à 1440, séparées par des virgules.';
+$LNG['se_attack_pause_head']			= 'Pause des attaques entre joueurs';
+$LNG['se_attack_pause_from']			= 'Début';
+$LNG['se_attack_pause_to']				= 'Fin';
+$LNG['se_attack_pause_info']			= 'Aucune attaque, destruction de lune ni missile ne peut arriver chez un autre joueur entre ces deux dates. Les repaires restent attaquables. Vide : pas de pause.';
+$LNG['se_attack_pause_recall']			= 'Attaques déjà en vol : demi-tour si elles arrivent dans plus de (heures)';
+$LNG['se_attack_pause_recall_info']		= 'Appliqué à l\'enregistrement, aux flottes qui arriveraient pendant la pause. 0 : toutes font demi-tour. Les missiles ne reviennent pas.';
+$LNG['se_attack_pause_failed'] = 'Pause enregistrée. Le rappel des flottes a échoué après trois essais. Enregistrez de nouveau pour réessayer.';
+$LNG['se_attack_pause_bad']				= 'Pause des attaques : il faut un début et une fin, dans cet ordre.';
 $LNG['se_alliance_hostile_options']     = array(0 => 'Aucune', 1 => 'Attaques', 2 => 'Attaques et recyclages');
 $LNG['se_disclaimerAddress']				= 'Addresse';
 $LNG['se_disclaimerPhone']				= 'Numéros de téléphone';
@@ -2193,6 +2201,7 @@ $LNG['pm_saved']				= 'Réglages enregistrés.';
 
 $LNG['admin_denied'] = 'Accès refusé.';
 $LNG['admin_invalid_number'] = 'Valeur numérique incorrecte ou hors limites.';
+$LNG['admin_invalid_date'] = 'Date invalide.';
 $LNG['admin_invalid_name'] = 'Nom invalide ou trop long (maximum %d caractères).';
 $LNG['admin_ticket_missing'] = 'Ticket introuvable.';
 $LNG['admin_news_empty'] = 'Le titre et le texte sont obligatoires.';

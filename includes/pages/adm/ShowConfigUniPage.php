@@ -23,7 +23,7 @@ function ShowConfigUniPage()
 		requireAdminToken(true);
 	}
 
-	global $LNG;
+	global $LNG, $USER;
 
 	$config = Config::get(Universe::getEmulated());
 	
@@ -105,6 +105,9 @@ function ShowConfigUniPage()
 			'galaxy_activity_steps'	=> $config->galaxy_activity_steps,
 			'activity_galaxy_minutes'	=> $config->activity_galaxy_minutes,
 			'activity_steps'		=> $config->activity_steps,
+			'attack_pause_from'		=> $config->attack_pause_from,
+			'attack_pause_to'		=> $config->attack_pause_to,
+			'attack_pause_recall'	=> $config->attack_pause_recall,
 			'max_fleet_per_build'   => $config->max_fleet_per_build,
 		);
 		
@@ -187,6 +190,12 @@ function ShowConfigUniPage()
 		if ($activity_steps === '' || strlen($activity_steps) > 60) {
 			throw new AdminInputError($LNG['se_activity_steps_bad']);
 		}
+		$attack_pause_from		= AdminInput::dateTime('attack_pause_from', $USER['timezone']);
+		$attack_pause_to		= AdminInput::dateTime('attack_pause_to', $USER['timezone']);
+		$attack_pause_recall	= AdminInput::number('attack_pause_recall', 9999);
+		if (($attack_pause_from || $attack_pause_to) && ($attack_pause_from === 0 || $attack_pause_to <= $attack_pause_from)) {
+			throw new AdminInputError($LNG['se_attack_pause_bad']);
+		}
 			
 		$config_after = array(
 			'noobprotectiontime'	=> $noobprotectiontime,
@@ -264,6 +273,9 @@ function ShowConfigUniPage()
 			'galaxy_activity_steps'	=> $galaxy_activity_steps,
 			'activity_galaxy_minutes'	=> $activity_galaxy_minutes,
 			'activity_steps'		=> $activity_steps,
+			'attack_pause_from'		=> $attack_pause_from,
+			'attack_pause_to'		=> $attack_pause_to,
+			'attack_pause_recall'	=> $attack_pause_recall,
 			'max_fleet_per_build'	=> $max_fleet_per_build
         );
 
@@ -272,8 +284,10 @@ function ShowConfigUniPage()
 		{
 			$config->$key	= $value;
 		}
+		// New launches stay blocked even if the recall of existing flights fails.
 		$config->save();
-		
+		$recallFailed = $attack_pause_to > TIMESTAMP && !AttackPause::tryRecall(Universe::getEmulated());
+
 		$LOG = new Log(3);
 		$LOG->target = 1;
 		$LOG->old = $config_before;
@@ -288,6 +302,7 @@ function ShowConfigUniPage()
 	$template->loadscript('../base/jquery.autosize-min.js');
 	$template->execscript('$(\'textarea\').autosize();');
 
+	$localTime = static fn($time) => $time ? (new DateTime('@'.$time))->setTimezone(new DateTimeZone($USER['timezone']))->format('Y-m-d\TH:i') : '';
 	$template->assign_vars(array(
 		'se_server_parameters'			=> $LNG['se_server_parameters'],
 		'se_game_name'					=> $LNG['se_game_name'],
@@ -451,6 +466,13 @@ function ShowConfigUniPage()
 		'se_activity_galaxy_minutes_info'	=> $LNG['se_activity_galaxy_minutes_info'],
 		'se_activity_steps'			=> $LNG['se_activity_steps'],
 		'se_activity_steps_info'	=> $LNG['se_activity_steps_info'],
+		'recallWarning' => !empty($recallFailed) ? $LNG['se_attack_pause_failed'] : '',
+		'se_attack_pause_head'		=> $LNG['se_attack_pause_head'],
+		'se_attack_pause_from'		=> $LNG['se_attack_pause_from'],
+		'se_attack_pause_to'		=> $LNG['se_attack_pause_to'],
+		'se_attack_pause_info'		=> $LNG['se_attack_pause_info'],
+		'se_attack_pause_recall'	=> $LNG['se_attack_pause_recall'],
+		'se_attack_pause_recall_info'	=> $LNG['se_attack_pause_recall_info'],
 		'game_name'						=> $config->game_name,
 		'uni_name'						=> $config->uni_name,
 		'game_speed'					=> ($config->game_speed / 2500),
@@ -549,7 +571,10 @@ function ShowConfigUniPage()
 		'galaxy_activity_minutes'	=> (int) $config->galaxy_activity_minutes,
 		'galaxy_activity_steps'	=> $config->galaxy_activity_steps,
 		'activity_galaxy_minutes'	=> (int) $config->activity_galaxy_minutes,
-		'activity_steps'			=> $config->activity_steps
+		'activity_steps'			=> $config->activity_steps,
+		'attack_pause_from'			=> $localTime($config->attack_pause_from),
+		'attack_pause_to'			=> $localTime($config->attack_pause_to),
+		'attack_pause_recall'		=> (int) $config->attack_pause_recall
 	));
 	
 	$template->show('ConfigBodyUni.tpl');

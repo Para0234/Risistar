@@ -2,6 +2,7 @@
 
 namespace Risistar\Tests\Integration;
 
+use AttackPause;
 use Config;
 use FleetFunctions;
 use Lairs;
@@ -454,6 +455,56 @@ class LairQuotaTest extends FleetDispatchTestCase
             $this->assertStringContainsString('Lock wait timeout', $e->getMessage());
         } finally {
             $other->rollBack();
+        }
+    }
+
+    public function testAPauseStopsWhatWouldLandOnAPlayerMeanwhileButNotOnALair(): void
+    {
+        $config = Config::get(1);
+        $planet = $this->lair();
+        try {
+            [$config->attack_pause_from, $config->attack_pause_to] = [TIMESTAMP, TIMESTAMP + 864000];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+
+            self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0 WHERE id = :id;', [':id' => $planet['id']]);
+            $this->assertFalse($this->send($planet));
+            $arrival = (int) self::$db->selectSingle('SELECT MAX(fleet_start_time) AS at FROM %%FLEETS%% WHERE fleet_owner = :owner;',
+                [':owner' => $GLOBALS['USER']['id']], 'at');
+            [$config->attack_pause_from, $config->attack_pause_to] = [$arrival + 60, $arrival + 864000];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+        } finally {
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
+        }
+    }
+
+    public function testSettingAPauseTurnsBackOnlyTheAttacksThatWouldLandInItLater(): void
+    {
+        $config = Config::get(1);
+        $lair = $this->lair();
+        $planet = $this->lair();
+        $this->assertTrue($this->send($lair), (string) $this->message);
+        self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0 WHERE id = :id;', [':id' => $planet['id']]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->assertTrue($this->send($planet), (string) $this->message);
+        }
+        $ids = array_column(self::$db->select('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_owner = :owner ORDER BY fleet_id DESC LIMIT 4;',
+            [':owner' => $GLOBALS['USER']['id']]), 'fleet_id');
+        // Newest first: lands in 1 h, in 3 h, after the pause; then the one on the lair, in 3 h.
+        foreach ([3600, 10800, 90000, 10800] as $i => $wait) {
+            self::$db->update('UPDATE %%FLEETS%% SET fleet_start_time = :at, start_time = :start WHERE fleet_id = :id;',
+                [':at' => TIMESTAMP + $wait, ':start' => TIMESTAMP - 60, ':id' => $ids[$i]]);
+            self::$db->update('UPDATE %%FLEETS_EVENT%% SET `time` = :at WHERE fleetID = :id;', [':at' => TIMESTAMP + $wait, ':id' => $ids[$i]]);
+        }
+        try {
+            [$config->attack_pause_from, $config->attack_pause_to, $config->attack_pause_recall] = [TIMESTAMP, TIMESTAMP + 86400, 2];
+            $this->assertSame(1, AttackPause::recall(1));
+            $states = array_map(fn($id) => (int) self::$db->selectSingle('SELECT fleet_mess FROM %%FLEETS%% WHERE fleet_id = :id;',
+                [':id' => $id], 'fleet_mess'), $ids);
+            $this->assertSame([FLEET_OUTWARD, FLEET_RETURN, FLEET_OUTWARD, FLEET_OUTWARD], $states);
+        } finally {
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
         }
     }
 }

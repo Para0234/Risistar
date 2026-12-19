@@ -51,6 +51,7 @@ class ShowFleetMissilePage extends AbstractGamePage
         ));
 
 		$error				= "";
+		$Duration			= FleetFunctions::GetMIPDuration($PLANET['system'], $targetSystem);
 
 		if (IsVacationMode($USER))
 			$error = $LNG['fl_vacation_mode_active'];
@@ -84,6 +85,8 @@ class ShowFleetMissilePage extends AbstractGamePage
 			$error = $LNG['fl_admin_attack'];	
 		elseif($targetUser['urlaubs_modus'])
 			$error = $LNG['fl_in_vacation_player'];
+		elseif (AttackPause::stops(10, $target, TIMESTAMP + $Duration))
+			$error = AttackPause::message($USER, $LNG);
 			
 		$sql = "SELECT total_points FROM %%STATPOINTS%% WHERE stat_type = '1' AND id_owner = :ownerId;";
         $User2Points = $db->selectSingle($sql, array(
@@ -111,8 +114,6 @@ class ShowFleetMissilePage extends AbstractGamePage
 			$this->printMessage($error);
 		}
 		
-		$Duration		= FleetFunctions::GetMIPDuration($PLANET['system'], $targetSystem);
-
 		$DefenseLabel 	= ($primaryTarget == 0) ? $LNG['ma_all'] : $LNG['tech'][$primaryTarget];
 
 		$fleetArray		= array(503 => $anz);

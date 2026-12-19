@@ -16,6 +16,20 @@ final class AdminInput
 		return $decimals ? (float) $value : (int) $value;
 	}
 
+	/** A datetime-local field in $timezone as a timestamp, 0 when left empty. */
+	public static function dateTime(string $key, string $timezone): int
+	{
+		$raw = $_POST[$key] ?? '';
+		if ($raw === '') {
+			return 0;
+		}
+		$date = is_string($raw) ? DateTime::createFromFormat('!Y-m-d\TH:i', $raw, new DateTimeZone($timezone)) : false;
+		if (!$date || $date->format('Y-m-d\TH:i') !== $raw) {
+			throw new AdminInputError($GLOBALS['LNG']['admin_invalid_date']);
+		}
+		return $date->getTimestamp();
+	}
+
 	public static function name(string $key, int $limit, bool $optional = false): string
 	{
 		$raw = $_POST[$key] ?? '';
