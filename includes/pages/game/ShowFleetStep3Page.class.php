@@ -353,7 +353,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		}
 
 		if ($targetMission == 5 && $USER['authlevel'] != AUTH_ADM
-			&& !FleetFunctions::isHoldPartner($USER['ally_id'], $targetPlayerData['ally_id'],
+			&& !FleetFunctions::mayHoldAt($USER, $targetPlayerData['ally_id'],
 				FleetFunctions::isAcceptedFriend($USER['id'], $targetPlayerData['id']))) {
 			$this->printMessage($LNG['fl_no_same_alliance'], array(array(
 				'label'	=> $LNG['sys_back'],

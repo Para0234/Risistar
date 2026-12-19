@@ -115,12 +115,6 @@ ul#language{
     padding-top: 4px;
 }
 
-ul#rules {
-	list-style:none;
-	margin:0;
-	padding:0;
-}
-
 #language li{
 	float:left;
     padding-right: 0;

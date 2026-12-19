@@ -19,6 +19,11 @@
 		{if isModuleAvailable($smarty.const.MODULE_RESSOURCE_LIST)}<li><a class="nav-link nav-resources" href="game.php?page=resources" title="{$LNG.lm_resources}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_resources}</span>{if !isModuleOn($smarty.const.MODULE_RESSOURCE_LIST)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
 		{if isModuleAvailable($smarty.const.MODULE_TECHTREE)}<li><a class="nav-link nav-technology" href="game.php?page=techtree" title="{$LNG.lm_technology}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_technology}</span>{if !isModuleOn($smarty.const.MODULE_TECHTREE)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
 		<li><a class="nav-link nav-achievements" href="game.php?page=achievements" title="{$LNG.lm_achievements}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_achievements}</span>{if ($achievements_claimable|default:0) > 0}<span class="nav-badge nav-badge-achievements" title="{$LNG.achievements_nav_badge|default:'Succès à réclamer'}">{$achievements_claimable}</span>{/if}</a></li>
+		{capture assign=officerLinks}
+			{if !empty($officerPages.officers)}{assign var=officerLabel value=$LNG.lm_officiers}{else}{assign var=officerLabel value=$LNG.of_dm_extras|default:'Bonus temporaires'}{/if}
+				{if !empty($officerPages.classes)}<li><a class="nav-link nav-classes" href="game.php?page=officier&amp;mode=classes" title="{$LNG.lm_classes|default:'Classes'}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_classes|default:'Classes'}</span>{if !isModuleOn($smarty.const.MODULE_OFFICIER)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
+				{if !empty($officerPages.officers) || !empty($officerPages.extras)}<li><a class="nav-link nav-officier" href="game.php?page=officier" title="{$officerLabel}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$officerLabel}</span>{if !isModuleOn($smarty.const.MODULE_OFFICIER) && !isModuleOn($smarty.const.MODULE_DMEXTRAS)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
+		{/capture}
 		{if isModuleAvailable($smarty.const.MODULE_TRADER) || isModuleAvailable($smarty.const.MODULE_FLEET_TRADER)}
 		<li class="nav-group">
 			<button type="button" class="nav-group-toggle nav-darkmatter" aria-expanded="false" aria-controls="navDarkmatterMenu" aria-haspopup="true" title="{$LNG.lm_darkmatter|default:'Matière Noire'}">
@@ -27,15 +32,13 @@
 				<span class="nav-group-chevron" aria-hidden="true"></span>
 			</button>
 			<ul class="nav-submenu" id="navDarkmatterMenu">
-				{if isModuleAvailable($smarty.const.MODULE_OFFICIER)}<li><a class="nav-link nav-classes" href="game.php?page=officier&amp;mode=classes" title="{$LNG.lm_classes|default:'Classes'}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_classes|default:'Classes'}</span>{if !isModuleOn($smarty.const.MODULE_OFFICIER)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
-				{if isModuleAvailable($smarty.const.MODULE_OFFICIER) || isModuleAvailable($smarty.const.MODULE_DMEXTRAS)}<li><a class="nav-link nav-officier" href="game.php?page=officier" title="{$LNG.lm_officiers}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_officiers}</span>{if !isModuleOn($smarty.const.MODULE_OFFICIER) && !isModuleOn($smarty.const.MODULE_DMEXTRAS)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
+				{$officerLinks}
 				{if isModuleAvailable($smarty.const.MODULE_TRADER)}<li><a class="nav-link nav-trader" href="game.php?page=trader" title="{$LNG.lm_trader}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_trader}</span>{if !isModuleOn($smarty.const.MODULE_TRADER)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
 				{if isModuleAvailable($smarty.const.MODULE_FLEET_TRADER)}<li><a class="nav-link nav-fleettrader" href="game.php?page=fleetDealer" title="{$LNG.lm_fleettrader}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_fleettrader}</span>{if !isModuleOn($smarty.const.MODULE_FLEET_TRADER)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
 			</ul>
 		</li>
-		{elseif isModuleAvailable($smarty.const.MODULE_OFFICIER) || isModuleAvailable($smarty.const.MODULE_DMEXTRAS)}
-		{if isModuleAvailable($smarty.const.MODULE_OFFICIER)}<li><a class="nav-link nav-classes" href="game.php?page=officier&amp;mode=classes" title="{$LNG.lm_classes|default:'Classes'}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_classes|default:'Classes'}</span>{if !isModuleOn($smarty.const.MODULE_OFFICIER)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}
-		<li><a class="nav-link nav-officier" href="game.php?page=officier" title="{$LNG.lm_officiers}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_officiers}</span></a></li>
+		{else}
+			{$officerLinks}
 		{/if}
 		<li class="menucat2-head nav-section-title"><span>{$LNG.nav_section_universe}</span></li>
 		{if isModuleAvailable($smarty.const.MODULE_GALAXY)}<li><a class="nav-link nav-galaxy" href="game.php?page=galaxy" title="{$LNG.lm_galaxy}"><span class="nav-icon" aria-hidden="true"></span><span class="nav-label">{$LNG.lm_galaxy}</span>{if !isModuleOn($smarty.const.MODULE_GALAXY)}<span class="nav-staff-off" title="{$LNG.staff_module_off_hint}">off</span>{/if}</a></li>{/if}

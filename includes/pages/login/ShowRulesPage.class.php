@@ -30,7 +30,11 @@ class ShowRulesPage extends AbstractLoginPage
 	{
 		global $LNG;
 		$this->assign(array(
-			'rules'		=> $LNG->getTemplate('rules'),
+			'rules'		=> strtr($LNG->getTemplate('rules'), array(
+				'{BASH_COUNT}'		=> BASH_COUNT,
+				'{BASH_HOURS}'		=> BASH_TIME / 3600,
+				'{ALLIANCE_MAX}'	=> Config::get()->alliance_max_members ?: '∞',
+			)),
 		));
 		
 		$this->display('page.rules.default.tpl');

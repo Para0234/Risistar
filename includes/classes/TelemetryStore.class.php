@@ -377,6 +377,33 @@ class TelemetryStore
 		return $rows;
 	}
 
+	/** Only load activity windows, grouped one player at a time in primary-key order. */
+	public function activeSeconds(int $universe, int $from, int $until): array
+	{
+		$rows = $this->query(
+			'SELECT actor,windows FROM %%TELEMETRY_DAILY%% WHERE universe=? AND day BETWEEN ? AND ? ORDER BY actor,day',
+			[$universe, gmdate('Y-m-d', $from - 300), gmdate('Y-m-d', $until)]
+		);
+		$totals = [];
+		$row = $rows->fetch(PDO::FETCH_ASSOC);
+		while ($row) {
+			$id = (int) $row['actor'];
+			$daily = [];
+			do {
+				$daily[] = $row;
+				$row = $rows->fetch(PDO::FETCH_ASSOC);
+			} while ($row && (int) $row['actor'] === $id);
+			$seconds = 0;
+			foreach (TelemetryActivity::intervals(TelemetryActivity::windows($daily), $from, $until) as [$start, $end]) {
+				$seconds += $end - $start;
+			}
+			if ($seconds > 0) {
+				$totals[$id] = $seconds;
+			}
+		}
+		return $totals;
+	}
+
 	public function daily(int $universe, int $actor, int $since): array
 	{
 		return $this->query(

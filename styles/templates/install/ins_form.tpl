@@ -1,40 +1,13 @@
-{include file="ins_header.tpl"}
-<tr>
-	<td class="left">
-		<h2>{$LNG.step1_head}</h2>
-		<p>{$LNG.step1_desc}</p>
-		<form action="index.php?mode=install&step=4" method="post"> 
-		<input type="hidden" name="post" value="1">
-		<table class="req">
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_server}</p></td>
-				<td class="transparent"><input type="text" name="host" value="{$smarty.get.host|escape:'htmlall'|default:$host}" size="30"></td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_port}</p></td>
-				<td class="transparent"><input type="text" name="port" value="{$smarty.get.port|escape:'htmlall'|default:'3306'}" size="30"></td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_dbuser}</p></td>
-				<td class="transparent"><input type="text" name="user" value="{$smarty.get.user|escape:'htmlall'|default:$user}" size="30"></td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_dbpass}</p></td>
-				<td class="transparent"><input type="password" name="passwort" value="{$user}" size="30"></td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_dbname}</p></td>
-				<td class="transparent"><input type="text" name="dbname" value="{$smarty.get.dbname|escape:'htmlall'|default:$dbname}" size="30"></td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.step1_mysql_prefix}</p></td>
-				<td class="transparent"><input type="text" name="prefix" value="{$smarty.get.prefix|escape:'htmlall'|default:'uni1_'}" size="30"></td>
-			</tr>
-			<tr class="noborder">
-				<td colspan="2" class="transparent"><input type="submit" name="next" value="{$LNG.continue}"></td>
-			</tr>
-		</table>
-		</form>
-	</td>
-</tr>
+{include file="ins_header.tpl" stage=2}
+	<h1>{$LNG.step1_head}</h1>
+	<p>{$LNG.step1_desc}</p>
+	<form action="index.php?mode=install&amp;step=4" method="post">
+		<label class="wide">{$LNG.step1_mysql_server}<input type="text" name="host" value="{$host|default:''|escape}" placeholder="localhost" required></label>
+		<label>{$LNG.step1_mysql_port}<input type="number" name="port" value="{$port|default:3306|escape}" min="1" max="65535" required></label>
+		<label class="wide">{$LNG.step1_mysql_dbname}<input type="text" name="dbname" value="{$dbname|default:''|escape}" required></label>
+		<label>{$LNG.step1_mysql_prefix}<input type="text" name="prefix" value="{$prefix|default:'uni1_'|escape}" maxlength="36" pattern="[A-Za-z_][A-Za-z0-9_]*"></label>
+		<label class="half">{$LNG.step1_mysql_dbuser}<input type="text" name="user" value="{$user|default:''|escape}" autocomplete="off" required></label>
+		<label class="half">{$LNG.step1_mysql_dbpass}<input type="password" name="passwort" autocomplete="new-password"></label>
+		<button class="button">{$LNG.step1_connect}</button>
+	</form>
 {include file="ins_footer.tpl"}

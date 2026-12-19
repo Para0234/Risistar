@@ -400,6 +400,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 			'date'			=> _date($LNG['php_tdformat'], (int) $shown['report_time'], $USER['timezone']),
 			'chance'		=> (int) $shown['target_chance'],
 			'destroyed'		=> (int) $shown['spy_destroyed'] === 1,
+			'activity'		=> self::activityLabel($payload),
 			'resources'		=> $summary['resources'],
 			'fleet'			=> $units['fleet'],
 			'defense'		=> $units['defense'],
@@ -632,6 +633,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 				'time_date'		=> _date($LNG['php_dateformat'], (int) $report['report_time'], $USER['timezone']),
 				'time_clock'	=> _date($LNG['php_timeformat'], (int) $report['report_time'], $USER['timezone']),
 				'spy_destroyed'	=> (int) $report['spy_destroyed'] === 1,
+				'activity'		=> self::activityLabel($payloads[$index]),
 				'counter_label'	=> sprintf($LNG['spy_counter'], (int) $report['target_chance']),
 				'attack_url'	=> 'game.php?page=fleetTable&galaxy=' . (int) $report['galaxy']
 					. '&system=' . (int) $report['system']
@@ -653,6 +655,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 			'colspan'		=> count($columns) + 1,
 			'columns'		=> $columns,
 			'sections'		=> $sections,
+			'showActivity'	=> array_filter(array_column($columns, 'activity')) !== array(),
 			'filters'		=> $filters,
 			'searchActive'	=> (int) $filters['galaxy'] > 0
 				|| (int) $filters['planet_type'] > 0
@@ -901,6 +904,14 @@ class ShowSpyReportsPage extends AbstractGamePage
 		return $out;
 	}
 
+	/** "< 10 min" of the planet's activity, '' when the report does not tell. */
+	private static function activityLabel(array $payload): string
+	{
+		global $LNG;
+		$minutes = SpyReportStore::activity($payload);
+		return $minutes === null ? '' : PlanetActivity::label($minutes, (string) Config::get()->activity_steps, $LNG);
+	}
+
 	private function targetKey(array $report): string
 	{
 		return $report['galaxy'] . ':' . $report['system'] . ':' . $report['planet'] . ':' . $report['planet_type'];
@@ -938,7 +949,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 	{
 		$parts = array();
 		foreach ($payload as $classId => $elements) {
-			if ($classId === SpyReportStore::COMBAT_BONUS) {
+			if ($classId === SpyReportStore::COMBAT_BONUS || $classId === SpyReportStore::ACTIVITY) {
 				continue;
 			}
 			foreach ($elements as $elementId => $amount) {

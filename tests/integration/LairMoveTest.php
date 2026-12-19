@@ -173,6 +173,45 @@ class LairMoveTest extends GamePageTestCase
             [':id' => $recycler], 'fleet_mess'));
     }
 
+    public function testFriendsAndCorsairsMayHoldAtALair(): void
+    {
+        global $resource;
+        $lair = [$resource[Lairs::HOLD_BUILDING] => 1] + $this->lair();
+        $at = ['galaxy' => $lair['galaxy'], 'system' => $lair['system'], 'planet' => $lair['planet'], 'planettype' => 1,
+            'IsAKS' => 0, 'Ship' => [204 => 1]];
+        $missions = fn(): array => FleetFunctions::GetAvailableMissions($GLOBALS['USER'], $at, $lair);
+        $this->assertNotContains(5, $missions());
+
+        self::$db->insert('INSERT INTO %%BUDDY%% SET sender = :sender, owner = :owner, universe = 1;',
+            [':sender' => $GLOBALS['USER']['id'], ':owner' => $lair['id_owner']]);
+        $id = self::$db->lastInsertId();
+        self::$db->insert('INSERT INTO %%BUDDY_REQUEST%% SET id = :id, text = :text;', [':id' => $id, ':text' => '']);
+        $this->assertNotContains(5, $missions());
+
+        self::$db->delete('DELETE FROM %%BUDDY_REQUEST%% WHERE id = :id;', [':id' => $id]);
+        $this->assertContains(5, $missions());
+        self::$db->delete('DELETE FROM %%BUDDY%% WHERE id = :id;', [':id' => $id]);
+        $this->assertNotContains(5, $missions());
+
+        $GLOBALS['USER']['class_corsair'] = 1;
+        $this->assertContains(5, $missions());
+    }
+
+    public function testACorsairHoldsAtADepotOrOnAMoon(): void
+    {
+        global $USER;
+        $at = fn(int $type): array => ['galaxy' => 1, 'system' => 1, 'planet' => 1, 'planettype' => $type, 'IsAKS' => 0, 'Ship' => [204 => 1]];
+        $host = ['id_owner' => $USER['id'] + 1, 'ally_deposit' => 0];
+        $this->assertFalse(FleetFunctions::mayHoldAt($USER, 0, false));
+        $this->assertNotContains(5, FleetFunctions::GetAvailableMissions($USER, $at(3), $host));
+
+        $corsair = ['class_corsair' => 1] + $USER;
+        $this->assertTrue(FleetFunctions::mayHoldAt($corsair, 0, false));
+        $this->assertNotContains(5, FleetFunctions::GetAvailableMissions($corsair, $at(1), $host));
+        $this->assertContains(5, FleetFunctions::GetAvailableMissions($corsair, $at(1), ['ally_deposit' => 1] + $host));
+        $this->assertContains(5, FleetFunctions::GetAvailableMissions($corsair, $at(3), $host));
+    }
+
     public function testAnAbandonedPlanetTakesOnlyRecyclers(): void
     {
         $lair = $this->lair();

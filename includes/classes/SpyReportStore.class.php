@@ -2,9 +2,8 @@
 
 class SpyReportStore
 {
-	/**
-	 * @param array<string, mixed> $data
-	 */
+	/** Pseudo section of a payload: minutes since the planet's last activity, unless activity_mode is GALAXY. */
+	public const ACTIVITY = 102;
 	/** Pseudo section of a payload: the target's combat bonuses in %, by tech. Stored only with the research. */
 	public const COMBAT_BONUS = 101;
 	public const COMBAT_FACTORS = array(109 => 'Attack', 110 => 'Defensive', 111 => 'Shield');
@@ -27,6 +26,12 @@ class SpyReportStore
 		return $bonus;
 	}
 
+	/** Minutes since the last activity (0 is not stored), or null when the report does not tell. */
+	public static function activity(array $payload): ?int
+	{
+		return isset($payload[self::ACTIVITY]) ? (int) ($payload[self::ACTIVITY][0] ?? 0) : null;
+	}
+
 	/** Bonus a combat technology level is worth, in % (as combat adds the level and the bonus). */
 	public static function levelBonus(int $elementId, $level): float
 	{
@@ -43,6 +48,9 @@ class SpyReportStore
 		return $bonus ? '+' . str_replace('.', ',', (string) (0 + round($bonus, 2))) . ' %' : '';
 	}
 
+	/**
+	 * @param array<string, mixed> $data
+	 */
 	public static function insert(array $data): int
 	{
 		$db = Database::get();

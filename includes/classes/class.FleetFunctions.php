@@ -188,6 +188,12 @@ class FleetFunctions
 		return ((int) $allyId !== 0 && (int) $allyId === (int) $hostAllyId) || $acceptedFriend;
 	}
 
+	/** Who may hold at another player's: a Corsair anywhere, the others at a partner's. */
+	public static function mayHoldAt(array $user, $hostAllyId, bool $acceptedFriend): bool
+	{
+		return Corsairs::hasClass($user) || self::isHoldPartner($user['ally_id'], $hostAllyId, $acceptedFriend);
+	}
+
 	/** True when the two players are friends and the request was accepted. */
 	public static function isAcceptedFriend($userId, $otherId): bool
 	{
@@ -677,7 +683,9 @@ class FleetFunctions
 				if (!$YourPlanet) {
 					if(isModuleAvailable(MODULE_MISSION_ATTACK))
 						$availableMissions[]	= 1;
-					if (isModuleAvailable(MODULE_MISSION_HOLD) && (!empty($GetInfoPlanet['ally_deposit']) || $USER['authlevel'] == AUTH_ADM))
+					if (isModuleAvailable(MODULE_MISSION_HOLD) && (!empty($GetInfoPlanet['ally_deposit']) || $USER['authlevel'] == AUTH_ADM
+						// No moon can have a Dépôt de Faction: a Corsair holds there without one.
+						|| ($MissionInfo['planettype'] == 3 && Corsairs::hasClass($USER))))
 						$availableMissions[]	= 5;}
 						
 				if(isModuleAvailable(MODULE_MISSION_STATION)) {
@@ -706,6 +714,11 @@ class FleetFunctions
 		$only	= Lairs::targetMissions($GetInfoPlanet, $USER['universe']);
 		if ($only !== null && $MissionInfo['planettype'] != 2) {
 			$availableMissions	= array_values(array_intersect($availableMissions, $only));
+			// Every lair has a Dépôt de Faction: the hold is offered only to those who may use it.
+			if (in_array(5, $availableMissions)
+				&& !self::mayHoldAt($USER, 0, self::isAcceptedFriend($USER['id'], $GetInfoPlanet['id_owner']))) {
+				$availableMissions	= array_values(array_diff($availableMissions, array(5)));
+			}
 		}
 
 		return $availableMissions;

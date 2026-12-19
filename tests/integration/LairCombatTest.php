@@ -24,6 +24,8 @@ class LairCombatTest extends GamePageTestCase
         require_once self::rootPath() . 'includes/classes/missions/Mission.interface.php';
         require_once self::rootPath() . 'includes/classes/missions/MissionCaseAttack.class.php';
         require_once self::rootPath() . 'includes/classes/missions/MissionCaseSpy.class.php';
+        require_once self::rootPath() . 'includes/classes/SpyReportStore.class.php';
+        require_once self::rootPath() . 'includes/classes/PlanetActivity.class.php';
     }
 
     protected function setUp(): void
@@ -179,6 +181,56 @@ class LairCombatTest extends GamePageTestCase
         $this->assertSame([1, 1], [$this->reports($this->players[0]), $this->reports($this->players[1])]);
     }
 
+    public function testTheGalaxyMarkFollowsTheActivityMode(): void
+    {
+        $LNG = ['gl_activity' => '(*)', 'gl_activity_inactive' => '(%d min)'];
+        $config = Config::get(1);
+        $before = [$config->activity_mode, $config->activity_galaxy_minutes];
+        $config->activity_galaxy_minutes = 20;
+        $expected = [
+            \PlanetActivity::GALAXY => ['(*)', '(15 min)', '(59 min)', ''],
+            \PlanetActivity::HYBRID => ['(*)', '(*)', '', ''],
+            \PlanetActivity::REPORTS => ['', '', '', ''],
+        ];
+        try {
+            foreach ($expected as $mode => $marks) {
+                $config->activity_mode = $mode;
+                $this->assertSame($marks, array_map(fn($m) => \PlanetActivity::galaxyMark($m, $LNG), [14, 15, 59, 60]));
+            }
+        } finally {
+            [$config->activity_mode, $config->activity_galaxy_minutes] = $before;
+        }
+    }
+
+    public function testASpyReportTellsTheActivityBeforeItsOwnProbe(): void
+    {
+        $spy = function (int $time): ?int {
+            $fleet = $this->send([210 => 1], 6, $this->players[0], $time, $time, $time + 3600);
+            (new \MissionCaseSpy($fleet))->TargetEvent();
+            $payload = self::$db->selectSingle('SELECT payload FROM %%SPY_REPORTS%% WHERE owner_id = :owner ORDER BY report_id DESC LIMIT 1;',
+                [':owner' => $this->players[0]['id']], 'payload');
+            return \SpyReportStore::activity(\SpyReportStore::decodePayload($payload));
+        };
+        $quiet = fn() => self::$db->update('UPDATE %%PLANETS%% SET last_update = :time WHERE id = :id;',
+            [':time' => TIMESTAMP - 43 * 60, ':id' => $this->lair['id']]);
+        $config = Config::get(1);
+        $before = (int) $config->activity_mode;
+        try {
+            $config->activity_mode = 0;
+            $quiet();
+            $this->assertNull($spy(TIMESTAMP - 600));
+
+            $config->activity_mode = 1;
+            $quiet();
+            $this->assertSame(33, $spy(TIMESTAMP - 600));
+            // The first probe leaves its own mark: the next report cannot tell it from the player.
+            $this->assertSame(10, $spy(TIMESTAMP));
+            $this->assertSame(0, $spy(TIMESTAMP));
+        } finally {
+            $config->activity_mode = $before;
+        }
+    }
+
     public function testTheGarrisonFightsWithTheBonusOfTheSeasonDay(): void
     {
         global $resource;
@@ -242,6 +294,9 @@ class LairCombatTest extends GamePageTestCase
         $this->attack();
 
         $this->assertFalse(self::$db->selectSingle('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $guard['fleet_id']]));
+        // The fleet map shows it there until the fight, not until the end of its stay.
+        $this->assertEquals($this->latestAttack()['fleet_start_time'], self::$db->selectSingle('SELECT fleet_end_stay FROM %%LOG_FLEETS%%
+            WHERE fleet_id = :id;', [':id' => $guard['fleet_id']], 'fleet_end_stay'));
         $after = $this->planet($this->lair['id']);
         foreach ($this->garrison() as $element => $count) {
             $this->assertEquals($count, $after[$resource[$element]]);
@@ -249,6 +304,17 @@ class LairCombatTest extends GamePageTestCase
         $garrison = $this->debris($this->garrison());
         $guard = $this->debris([204 => 30]);
         $this->assertDebris([901 => $garrison[901] + $guard[901], 902 => $garrison[902] + $guard[902]], $after);
+    }
+
+    public function testAnAttackerDoesNotFightTheirOwnStationedFleet(): void
+    {
+        $own = $this->send([204 => 30], 5, $this->players[0], TIMESTAMP - 60, TIMESTAMP + 3600, TIMESTAMP + 7200);
+        $this->attack();
+
+        $this->assertEquals('204,30', trim(self::$db->selectSingle('SELECT fleet_array FROM %%FLEETS%% WHERE fleet_id = :id;',
+            [':id' => $own['fleet_id']], 'fleet_array'), ';'));
+        $report = self::$db->selectSingle('SELECT attacker, defender FROM %%RW%% ORDER BY time DESC LIMIT 1;');
+        $this->assertEquals([$this->players[0]['id'], $this->lair['id_owner']], [$report['attacker'], $report['defender']]);
     }
 
     public function testTheResetKeepsTheDoctrineOfTheDay(): void

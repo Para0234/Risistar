@@ -1,77 +1,14 @@
-{include file="ins_header.tpl"}
-<tr>
-	<td class="left">
-		<h2>{$LNG.req_head}</h2>
-		<p>{$LNG.req_desc}</p>
-		<table class="req border">
-			<tr>
-				<td class="transparent left"><p>{$LNG.req_php_need}</p><p class="desc">{$LNG.req_php_need_desc}</p></td>
-				<td class="transparent">{$PHP}</td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.reg_global_need}</p><p class="desc">{$LNG.reg_global_desc}</p></td>
-				<td class="transparent">{$global}</th>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.reg_pdo_active}</p><p class="desc">{$LNG.reg_pdo_desc}</p></td>
-				<td class="transparent">{$pdo}</th>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.reg_gd_need}</p><p class="desc">{$LNG.reg_gd_desc}</p></td>
-				<td class="transparent">{$gdlib}</td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.reg_json_need}</p></td>
-				<td class="transparent">{$json}</td>
-			</tr>
-			<tr>
-				<td class="transparent left"><p>{$LNG.reg_iniset_need}</p></td>
-				<td class="transparent">{$iniset}</td>
-			</tr>
-			{$dir}
-			{$config}
-			{$done}
-		</table>
-	</td>
-</tr>
-{if $ftp != 0}
-<tr>
-	<td class="transparent" colspan="2"><p>&nbsp;</p></td>
-</tr>
-<tr>
-	<th colspan="2">{$LNG.req_ftp_head}</th>
-</tr>
-<tr>
-	<td>
-		<form name="ftp" id="ftp" action="" onsubmit="return false;">
-		<table class="req">
-			<tr>
-				<td class="transparent left" colspan="2">
-					<p>{$LNG.req_ftp_desc}</p>
-				</td>
-			</tr>
-			<tr>
-				<td class="transparent left">{$LNG.req_ftp_host}:</td>
-				<td class="transparent"><input type="text" name="host"></td>
-			</tr>
-			<tr>
-				<td class="transparent left">{$LNG.req_ftp_username}:</td>
-				<td class="transparent"><input type="text" name="user"></th>
-			</tr>
-			<tr>
-				<td class="transparent left">{$LNG.req_ftp_password}:</td>
-				<td class="transparent"><input type="password" name="pass"></td>
-			</tr>
-			<tr>
-				<td class="transparent left">{$LNG.req_ftp_dir}:</td>
-				<td class="transparent"><input type="text" name="path"></td>
-			</tr>
-			<tr class="noborder">
-				<td class="transparent right" colspan="2"><input type="button" value="{$LNG.req_ftp_send}" onclick="submitftp();"></td>
-			</tr>
-			</table>
-		</form>
-	</td>
-</tr>
-{/if}
+{include file="ins_header.tpl" stage=1}
+	<h1>{$LNG.req_head}</h1>
+	<ul class="checks">
+		{foreach $checks as $check}
+		<li class="{if $check.ok}good{elseif $check.required}bad{else}warn{/if}"><span class="fa fa-{if $check.ok}check{elseif $check.required}times{else}exclamation{/if}"></span><b>{$check.label}</b><em>{$check.state}</em></li>
+		{/foreach}
+	</ul>
+	{if $ready}
+	<a class="button" href="index.php?mode=install&amp;step=3">{$LNG.continue}</a>
+	{else}
+	<div class="notice bad" role="alert"><p>{$LNG.req_failed}</p></div>
+	<a class="button" href="index.php?mode=install&amp;step=2">{$LNG.req_retry}</a>
+	{/if}
 {include file="ins_footer.tpl"}

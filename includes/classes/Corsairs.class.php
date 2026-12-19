@@ -57,7 +57,7 @@ class Corsairs
 					}
 					list($userId) = PlayerUtil::createPlayer($universe, $name, '!', 'corsair'.bin2hex(random_bytes(6)).'@corsairs.invalid',
 						$config->lang, $galaxy, $system, $position, $LNG['fcm_planet'] ?? null);
-					$db->update('UPDATE %%USERS%% SET is_corsair = 1, class_corsair = 1, inactive_mail = 1 WHERE id = :id;',
+					$db->update('UPDATE %%USERS%% SET is_corsair = 1, class_corsair = 1, spy_tech = GREATEST(spy_tech, 2), inactive_mail = 1 WHERE id = :id;',
 						[':id' => $userId]);
 					return [$galaxy, $system, $position];
 				}

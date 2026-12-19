@@ -178,7 +178,7 @@ class ShowOfficierPage extends AbstractGamePage
 
 		foreach ($officierIds as $rawId) {
 			$startId = (int) $rawId;
-			if (isset($visited[$startId]) || empty($locks[$startId])) {
+			if (isset($visited[$startId]) || (empty($locks[$startId]) && !ClassAbilities::isAbility($startId))) {
 				continue;
 			}
 			if (($requirements[$startId][651] ?? 0) > 0 && empty($user[$resource[$startId] ?? ''])) {
@@ -204,7 +204,7 @@ class ShowOfficierPage extends AbstractGamePage
 				}
 			}
 
-			if (count($component) < 2) {
+			if (count($component) < 2 && !ClassAbilities::isAbility($startId)) {
 				continue;
 			}
 
@@ -566,13 +566,19 @@ class ShowOfficierPage extends AbstractGamePage
 	{
 		global $USER, $PLANET, $resource, $reslist, $LNG, $pricelist, $locks, $requeriments;
 
+		$pages = self::officerPages();
+		if (empty($pages[$view]) && !($view === 'officers' && $pages['extras'])) {
+			$this->printMessage($LNG['sys_module_inactive']);
+			return;
+		}
+
 		$updateID	  = HTTP::_GP('id', 0);
 
 		if (!empty($updateID) && $_SERVER['REQUEST_METHOD'] === 'POST' && $USER['urlaubs_modus'] == 0)
 		{
-			if(isModuleAvailable(MODULE_OFFICIER) && in_array($updateID, $reslist['officier'])) {
+			if (in_array($updateID, $pages['officers']) || in_array($updateID, $pages['classes'])) {
 				$this->UpdateOfficier($updateID);
-			} elseif(isModuleOn(MODULE_DMEXTRAS) && in_array($updateID, $reslist['dmfunc'])) {
+			} elseif($view === 'officers' && $pages['extras'] && in_array($updateID, $reslist['dmfunc'])) {
 				$this->UpdateExtra($updateID);
 			}
 		}
@@ -799,7 +805,7 @@ class ShowOfficierPage extends AbstractGamePage
 			}
 
 			if ($view === 'officers') {
-				$officiers = array_map('intval', $reslist['officier']);
+				$officiers = $pages['officers'];
 				$invested = array();
 				foreach (self::OFFICER_BRANCHES as $key => $branch) {
 					$ids = array_values(array_filter($branch['ids'], static function ($id) use ($officiers) {

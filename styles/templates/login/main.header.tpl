@@ -13,14 +13,12 @@
 	<link rel="stylesheet" type="text/css" href="styles/resource/css/base/dialog.css?v={$REV}">
 	<link rel="shortcut icon" href="./favicon.ico" type="image/x-icon">
 	<title>{block name="title"} - {$gameName}{/block}</title>
-	<meta name="generator" content="2Moons {$VERSION}">
-	<!-- 
-		This website is powered by 2Moons {$VERSION}
-		2Moons is a free Space Browsergame initially created by Jan-Otto Kröpke and licensed under MIT.
-		2Moons is copyright 2009-2017 of Jan-Otto Kröpke. Extensions are copyright of their respective owners.
-		Information and contribution at https://github.com/Para0234/Risistar
+	<meta name="generator" content="Risistar {$VERSION}">
+	<!--
+		Risistar is based on 2Moons, created by Jan-Otto Kröpke (2009-2016) and licensed under MIT.
+		https://github.com/Para0234/Risistar
 	-->
-	<meta name="keywords" content="Weltraum Browsergame, XNova, 2Moons, Space, Private, Server, Speed, Risistar">
+	<meta name="keywords" content="Risistar, jeu spatial, navigateur, 2Moons">
 	<meta name="description" content="A spatial game powered by RSA and pure laziness"> <!-- Noob Check :) -->
 	<!-- New code -->
 
