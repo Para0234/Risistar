@@ -298,7 +298,7 @@ class ShowRaportPage extends AbstractGamePage
 		if (!$report) return null;
 		if (!$defender && self::attackerLostContact($report)) {
 			$private = $admin && !$attacker;
-			$public = $row['publicReport'] && ($admin || BattleHall::isListed((int)$row['time'], TIMESTAMP));
+			$public = $row['publicReport'] && ($user['authlevel'] == AUTH_ADM || BattleHall::isListed((int)$row['time'], TIMESTAMP));
 			if (!$private && !$public) return null;
 		}
 		return $report;
