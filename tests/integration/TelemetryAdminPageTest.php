@@ -212,6 +212,29 @@ class TelemetryAdminPageTest extends TelemetryTestCase
     }
 
     /** Values as the browser sends them: percentages, not fractions. */
+    public function testTopPlayersMatchesAccountTimeAcrossMidnightAndIncludesIdleDays(): void
+    {
+        $zone = new \DateTimeZone('Europe/Paris');
+        $now = strtotime('2026-03-29 12:00 UTC');
+        $start = strtotime('2026-03-28 23:59 UTC');
+        $events = [];
+        $ids = [];
+        for ($i = 0; $i < 7; $i++) {
+            [$player] = $this->createPlayer(1, $i === 6 ? AUTH_MOD : AUTH_USR);
+            $id = (int) $player['id'];
+            $ids[] = $this->actors[] = $id;
+            $events[] = $this->event($id, $start, 'login');
+            $events[] = $this->event($id, $start + 30 * $i, 'message.send');
+        }
+        $this->store->write($events);
+        $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
+        $this->assertSame(array_reverse(array_slice($ids, 1, 5)), array_column($top, 'id'));
+        $from = telemetryPeriodStart($zone, $now, 7);
+        $activity = (new TelemetryPresentation($zone))->activity($this->store->daily(1, $ids[5], $from), $from, $now);
+        $this->assertSame($activity['average'], $top[0]['average']);
+        $this->assertSame(30, $activity['average_seconds']);
+    }
+
     private function formValues(array $changes): array
     {
         $values = [];
