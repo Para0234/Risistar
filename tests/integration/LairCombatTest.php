@@ -294,6 +294,9 @@ class LairCombatTest extends GamePageTestCase
         $this->attack();
 
         $this->assertFalse(self::$db->selectSingle('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $guard['fleet_id']]));
+        // The fleet map shows it there until the fight, not until the end of its stay.
+        $this->assertEquals($this->latestAttack()['fleet_start_time'], self::$db->selectSingle('SELECT fleet_end_stay FROM %%LOG_FLEETS%%
+            WHERE fleet_id = :id;', [':id' => $guard['fleet_id']], 'fleet_end_stay'));
         $after = $this->planet($this->lair['id']);
         foreach ($this->garrison() as $element => $count) {
             $this->assertEquals($count, $after[$resource[$element]]);
@@ -301,6 +304,17 @@ class LairCombatTest extends GamePageTestCase
         $garrison = $this->debris($this->garrison());
         $guard = $this->debris([204 => 30]);
         $this->assertDebris([901 => $garrison[901] + $guard[901], 902 => $garrison[902] + $guard[902]], $after);
+    }
+
+    public function testAnAttackerDoesNotFightTheirOwnStationedFleet(): void
+    {
+        $own = $this->send([204 => 30], 5, $this->players[0], TIMESTAMP - 60, TIMESTAMP + 3600, TIMESTAMP + 7200);
+        $this->attack();
+
+        $this->assertEquals('204,30', trim(self::$db->selectSingle('SELECT fleet_array FROM %%FLEETS%% WHERE fleet_id = :id;',
+            [':id' => $own['fleet_id']], 'fleet_array'), ';'));
+        $report = self::$db->selectSingle('SELECT attacker, defender FROM %%RW%% ORDER BY time DESC LIMIT 1;');
+        $this->assertEquals([$this->players[0]['id'], $this->lair['id_owner']], [$report['attacker'], $report['defender']]);
     }
 
     public function testTheResetKeepsTheDoctrineOfTheDay(): void

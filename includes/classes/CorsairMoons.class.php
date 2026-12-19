@@ -166,9 +166,10 @@ class CorsairMoons
 		$origin = (int) $db->selectSingle('SELECT id FROM %%PLANETS%% WHERE id_luna = :moon;', [':moon' => $moonId], 'id');
 		$db->update('UPDATE %%PLANETS%% SET id_luna = 0 WHERE id_luna = :moon;', [':moon' => $moonId]);
 		$db->update('UPDATE %%PLANETS%% SET id_luna = :moon WHERE id = :target;', [':moon' => $moonId, ':target' => $stop['id']]);
-		$db->update('UPDATE %%PLANETS%% SET galaxy = :galaxy, `system` = :system, planet = :planet, moon_arrival = :arrival,
-			moon_origin = :origin, moon_departure = :now WHERE id = :moon;', [':galaxy' => $stop['galaxy'], ':system' => $stop['system'], ':planet' => $stop['planet'],
-			':arrival' => $arrival, ':origin' => $origin, ':now' => TIMESTAMP, ':moon' => $moonId]);
+		// The place as it is now that the stop is held: a lair may have moved since it was chosen, and moves no more (Lairs::place()).
+		$db->update('UPDATE %%PLANETS%% m INNER JOIN %%PLANETS%% s ON s.id = :target SET m.galaxy = s.galaxy, m.`system` = s.`system`,
+			m.planet = s.planet, m.moon_arrival = :arrival, m.moon_origin = :origin, m.moon_departure = :now WHERE m.id = :moon;',
+			[':target' => $stop['id'], ':arrival' => $arrival, ':origin' => $origin, ':now' => TIMESTAMP, ':moon' => $moonId]);
 		if ($stop['id_owner'] == $user['id'] || !empty($stop['lair_tier'])) {
 			return;
 		}

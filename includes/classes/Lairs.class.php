@@ -1075,8 +1075,7 @@ class Lairs
 						[':universe' => $universe]));
 					$spot = self::relocation($planets, $lair, (int) $template['move_radius'], (int) $config->max_system,
 						(int) $config->max_planets, $random);
-					if ($spot) {
-						self::place($lair, $spot);
+					if ($spot && self::place($lair, $spot)) {
 						$abandoned = self::abandon($universe, $lair, $move['leave']);
 						if ($abandoned) {
 							$db->update('UPDATE %%FLEETS%% SET fleet_end_id = :abandoned WHERE fleet_end_id = :id
@@ -1217,17 +1216,21 @@ class Lairs
 		}
 	}
 
-	// $lair takes its new position, without its debris; its home stays where it was created.
-	private static function place(array $lair, array $spot): void
+	// $lair takes its new position, without its debris; its home stays where it was created. False when a mobile moon took it meanwhile.
+	private static function place(array $lair, array $spot): bool
 	{
 		[$galaxy, $system, $position] = $spot;
 		$db = Database::get();
 		$db->update('UPDATE %%PLANETS%% SET lair_home_galaxy = IF(lair_home_galaxy = 0, galaxy, lair_home_galaxy),
 			lair_home_system = IF(lair_home_system = 0, `system`, lair_home_system), galaxy = :galaxy, `system` = :system,
-			planet = :planet, der_metal = 0, der_crystal = 0 WHERE id = :id;',
+			planet = :planet, der_metal = 0, der_crystal = 0 WHERE id = :id AND id_luna = 0;',
 			[':galaxy' => $galaxy, ':system' => $system, ':planet' => $position, ':id' => $lair['id']]);
+		if (!$db->rowCount()) {
+			return false;
+		}
 		$db->update('UPDATE %%USERS%% SET galaxy = :galaxy, `system` = :system, planet = :planet WHERE id = :owner AND id_planet = :id;',
 			[':galaxy' => $galaxy, ':system' => $system, ':planet' => $position, ':owner' => $lair['id_owner'], ':id' => $lair['id']]);
+		return true;
 	}
 
 	// Planets of the universe; 'active' tells whether the owner is in no vacation and was online since $since.

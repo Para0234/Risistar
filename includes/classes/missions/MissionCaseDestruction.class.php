@@ -173,6 +173,10 @@ HTML;
 
 		foreach($targetFleetsResult as $fleetDetail)
 		{
+			// Nobody fights their own fleet: one held here by an attacker stays out of it.
+			if (isset($userAttack[$fleetDetail['fleet_owner']])) {
+				continue;
+			}
 			$fleetID	= $fleetDetail['fleet_id'];
 
 			$sql	= "SELECT * FROM %%USERS%% WHERE id = :userId;";
@@ -385,10 +389,11 @@ HTML;
 						':fleetId'	=> $fleetID
 					));
 
-					$sql	= 'UPDATE %%LOG_FLEETS%% SET fleet_state = :fleetState WHERE fleet_id = :fleetId;';
+					$sql	= 'UPDATE %%LOG_FLEETS%% SET fleet_state = :fleetState, fleet_end_stay = :time WHERE fleet_id = :fleetId;';
 					$db->update($sql, array(
 						':fleetId'		=> $fleetID,
 						':fleetState'	=> FLEET_HOLD,
+						':time'			=> $this->_fleet['fleet_start_time'],
 					));
 
 					unset($fleetDefend[$fleetID]);
