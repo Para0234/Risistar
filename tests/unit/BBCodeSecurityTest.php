@@ -20,6 +20,19 @@ class BBCodeSecurityTest extends UnitTestCase
         require_once self::rootPath() . 'includes/classes/BBCode.class.php';
     }
 
+    public function testAllianceMedia(): void
+    {
+        $video = 'https://i.imgur.com/LZCAHrE.mp4';
+        $this->assertSame('', BBCode::sanitizeImageUrl($video));
+        $this->assertStringContainsString('<video ', BBCode::parse("[img]{$video}[/img]", false));
+        $this->assertStringNotContainsString('<video ', BBCode::parse("[img]{$video}[/img]"));
+        $this->assertStringNotContainsString('<video ', BBCode::parse('[img]https://i.imgur.com.example.org/a.mp4[/img]', false));
+        foreach ([256, 512] as $size) {
+            $url = "https://cloud-v2.onche.org/f/0b1lqp4m8tjk2piztayq078zyh/$size.webp";
+            $this->assertSame($url, BBCode::sanitizeImageUrl($url));
+        }
+    }
+
     public static function xssVectors(): array
     {
         return [

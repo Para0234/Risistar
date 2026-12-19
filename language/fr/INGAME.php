@@ -1108,7 +1108,7 @@ $LNG['al_bb_color']							= 'Couleur';
 $LNG['al_bb_quote']							= 'Citation';
 $LNG['al_bb_list']							= 'Liste';
 $LNG['al_bb_link']							= 'Lien';
-$LNG['al_bb_image']							= 'Image';
+$LNG['al_bb_image'] = 'Image ou vidéo';
 $LNG['al_bb_preview']						= 'Aperçu';
 $LNG['al_bb_edit']							= 'Édition';
 $LNG['al_bb_preview_empty']					= 'Rien à afficher pour le moment.';
@@ -1116,9 +1116,10 @@ $LNG['al_bb_insert']						= 'Insérer';
 $LNG['al_bb_cancel']						= 'Annuler';
 $LNG['al_bb_link_url']						= 'Adresse du lien';
 $LNG['al_bb_link_text']						= 'Texte affiché (facultatif)';
-$LNG['al_bb_image_url']						= 'Adresse directe de l\'image';
+$LNG['al_bb_image_url']						= 'Adresse directe de l’image ou du MP4';
 $LNG['al_bb_image_rule']					= 'Lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé :';
-$LNG['al_bb_bad_image']						= 'Image refusée : lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé uniquement.';
+$LNG['al_bb_media_rule'] = 'Image ou vidéo MP4 en HTTPS, depuis un hébergeur autorisé.';
+$LNG['al_bb_bad_image']						= 'Média refusé : lien HTTPS direct (.png, .jpg, .webp, .gif, .mp4) depuis un hébergeur autorisé uniquement.';
 $LNG['al_bb_bad_link']						= 'Lien refusé : adresse http:// ou https:// uniquement.';
 
 //----------------------------------------------------------------------------//

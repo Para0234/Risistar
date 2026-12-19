@@ -30,6 +30,7 @@ class BBCode
 	public const ALLOWED_IMAGE_HOSTS = array(
 		'image.noelshack.com',
 		'i.imgur.com',
+		'cloud-v2.onche.org',
 		'i.ibb.co',
 		'zupimages.net',
 		'www.zupimages.net',
@@ -118,6 +119,11 @@ class BBCode
 	 */
 	public static function sanitizeImageUrl($raw)
 	{
+		return self::sanitizeMediaUrl($raw, false);
+	}
+
+	private static function sanitizeMediaUrl($raw, $video)
+	{
 		$url = self::decodeUrl($raw);
 		if ($url === '' || !preg_match('~^https://~i', $url)) {
 			return '';
@@ -144,7 +150,7 @@ class BBCode
 			return '';
 		}
 
-		$extensions = implode('|', self::IMAGE_EXTENSIONS);
+		$extensions = implode('|', self::IMAGE_EXTENSIONS) . ($video ? '|mp4' : '');
 		if (!preg_match('~\.(' . $extensions . ')$~i', $path)) {
 			return '';
 		}
@@ -251,7 +257,7 @@ class BBCode
 				}
 
 				$inner = $end === null ? '' : implode('', array_slice($parts, $i + 1, $end - $i - 1));
-				$html = $end === null ? null : self::renderAtom($name, $arg, $inner);
+				$html = $end === null ? null : self::renderAtom($name, $arg, $inner, !$allowLinks);
 				if ($html === null) {
 					$tokens[] = array('type' => 'text', 'raw' => $part);
 					continue;
@@ -470,7 +476,7 @@ class BBCode
 	 * Renders a tag read as plain text. $inner is escaped text. Returns null
 	 * to show the tag as typed.
 	 */
-	private static function renderAtom($name, $arg, $inner)
+	private static function renderAtom($name, $arg, $inner, $allowVideo)
 	{
 		switch ($name) {
 			case 'url':
@@ -484,9 +490,12 @@ class BBCode
 			case 'img':
 				$source = $arg === null ? $inner : $arg;
 				$alt = $arg === null ? 'Image' : self::plainLabel($inner, 200);
-				$url = self::sanitizeImageUrl($source);
+				$url = self::sanitizeMediaUrl($source, $allowVideo);
 				if ($url === '') {
 					return '<span class="bb-img-refused">' . self::escape(self::refusedLabel()) . '</span>';
+				}
+				if (preg_match('~\.mp4$~i', parse_url($url, PHP_URL_PATH))) {
+					return '<video class="ally-bb-img" controls playsinline preload="none" src="' . self::escape($url) . '"></video>';
 				}
 				return '<img src="' . self::escape($url) . '" alt="' . self::escape($alt) . '" class="ally-bb-img" loading="lazy" referrerpolicy="no-referrer">';
 

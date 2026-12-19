@@ -26,7 +26,7 @@
 	</div>
 	<div class="ally-bb-pop" data-bb-pop="img" hidden>
 		<label class="ally-field"><span class="ally-field-label">{$LNG.al_bb_image_url}</span><input type="text" inputmode="url" data-bb-field="href" placeholder="https://i.imgur.com/exemple.png" autocomplete="off" spellcheck="false"></label>
-		<p class="ally-hint">{$LNG.al_bb_image_rule}<br><span class="ally-hosts">{$bbImageHosts}</span></p>
+		<p class="ally-hint">{$LNG.al_bb_media_rule}<br><span class="ally-hosts">{$bbImageHosts}</span></p>
 		<p class="ally-bb-error" role="alert" hidden></p>
 		<div class="ally-actions"><button type="button" class="ally-btn ally-btn--primary ally-btn--small" data-bb-insert>{$LNG.al_bb_insert}</button><button type="button" class="ally-btn ally-btn--small" data-bb-cancel>{$LNG.al_bb_cancel}</button></div>
 	</div>
