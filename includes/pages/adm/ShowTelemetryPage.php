@@ -250,16 +250,19 @@ function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone 
 	}
 	// The game and telemetry may be in different databases.
 	$players = Database::get()->select(
-		'SELECT id,username FROM %%USERS%% WHERE universe=:universe AND authlevel=0 AND is_corsair=0 AND class_corsair=0
+		'SELECT id,username,register_time FROM %%USERS%% WHERE universe=:universe AND authlevel=0 AND is_corsair=0 AND class_corsair=0
 		 AND id IN (' . implode(',', array_keys($totals)) . ')',
 		[':universe' => $universe]
 	);
+	$view = new TelemetryPresentation($timezone);
 	$names = array_column($players, 'username', 'id');
-	$totals = array_intersect_key($totals, $names);
-	arsort($totals, SORT_NUMERIC);
+	$averages = [];
+	foreach ($players as $player) {
+		$averages[$player['id']] = $view->dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
+	}
+	arsort($averages, SORT_NUMERIC);
 	$top = [];
-	foreach (array_slice($totals, 0, 5, true) as $id => $seconds) {
-		$average = (int) round($seconds / $period);
+	foreach (array_slice($averages, 0, 5, true) as $id => $average) {
 		$top[] = ['id' => $id, 'name' => $names[$id], 'average' => TelemetryPresentation::duration($average)];
 	}
 	return $top;
@@ -292,11 +295,11 @@ function telemetryAccount(
 	];
 	foreach (array_filter([$actor, $other]) as $accountId) {
 		$player = Database::get()->selectSingle(
-			'SELECT id,username FROM %%USERS%% WHERE universe=:universe AND id=:id',
+			'SELECT id,username,register_time FROM %%USERS%% WHERE universe=:universe AND id=:id',
 			[':universe' => $universe, ':id' => $accountId]
 		);
 		if (!$player) {
-			$player = ['id' => $accountId, 'username' => $LNG['telemetry_deleted_account']];
+			$player = ['id' => $accountId, 'username' => $LNG['telemetry_deleted_account'], 'register_time' => 0];
 		}
 		$counts = $store->actionCounts($universe, $accountId, $from, $now);
 		$player['pageCounts'] = [];
@@ -307,7 +310,7 @@ function telemetryAccount(
 			}
 		}
 		arsort($player['pageCounts']);
-		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now);
+		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now, (int) $player['register_time']);
 		$player['sends'] = $counts['fleet.send'] ?? 0;
 		$player['recalls'] = $counts['fleet.recall'] ?? 0;
 		$player['reads'] = $counts['galaxy.view'] ?? 0;

@@ -50,7 +50,14 @@ final class TelemetryPresentation
 		return trim($value . ' ' . TelemetrySettings::unitLabel($definition));
 	}
 
-	public function activity(array $daily, int $from, int $to): array
+	/** Daily average of $total over the period, counted from the day the account was created. */
+	public function dailyAverage(int $total, int $registered, int $from, int $to): int
+	{
+		$first = $this->local(min($to, max($from, $registered)))->setTime(0, 0);
+		return (int) round($total / ($first->diff($this->local($to)->setTime(0, 0))->days + 1));
+	}
+
+	public function activity(array $daily, int $from, int $to, int $registered = 0): array
 	{
 		$windows = TelemetryActivity::windows($daily);
 		$days = [];
@@ -80,7 +87,7 @@ final class TelemetryPresentation
 				$last = max($last ?? 0, $at);
 			}
 		}
-		$average = (int) round($total / max(1, count($days)));
+		$average = $this->dailyAverage($total, $registered, $from, $to);
 		return [
 			'days' => array_reverse($days, true),
 			'active_days' => $activeDays,
