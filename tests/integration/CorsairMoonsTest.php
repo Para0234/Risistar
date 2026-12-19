@@ -385,7 +385,7 @@ class CorsairMoonsTest extends MoonDestructionTestCase
         });
     }
 
-    public function testAMoonMadeWhereTheMobileMoonCameFromSendsItToAnotherStop(): void
+    public function testWithItsOriginTakenTheMobileMoonGoesToTheNearestStop(): void
     {
         $player = $this->players(2)[0];
         $planet = $this->createColony($player);
@@ -393,14 +393,43 @@ class CorsairMoonsTest extends MoonDestructionTestCase
             CorsairMoons::move($this->owner, (int) $this->target['id'], (int) $planet['id']);
             // The planet it left is gone meanwhile.
             self::$db->update('UPDATE %%PLANETS%% SET destruyed = 1 WHERE id = :id;', [':id' => $this->parentPlanet['id']]);
-            $this->assertNotFalse(\PlayerUtil::createMoon($planet['universe'], $planet['galaxy'], $planet['system'], $planet['planet'],
-                $player['id'], 20));
+            $nearest = min(array_map(fn ($stop) => $this->distanceFromOrigin($stop), CorsairMoons::destinations($this->owner)));
+            $this->assertMoonMadeAt($planet, $player);
+            $this->assertSame($nearest, $this->distanceFromOrigin($this->planet($this->target['id'])));
         });
+    }
+
+    public function testWithNoStopLeftTheMobileMoonStillLeavesThePlayersMoonItsPlace(): void
+    {
+        $player = $this->players(2)[0];
+        $planet = $this->createColony($player);
+        $this->withMoonStops(CorsairMoons::STOPS_PLAYERS, fn () => CorsairMoons::move($this->owner, (int) $this->target['id'], (int) $planet['id']));
+        $this->withMoonStops(CorsairMoons::STOPS_LAIRS, function () use ($player, $planet) {
+            foreach (CorsairMoons::destinations($this->owner) as $stop) {
+                self::$db->update('UPDATE %%PLANETS%% SET destruyed = 1 WHERE id = :id;', [':id' => $stop['id']]);
+            }
+            $this->assertSame([], CorsairMoons::destinations($this->owner));
+            $this->assertMoonMadeAt($planet, $player);
+        });
+        $under = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id_luna = :moon;', [':moon' => $this->target['id']]);
+        $this->assertNotEquals($this->owner['id'], $under['id_owner']);
+        $this->assertNotEquals($planet['id'], $under['id']);
+    }
+
+    private function assertMoonMadeAt(array $planet, array $player): void
+    {
+        $moonId = \PlayerUtil::createMoon($planet['universe'], $planet['galaxy'], $planet['system'], $planet['planet'], $player['id'], 20);
+        $this->assertNotFalse($moonId);
+        $this->assertEquals($moonId, $this->planet($planet['id'])['id_luna']);
         $moon = $this->planet($this->target['id']);
         $under = self::$db->selectSingle('SELECT * FROM %%PLANETS%% WHERE id_luna = :moon;', [':moon' => $moon['id']]);
-        $this->assertEquals($this->owner['id'], $under['id_owner']);
-        $this->assertNotEquals($this->parentPlanet['id'], $under['id']);
         $this->assertSame([$under['galaxy'], $under['system'], $under['planet']], [$moon['galaxy'], $moon['system'], $moon['planet']]);
+    }
+
+    private function distanceFromOrigin(array $planet): int
+    {
+        $place = fn ($p) => [$p['galaxy'], $p['system'], $p['planet']];
+        return (int) \FleetFunctions::GetTargetDistance($place($this->parentPlanet), $place($planet));
     }
 
     public function testADestroyedMobileMoonWaitingToComeBackStillBlocksTheMoon(): void
