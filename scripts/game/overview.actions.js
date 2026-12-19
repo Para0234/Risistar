@@ -10,7 +10,7 @@ $(function() {
 
 // Lit pips of each face, in the order of the template's circles.
 var DICE_FACES = [[3], [0, 6], [0, 3, 6], [0, 1, 5, 6], [0, 1, 3, 5, 6], [0, 1, 2, 4, 5, 6]];
-var diceFace = 4, diceTimer;
+var diceFace = 4, diceTimer, diceRoll;
 
 function showDiceFace()
 {
@@ -23,25 +23,18 @@ function showDiceFace()
 
 function rollDice()
 {
-	clearInterval(diceTimer);
+	clearTimeout(diceTimer);
 	showDiceFace();
 	var svg = $('.ov-dice svg')[0];
 	if (!svg.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		return;
 	}
-	var changes = 0;
-	diceTimer = setInterval(function() {
-		showDiceFace();
-		if (++changes === 4) {
-			clearInterval(diceTimer);
-		}
-	}, 80);
-	svg.getAnimations().forEach(function(roll) { roll.cancel(); });
-	svg.animate([
-		{transform: 'rotate(0) scale(1)'},
-		{transform: 'rotate(220deg) scale(1.25)', offset: 0.5},
-		{transform: 'rotate(360deg) scale(1)'}
-	], {duration: 450, easing: 'ease-out'});
+	// Another face halfway through the half turn.
+	diceTimer = setTimeout(showDiceFace, 125);
+	if (diceRoll) {
+		diceRoll.cancel();
+	}
+	diceRoll = svg.animate([{transform: 'rotate(0)'}, {transform: 'rotate(180deg)'}], {duration: 250, easing: 'ease-out'});
 }
 
 function randomName()
