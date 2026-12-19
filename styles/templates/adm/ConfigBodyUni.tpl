@@ -290,6 +290,14 @@
 	<td>{html_options name=alliance_hostile_fleets options=$alliance_hostile_options selected=$alliance_hostile_fleets}</td>
 	<td>&nbsp;</td>
 </tr><tr>
+	<td>{$se_activity_in_reports}</td>
+	<td>{html_options name=activity_in_reports options=$activity_options selected=$activity_in_reports}</td>
+	<td>&nbsp;</td>
+</tr><tr>
+	<td>{$se_activity_steps}</td>
+	<td><input name="activity_steps" maxlength="60" size="25" value="{$activity_steps}" type="text"></td>
+	<td><img src="./styles/resource/images/admin/i.gif" width="16" height="16" alt="" class="tooltip" data-tooltip-content="{$se_activity_steps_info}"></td>
+</tr><tr>
 	<th colspan="2">{$se_trader_head}</th><th>&nbsp;</th>
 </tr><tr>
     <td>{$se_trader_ships}</td>

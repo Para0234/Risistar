@@ -1,7 +1,9 @@
 ALTER TABLE `%PREFIX%config`
   ADD `ranking_corsair` tinyint unsigned NOT NULL DEFAULT 0,
   ADD `ranking_staff` tinyint unsigned NOT NULL DEFAULT 0,
-  ADD `ranking_admin` tinyint unsigned NOT NULL DEFAULT 0;
+  ADD `ranking_admin` tinyint unsigned NOT NULL DEFAULT 0,
+  ADD `activity_in_reports` tinyint unsigned NOT NULL DEFAULT 0 AFTER `alliance_hostile_fleets`,
+  ADD `activity_steps` varchar(60) NOT NULL DEFAULT '5,10,15,30,60' AFTER `activity_in_reports`;
 
 -- Preserve hidden staff on existing universes.
 UPDATE `%PREFIX%config` SET ranking_admin = 2,

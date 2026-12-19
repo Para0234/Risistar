@@ -128,7 +128,11 @@ class GalaxyRows
 	protected function setLastActivity()
 	{
 		global $LNG;
-		
+
+		if (PlanetActivity::inReports()) {
+			$this->galaxyData[$this->galaxyRow['planet']]['lastActivity']	= '';
+			return;
+		}
 		// A visiting moon must not signal activity for the planet's owner.
 		$last = $this->galaxyRow['last_update'];
 		if ($this->galaxyRow['m_owner'] == $this->galaxyRow['id_owner']) {

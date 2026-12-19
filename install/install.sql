@@ -346,6 +346,8 @@ CREATE TABLE `%PREFIX%config` (
   `alliance_create_min_points` bigint(20) UNSIGNED NOT NULL DEFAULT '0',
   `alliance_max_members` smallint(5) UNSIGNED NOT NULL DEFAULT '10',
   `alliance_hostile_fleets` tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
+  `activity_in_reports` tinyint unsigned NOT NULL DEFAULT 0,
+  `activity_steps` varchar(60) NOT NULL DEFAULT '5,10,15,30,60',
   `achievements_mines` int(11) NOT NULL DEFAULT '4',
   `achievements_tech` int(11) NOT NULL DEFAULT '4',
   `achievements_engine` int(11) NOT NULL DEFAULT '4',

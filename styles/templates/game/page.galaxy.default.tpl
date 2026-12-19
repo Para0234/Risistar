@@ -51,7 +51,7 @@
 	<tr class="galaxy-cols">
 		<th>{$LNG.gl_pos}</th>
 		<th aria-label="{$LNG.gl_planet}"></th>
-		<th>{$LNG.gl_name_activity}</th>
+		<th>{if $activityInReports}{$LNG.gl_name}{else}{$LNG.gl_name_activity}{/if}</th>
 		<th>{$LNG.gl_moon}</th>
 		<th>{$LNG.gl_debris}</th>
 		<th>{$LNG.gl_player_estate}</th>

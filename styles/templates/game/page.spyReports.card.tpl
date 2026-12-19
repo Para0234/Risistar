@@ -9,6 +9,7 @@
 		<div class="spy-card-meta" title="{$card.date}">{if $card.planet_type == 3}{$LNG.spy_type_moon}{else}{$LNG.spy_type_planet}{/if} · <b{if $card.pinned} class="is-old"{/if}>{$card.age}</b> · {if $card.destroyed}<span class="spy-card-destroyed">{$LNG.spy_destroyed_short}</span>{else}<span class="spy-counter" title="{$LNG.spy_cards_counter_title}{$LNG.spy_counter_hint}">{$LNG.spy_cards_counter|sprintf:$card.chance}</span>{/if} · {$card.date}</div>
 	</th></tr>
 	{if $card.pinned}<tr><td colspan="2" class="spy-old-line"><span class="rs-icon rs-icon-pin" aria-hidden="true"></span>{$LNG.spy_cards_old} · <button type="button" class="spy-link" data-unpin>{$LNG.spy_cards_back}</button></td></tr>{/if}
+	{if $card.activity}<tr class="spy-activity"><td class="spy-res">{$LNG.spy_activity}</td><td class="spy-val">{$card.activity|escape:'html'}</td></tr>{/if}
 	{if $card.resources === null}
 	{foreach [901, 902, 903] as $resId}
 	<tr><td class="spy-res"><img alt="" src="{$dpath}images/{$resId}.png">{$LNG.tech.{$resId}}</td><td class="spy-val spy-unknown" title="{$LNG.spy_cards_unseen_detail}">?</td></tr>
