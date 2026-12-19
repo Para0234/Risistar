@@ -155,7 +155,7 @@ class GalaxyRows
 	protected function getAllowedMissions()
 	{
 		$this->galaxyData[$this->galaxyRow['planet']]['missions']	= $this->missions($this->galaxyData[$this->galaxyRow['planet']]['ownPlanet'],
-			$this->isHoldPartner());
+			$this->mayHold());
 
 		// Debris (8) stays open on lairs and abandoned planets.
 		$only = Lairs::targetMissions($this->galaxyRow);
@@ -176,7 +176,7 @@ class GalaxyRows
 			1	=> !$own && isModuleAvailable(MODULE_MISSION_ATTACK),
 			3	=> isModuleAvailable(MODULE_MISSION_TRANSPORT),
 			4	=> $own && isModuleAvailable(MODULE_MISSION_STATION),
-			// Hold only makes sense at a friend's or an alliance member's planet (the fleet page refuses the others).
+			// Hold only makes sense where the player may use it (the fleet page refuses the others).
 			5	=> !$own && isModuleAvailable(MODULE_MISSION_HOLD) && $holdPartner,
 			6	=> !$own && isModuleAvailable(MODULE_MISSION_SPY),
 			8	=> isModuleAvailable(MODULE_MISSION_RECYCLE),
@@ -187,14 +187,14 @@ class GalaxyRows
 	}
 
 	/**
-	 * True when the planet's owner is an accepted friend or a member of the player's alliance.
+	 * True when the player is a Corsair, or the planet's owner is an accepted friend or a member of the player's alliance.
 	 */
-	protected function isHoldPartner()
+	protected function mayHold()
 	{
 		global $USER;
 
 		return !empty($this->galaxyRow['userid'])
-			&& FleetFunctions::isHoldPartner($USER['ally_id'], $this->galaxyRow['ally_id'], (int) $this->galaxyRow['buddyAccepted'] > 0);
+			&& FleetFunctions::mayHoldAt($USER, $this->galaxyRow['ally_id'], (int) $this->galaxyRow['buddyAccepted'] > 0);
 	}
 
 	protected function inMissileRange()

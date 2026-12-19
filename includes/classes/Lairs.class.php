@@ -58,10 +58,11 @@ class Lairs
 		return sprintf('piratenplanet%02d', $pool[$planetId % count($pool)]);
 	}
 
-	// Missions a lair planet takes: attacks and spies, and none while the module is off. Its debris stays open.
+	// Missions a lair planet takes: attacks, spies and holds (a Corsair's or a friend's), and none while the module is off.
+	// Its debris stays open.
 	public static function missions($universe = 0): array
 	{
-		return Corsairs::enabled($universe) ? [1, 2, 6] : [];
+		return Corsairs::enabled($universe) ? [1, 2, 5, 6] : [];
 	}
 
 	// Missions $planet takes when it is a lair or an abandoned planet (none: only its debris is open), null for any
