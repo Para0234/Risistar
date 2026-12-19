@@ -104,14 +104,6 @@
 		</tr>
 		{/if}
 		<tr class="resources-summary">
-			{res_label text="{$LNG.rs_storage_capacity}"}
-			{res_qty n=$storage.901 kind='cap'}
-			{res_qty n=$storage.902 kind='cap'}
-			{res_qty n=$storage.903 kind='cap'}
-			<td class="resources-empty">-</td>
-			<td class="resources-factor is-empty"></td>
-		</tr>
-		<tr class="resources-summary">
 			{res_label text="{$LNG.rs_sum}"}
 			{res_qty n=$totalProduction.901}
 			{res_qty n=$totalProduction.902}
@@ -133,6 +125,14 @@
 			{res_qty n=$weeklyProduction.902}
 			{res_qty n=$weeklyProduction.903}
 			{res_qty n=$weeklyProduction.911}
+			<td class="resources-factor is-empty"></td>
+		</tr>
+		<tr class="resources-summary">
+			{res_label text="{$LNG.rs_storage_capacity}"}
+			{res_qty n=$storage.901 kind='cap'}
+			{res_qty n=$storage.902 kind='cap'}
+			{res_qty n=$storage.903 kind='cap'}
+			<td class="resources-empty">-</td>
 			<td class="resources-factor is-empty"></td>
 		</tr>
 	</tbody>
