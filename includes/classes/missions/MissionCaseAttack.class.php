@@ -544,19 +544,17 @@ HTML;
 		);
 		
 		$randChance	= mt_rand(1, 100);
-		if ($randChance <= $chanceCreateMoon)
+		if ($randChance <= $chanceCreateMoon && PlayerUtil::createMoon(
+			$this->_fleet['fleet_universe'],
+			$this->_fleet['fleet_end_galaxy'],
+			$this->_fleet['fleet_end_system'],
+			$this->_fleet['fleet_end_planet'],
+			$targetUser['id'],
+			$chanceCreateMoon
+		))
 		{
 			$LNG					= $this->getLanguage($targetUser['lang']);
 			$reportInfo['moonName']	= $LNG['type_planet_3'];
-			
-			PlayerUtil::createMoon(
-				$this->_fleet['fleet_universe'],
-				$this->_fleet['fleet_end_galaxy'],
-				$this->_fleet['fleet_end_system'],
-				$this->_fleet['fleet_end_planet'],
-				$targetUser['id'],
-				$chanceCreateMoon
-			);
 			
 			// The moon forms from the debris: it takes its share of the field, the rest stays in orbit.
 			$moonShare	= (int) Config::get($this->_fleet['fleet_universe'])->debris_moon;

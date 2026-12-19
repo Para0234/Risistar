@@ -85,12 +85,12 @@ class CorsairMoons
 			':galaxy' => (int) $galaxy, ':system' => (int) $system, ':planet' => (int) $position], 'id');
 	}
 
-	/** Planets the mobile moon of $user may go to: its owner's first, then the lairs, then players' planets. */
-	public static function destinations(array $user): array
+	/** Planets the mobile moon of $user may go to: its owner's first, then the lairs, then players' planets ($anyPlayer: even when they are not stops). */
+	public static function destinations(array $user, bool $anyPlayer = false): array
 	{
 		return Database::get()->select('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 			FROM %%PLANETS%% p WHERE '.self::STOP.'
-			ORDER BY p.id_owner != :owner, p.lair_tier = 0, p.galaxy, p.`system`, p.planet;', self::stopParams($user));
+			ORDER BY p.id_owner != :owner, p.lair_tier = 0, p.galaxy, p.`system`, p.planet;', ($anyPlayer ? [':players' => 1] : []) + self::stopParams($user));
 	}
 
 	/** The mobile moon of $user leaves for planet $targetId. Throws a DomainException with a text key. */
@@ -192,8 +192,8 @@ class CorsairMoons
 
 	/**
 	 * The planet mobile moon $moonId flies to gets a moon of its own: the mobile moon turns back to the stop it left,
-	 * as long again as it has flown, or to the first free stop of its owner when that one is no longer free.
-	 * False when $moonId is no mobile moon on its way, or no stop is free: the planet then gets no moon.
+	 * as long again as it has flown, or to the free stop nearest to it when that one is no longer free.
+	 * False when $moonId is no mobile moon on its way, or no planet is free: the planet then gets no moon.
 	 */
 	public static function giveWay(int $moonId): bool
 	{
@@ -206,12 +206,31 @@ class CorsairMoons
 		$user = ['id' => $moon['id'], 'universe' => $moon['universe']];
 		$stop = $db->selectSingle('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 			FROM %%PLANETS%% p WHERE p.id = :origin AND '.self::STOP.';', [':origin' => $moon['moon_origin']] + self::stopParams($user))
-			?: (self::destinations($user)[0] ?? null);
+			?: self::nearestStop($user, (int) $moon['moon_origin'], $moonId);
 		if (!$stop) {
 			return false;
 		}
 		self::send($moonId, $user, $stop, TIMESTAMP - (int) $moon['moon_departure']);
 		return true;
+	}
+
+	/**
+	 * The free stop nearest to planet $originId, or to the place of moon $moonId when that planet is gone. With none
+	 * left, any player's planet without a moon, whatever corsair_moon_stops says: a player's new moon comes first.
+	 */
+	private static function nearestStop(array $user, int $originId, int $moonId): ?array
+	{
+		$from = Database::get()->selectSingle('SELECT galaxy, `system`, planet FROM %%PLANETS%% WHERE id IN (:origin, :moon)
+			ORDER BY id = :origin DESC LIMIT 1;', [':origin' => $originId, ':moon' => $moonId]);
+		$place = fn (array $planet) => [$planet['galaxy'], $planet['system'], $planet['planet']];
+		$nearest = null;
+		foreach (self::destinations($user) ?: self::destinations($user, true) as $stop) {
+			$distance = FleetFunctions::GetTargetDistance($place($from), $place($stop));
+			if ($nearest === null || $distance < $nearest[0]) {
+				$nearest = [$distance, $stop];
+			}
+		}
+		return $nearest[1] ?? null;
 	}
 
 	/**
