@@ -211,6 +211,36 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         }
     }
 
+    public function testTopPlayersMatchesAccountTimeAcrossMidnightAndIncludesIdleDays(): void
+    {
+        $zone = new \DateTimeZone('Europe/Paris');
+        $now = strtotime('2026-03-29 12:00 UTC');
+        $start = strtotime('2026-03-28 23:59 UTC');
+        $events = [];
+        $ids = [];
+        for ($i = 0; $i < 7; $i++) {
+            [$player] = $this->createPlayer(1, $i === 6 ? AUTH_MOD : AUTH_USR);
+            $id = (int) $player['id'];
+            $ids[] = $this->actors[] = $id;
+            self::$db->update('UPDATE %%USERS%% SET register_time = :time WHERE id = :id;', [':time' => $now - 30 * 86400, ':id' => $id]);
+            $events[] = $this->event($id, $start, 'login');
+            $events[] = $this->event($id, $start + 30 * $i, 'message.send');
+        }
+        $this->store->write($events);
+        $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
+        $this->assertSame(array_reverse(array_slice($ids, 1, 5)), array_column($top, 'id'));
+        $from = telemetryPeriodStart($zone, $now, 7);
+        $activity = (new TelemetryPresentation($zone))->activity($this->store->daily(1, $ids[5], $from), $from, $now);
+        $this->assertSame($activity['average'], $top[0]['average']);
+        $this->assertSame(30, $activity['average_seconds']);
+
+        // Registered the day before: two days count, not seven, and the first place follows.
+        self::$db->update('UPDATE %%USERS%% SET register_time = :time WHERE id = :id;', [':time' => $start - 86400, ':id' => $ids[2]]);
+        $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
+        $this->assertSame($ids[2], $top[0]['id']);
+        $this->assertSame(TelemetryPresentation::duration(60), $top[0]['average']);
+    }
+
     /** Values as the browser sends them: percentages, not fractions. */
     private function formValues(array $changes): array
     {

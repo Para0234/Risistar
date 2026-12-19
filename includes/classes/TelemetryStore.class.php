@@ -2,6 +2,16 @@
 
 class TelemetryStore
 {
+	// Telemetry can live on another server. Only integer IDs cross the database boundary.
+	public static function botIds(int $universe): string
+	{
+		$bots = Database::get()->select(
+			'SELECT id FROM %%USERS%% WHERE universe=:universe AND (is_corsair=1 OR class_corsair=1)',
+			[':universe' => $universe]
+		);
+		return implode(',', array_map('intval', array_column($bots, 'id'))) ?: '-1';
+	}
+
 	public const PAGE_SIZE = 50;
 
 	private const EVENT_COLUMNS = ['universe', 'actor', 'target', 'pair_a', 'pair_b', 'at', 'kind', 'data'];
@@ -377,6 +387,33 @@ class TelemetryStore
 		return $rows;
 	}
 
+	/** Only load activity windows, grouped one player at a time in primary-key order. */
+	public function activeSeconds(int $universe, int $from, int $until): array
+	{
+		$rows = $this->query(
+			'SELECT actor,windows FROM %%TELEMETRY_DAILY%% WHERE universe=? AND day BETWEEN ? AND ? ORDER BY actor,day',
+			[$universe, gmdate('Y-m-d', $from - 300), gmdate('Y-m-d', $until)]
+		);
+		$totals = [];
+		$row = $rows->fetch(PDO::FETCH_ASSOC);
+		while ($row) {
+			$id = (int) $row['actor'];
+			$daily = [];
+			do {
+				$daily[] = $row;
+				$row = $rows->fetch(PDO::FETCH_ASSOC);
+			} while ($row && (int) $row['actor'] === $id);
+			$seconds = 0;
+			foreach (TelemetryActivity::intervals(TelemetryActivity::windows($daily), $from, $until) as [$start, $end]) {
+				$seconds += $end - $start;
+			}
+			if ($seconds > 0) {
+				$totals[$id] = $seconds;
+			}
+		}
+		return $totals;
+	}
+
 	public function daily(int $universe, int $actor, int $since): array
 	{
 		return $this->query(
@@ -424,10 +461,11 @@ class TelemetryStore
 	/** One page of warnings involving an account, newest first; one extra row tells if more exist. */
 	public function accountWarnings(int $universe, int $actor, int $beforeId): array
 	{
+		$bots = self::botIds($universe);
 		return $this->query(
 			'SELECT id,actor,other,kind,strength,observation_start,observation_end,status
 			FROM %%TELEMETRY_WARNINGS%%
-			WHERE universe=? AND (actor=? OR other=?) AND id<?
+			WHERE universe=? AND (actor=? OR other=?) AND id<? AND actor NOT IN (' . $bots . ') AND other NOT IN (' . $bots . ')
 			ORDER BY id DESC LIMIT ' . (self::PAGE_SIZE + 1),
 			[$universe, $actor, $actor, $beforeId]
 		)->fetchAll(PDO::FETCH_ASSOC);
@@ -436,14 +474,15 @@ class TelemetryStore
 	/** Accounts with warnings in this status, as sender or as receiver. */
 	public function warnedAccounts(int $universe, string $status, int $beforeAccount): array
 	{
+		$bots = self::botIds($universe);
 		return $this->query(
 			'SELECT account,COUNT(*) AS total,GROUP_CONCAT(DISTINCT kind ORDER BY kind) AS kinds,MAX(observation_end) AS last_seen
 			FROM (
 				SELECT actor AS account,kind,observation_end FROM %%TELEMETRY_WARNINGS%%
-				WHERE universe=? AND status=?
+				WHERE universe=? AND status=? AND actor NOT IN (' . $bots . ') AND other NOT IN (' . $bots . ')
 				UNION ALL
 				SELECT other AS account,kind,observation_end FROM %%TELEMETRY_WARNINGS%%
-				WHERE universe=? AND status=? AND other>0 AND other<>actor
+				WHERE universe=? AND status=? AND actor NOT IN (' . $bots . ') AND other NOT IN (' . $bots . ') AND other>0 AND other<>actor
 			) AS warnings
 			WHERE account<? GROUP BY account ORDER BY account DESC LIMIT ' . (self::PAGE_SIZE + 1),
 			[$universe, $status, $universe, $status, $beforeAccount]

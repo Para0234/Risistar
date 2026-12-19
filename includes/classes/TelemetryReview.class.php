@@ -15,7 +15,7 @@ final class TelemetryReview
 	public function evaluate(int $universe, array $settings, int $now, int $cursor = 0, int $pairA = 0, int $pairB = 0): array
 	{
 		$users = Database::get()->select(
-			'SELECT id FROM %%USERS%% WHERE universe=:universe AND id>:cursor ORDER BY id LIMIT ' . ($this->batch + 1),
+			'SELECT id FROM %%USERS%% WHERE universe=:universe AND is_corsair=0 AND class_corsair=0 AND id>:cursor ORDER BY id LIMIT ' . ($this->batch + 1),
 			[':universe' => $universe, ':cursor' => $cursor]
 		);
 		foreach (array_slice($users, 0, $this->batch) as $user) {
@@ -47,6 +47,7 @@ final class TelemetryReview
 	/** Pairs with a recent delivery, plus pairs that already have a warning to re-check. */
 	private function pairsAfter(int $universe, int $pairA, int $pairB, array $settings, int $now): array
 	{
+		$bots = TelemetryStore::botIds($universe);
 		return $this->store->query(
 			"SELECT pair_a,pair_b FROM (
 				SELECT DISTINCT pair_a,pair_b FROM %%TELEMETRY_EVENTS%%
@@ -54,7 +55,7 @@ final class TelemetryReview
 				UNION
 				SELECT actor,other FROM %%TELEMETRY_WARNINGS%% WHERE universe=? AND other>0
 			) AS pairs
-			WHERE pair_a>? OR (pair_a=? AND pair_b>?)
+			WHERE (pair_a>? OR (pair_a=? AND pair_b>?)) AND pair_a NOT IN ($bots) AND pair_b NOT IN ($bots)
 			ORDER BY pair_a,pair_b LIMIT " . ($this->batch + 1),
 			[$universe, $now - $settings['push_days'] * 86400, $universe, $pairA, $pairA, $pairB]
 		)->fetchAll(PDO::FETCH_ASSOC);
