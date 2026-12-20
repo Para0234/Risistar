@@ -199,11 +199,14 @@ class LairMoveTest extends GamePageTestCase
 
     public function testACorsairHoldsAtADepotOrOnAMoon(): void
     {
-        global $USER;
+        global $USER, $reslist;
+        // Every player may build the Dépôt de Faction (34) on a moon to enable allied defense (mission 5).
+        $this->assertContains(34, \ClassAbilities::allowedBuildings($USER, $reslist, 3));
         $at = fn(int $type): array => ['galaxy' => 1, 'system' => 1, 'planet' => 1, 'planettype' => $type, 'IsAKS' => 0, 'Ship' => [204 => 1]];
         $host = ['id_owner' => $USER['id'] + 1, 'ally_deposit' => 0];
         $this->assertFalse(FleetFunctions::mayHoldAt($USER, 0, false));
         $this->assertNotContains(5, FleetFunctions::GetAvailableMissions($USER, $at(3), $host));
+        $this->assertContains(5, FleetFunctions::GetAvailableMissions($USER, $at(3), ['ally_deposit' => 1] + $host));
 
         $corsair = ['class_corsair' => 1] + $USER;
         $this->assertTrue(FleetFunctions::mayHoldAt($corsair, 0, false));

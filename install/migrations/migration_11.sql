@@ -26,3 +26,6 @@ UPDATE `%PREFIX%vars` SET `bonusResource` = 0.12 WHERE `elementID` = 664;
 -- Raise Production achievements (1153-1156) resource bonus to +2/+2/+2/+6%.
 UPDATE `%PREFIX%vars` SET `bonusResource` = 0.02 WHERE `elementID` IN (1153, 1154, 1155);
 UPDATE `%PREFIX%vars` SET `bonusResource` = 0.06 WHERE `elementID` = 1156;
+
+-- Le dépôt permet aussi le stationnement allié sur la lune qui le construit.
+UPDATE `%PREFIX%vars` SET `onPlanetType` = '1,3' WHERE `elementID` = 34;

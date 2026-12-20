@@ -684,7 +684,7 @@ class FleetFunctions
 					if(isModuleAvailable(MODULE_MISSION_ATTACK))
 						$availableMissions[]	= 1;
 					if (isModuleAvailable(MODULE_MISSION_HOLD) && (!empty($GetInfoPlanet['ally_deposit']) || $USER['authlevel'] == AUTH_ADM
-						// No moon can have a Dépôt de Faction: a Corsair holds there without one.
+						// A Corsair may hold on a moon even without a depot.
 						|| ($MissionInfo['planettype'] == 3 && Corsairs::hasClass($USER))))
 						$availableMissions[]	= 5;}
 						
