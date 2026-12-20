@@ -19,6 +19,8 @@ class ColonisationReturnTest extends GamePageTestCase
         require_once self::rootPath() . 'includes/classes/class.MissionFunctions.php';
         require_once self::rootPath() . 'includes/classes/missions/Mission.interface.php';
         require_once self::rootPath() . 'includes/classes/missions/MissionCaseColonisation.class.php';
+        require_once self::rootPath() . 'includes/classes/FleetMap.class.php';
+        require_once self::rootPath() . 'includes/classes/ExpeditionRules.class.php';
     }
 
     protected function setUp(): void
@@ -54,6 +56,9 @@ class ColonisationReturnTest extends GamePageTestCase
 
         $saved = self::$db->selectSingle('SELECT * FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $fleet['fleet_id']]);
         $this->assertEquals(FLEET_RETURN, $saved['fleet_mess']);
+        $history = \FleetMap::between(1, TIMESTAMP - 10, TIMESTAMP + 1000);
+        $flight = array_column($history['flights'], null, 0)[$fleet['fleet_id']];
+        $this->assertSame(0, $flight[10] & \FleetMap::ONE_WAY);
         $this->assertEquals($fleet['fleet_end_time'], self::$db->selectSingle('SELECT time FROM %%FLEETS_EVENT%% WHERE fleetID = :id;',
             [':id' => $fleet['fleet_id']], 'time'));
     }

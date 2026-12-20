@@ -137,7 +137,7 @@
 		}
 		if (t < f.arrive) return { p: (t - f.start) / (f.arrive - f.start) };
 		if (f.flags & ONE_WAY) return null;
-		if (f.flags & DESTROYED && t >= (f.fights.length ? f.fights[f.fights.length - 1].at : f.leave)) return null;
+		if (f.flags & DESTROYED && t >= (f.mission !== 15 && f.fights.length ? f.fights[f.fights.length - 1].at : f.leave)) return null;
 		if (t < f.leave) return { p: 1, stay: true };
 		return { p: 1 - (t - f.leave) / Math.max(1, f.home - f.leave), back: true };
 	}

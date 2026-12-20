@@ -345,6 +345,11 @@ class MissionCaseExpedition extends MissionFunctions implements Mission
 			{
 				$this->endHoldAt($endedAt + ExpeditionRules::breakdownDelay($this->_fleet['fleet_end_stay'] - $endedAt), $detour);
 			}
+			if (isset($this->_upd['fleet_end_time']) || isset($this->_upd['fleet_end_stay'])) {
+				$this->db->update('UPDATE %%LOG_FLEETS%% SET fleet_end_stay = :leave, fleet_end_time = :home WHERE fleet_id = :id;', [
+					':leave' => $this->_fleet['fleet_end_stay'], ':home' => $this->_fleet['fleet_end_time'], ':id' => $this->_fleet['fleet_id'],
+				]);
+			}
 			$this->UpdateFleet('fleet_expedition_state', null);
 		}
 

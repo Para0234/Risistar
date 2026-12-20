@@ -138,6 +138,12 @@ class MissionCaseColonisation extends MissionFunctions implements Mission
 
 		PlayerUtil::sendMessage($this->_fleet['fleet_owner'], 0, $LNG['sys_colo_mess_from'], 5, $LNG['sys_colo_mess_report'],
 			$message, $this->_fleet['fleet_start_time'], NULL, 1, $this->_fleet['fleet_universe']);
+		if (!$this->kill && $this->_fleet['fleet_amount'] == 1) {
+			// A lone colonizer can come home if the position was taken during the flight.
+			$db->update('UPDATE %%LOG_FLEETS%% SET fleet_mess = :state WHERE fleet_id = :id;', [
+				':state' => FLEET_RETURN, ':id' => $this->_fleet['fleet_id'],
+			]);
+		}
 		$this->setState(FLEET_RETURN);
 		$this->SaveFleet();
 	}

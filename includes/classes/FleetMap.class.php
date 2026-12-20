@@ -53,7 +53,7 @@ final class FleetMap
 	/** Every flight in the air at some point between $from and $to, the fleets still flying included. */
 	public static function between(int $universe, int $from, int $to): array
 	{
-		$rows = Database::get()->select('SELECT '.self::COLUMNS.', l.hasCanceled, l.fleet_state, 0 AS fleet_mess, NULL AS outcome
+		$rows = Database::get()->select('SELECT '.self::COLUMNS.', l.hasCanceled, l.fleet_state, l.fleet_mess, NULL AS outcome
 			FROM %%LOG_FLEETS%% l
 			WHERE l.fleet_id >= :first AND l.fleet_universe = :universe AND l.start_time < :to AND l.fleet_end_time >= :from;', [
 			':first'	=> self::firstIdSince($from - self::LONGEST_FLIGHT),
@@ -61,16 +61,18 @@ final class FleetMap
 			':from'		=> $from,
 			':to'		=> $to,
 		]);
-		$lost = array_column(Database::get()->select('SELECT fleet_id, outcome FROM %%EXPEDITION_LOG%%
+		$lost = array_column(Database::get()->select('SELECT fleet_id, outcome, ended_at FROM %%EXPEDITION_LOG%%
 			WHERE universe = :universe AND ended_at >= :from AND outcome IN (:destroyed, :blackHole);', [
 			':universe'		=> $universe,
 			':from'			=> $from - self::LONGEST_FLIGHT,
 			':destroyed'	=> ExpeditionRules::OUTCOME_DESTROYED,
 			':blackHole'	=> ExpeditionRules::OUTCOME_BLACK_HOLE,
-		]), 'outcome', 'fleet_id');
+		]), null, 'fleet_id');
 		foreach ($rows as &$row) {
-			if ($row['fleet_mission'] == 15) {
-				$row['outcome'] = $lost[$row['fleet_id']] ?? null;
+			if ($row['fleet_mission'] == 15 && isset($lost[$row['fleet_id']])) {
+				$loss = $lost[$row['fleet_id']];
+				$row['outcome'] = $loss['outcome'];
+				$row['fleet_end_stay'] = $row['fleet_end_time'] = $loss['ended_at'];
 			}
 		}
 		unset($row);
@@ -123,7 +125,7 @@ final class FleetMap
 			|| $row['outcome'] === ExpeditionRules::OUTCOME_BLACK_HOLE) {
 			$flags |= self::DESTROYED;
 		}
-		// Deployments and missiles never come back, nor does a colony ship sent alone.
+		// Deployments and missiles never come back, nor does a lone colonizer unless the mission sent it back.
 		if (!$recalled && $row['fleet_mess'] != FLEET_RETURN && (in_array($mission, [4, 10], true) || ($mission === 7 && $amount <= 1))) {
 			$flags |= self::ONE_WAY;
 		}
