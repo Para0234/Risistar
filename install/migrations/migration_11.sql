@@ -19,3 +19,10 @@ WHERE stat = 2;
 
 -- Halve Bomber rapidfire against Gauss Cannon (404) and Ion Cannon (405).
 UPDATE `%PREFIX%vars_rapidfire` SET `shoots` = 5 WHERE `elementID` = 211 AND `rapidfireID` IN (404, 405);
+
+-- Raise Couronne de Patates (664) resource bonus from +10% to +12% per level.
+UPDATE `%PREFIX%vars` SET `bonusResource` = 0.12 WHERE `elementID` = 664;
+
+-- Raise Production achievements (1153-1156) resource bonus to +2/+2/+2/+6%.
+UPDATE `%PREFIX%vars` SET `bonusResource` = 0.02 WHERE `elementID` IN (1153, 1154, 1155);
+UPDATE `%PREFIX%vars` SET `bonusResource` = 0.06 WHERE `elementID` = 1156;
