@@ -51,7 +51,7 @@ $LNG['loginServerDesc']				= '%s est un jeu de stratégie spatiale en temps rée
 // Register
 $LNG['registerFacebookAccount']		= 'Se connecter avec son compte Facebook';
 $LNG['registerUsername']			= 'Login';
-$LNG['registerUsernameDesc']		= 'Le login doit contenir au moins 3 et au maximum 25 caractères et points, et peut se composer de chiffres, lettres, underscores et espace';
+$LNG['registerUsernameDesc']		= 'Le login doit contenir entre 3 et 25 caractères : lettres, chiffres, espaces, points, tirets et traits de soulignement.';
 $LNG['registerPassword']			= 'Mot de passe';
 $LNG['registerPasswordDesc']		= 'Le mot de passe doit comporter au moins 8 caractères.';
 $LNG['registerPasswordReplay']		= 'Répéter le mot de passe';
@@ -75,7 +75,7 @@ $LNG['registerNext']				= 'Suivant';
 
 $LNG['registerErrorUniClosed']		= 'Les enregistrements sont fermées sur cet univers.!';
 $LNG['registerErrorUsernameEmpty']	= 'Vous devez renseigner un login!';
-$LNG['registerErrorUsernameChar']	= 'Votre login peut seulement contenir des nombres, lettres, espaces, _, -, . ';
+$LNG['registerErrorUsernameChar']	= 'Votre login ne peut contenir que des lettres, chiffres, espaces, points, tirets et traits de soulignement, avec au moins une lettre ou un chiffre.';
 $LNG['registerErrorUsernameExist']	= 'Le login est déjà pris!';
 $LNG['registerErrorPasswordLength']	= 'Le mot de passe doit comporter au moins 6 caractères!';
 $LNG['registerErrorPasswordSame']	= 'Les deux mots de passe entrés ne sont pas les mêmes!';

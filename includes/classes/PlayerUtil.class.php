@@ -54,10 +54,13 @@ class PlayerUtil
 
 	static public function isNameValid($name)
 	{
-		if(UTF8_SUPPORT) {
-			return preg_match('/^[\p{L}\p{N}_\-. ]*$/u', $name);
+		$name = (string) $name;
+		if (UTF8_SUPPORT) {
+			return preg_match('/^[\p{L}\p{N}_\-. ]+$/u', $name) === 1
+				&& preg_match('/[\p{L}\p{N}]/u', $name) === 1;
 		} else {
-			return preg_match('/^[A-z0-9_\-. ]*$/', $name);
+			return preg_match('/^[A-Za-z0-9_\-. ]+$/', $name) === 1
+				&& preg_match('/[A-Za-z0-9]/', $name) === 1;
 		}
 	}
 

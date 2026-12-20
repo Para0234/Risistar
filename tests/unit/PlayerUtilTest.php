@@ -24,6 +24,16 @@ class PlayerUtilTest extends UnitTestCase
         $this->assertTrue((bool) PlayerUtil::isNameValid('TestPlayer'));
         $this->assertTrue((bool) PlayerUtil::isNameValid('Player_123'));
         $this->assertTrue((bool) PlayerUtil::isNameValid('Lord Vador'));
+        $this->assertTrue((bool) PlayerUtil::isNameValid('Onch-bot'));
+        $this->assertTrue((bool) PlayerUtil::isNameValid('Jean.Dupont_2'));
+        $this->assertFalse((bool) PlayerUtil::isNameValid(''));
+        $this->assertFalse((bool) PlayerUtil::isNameValid(' '));
+        $this->assertFalse((bool) PlayerUtil::isNameValid('   '));
+        $this->assertFalse((bool) PlayerUtil::isNameValid('     '));
+        $this->assertFalse((bool) PlayerUtil::isNameValid('...'));
+        $this->assertFalse((bool) PlayerUtil::isNameValid('---'));
+        $this->assertFalse((bool) PlayerUtil::isNameValid('___'));
+        $this->assertFalse((bool) PlayerUtil::isNameValid(' . - _ '));
         $this->assertFalse((bool) PlayerUtil::isNameValid('Player<script>'));
         $this->assertFalse((bool) PlayerUtil::isNameValid('User;DROP TABLE'));
     }
