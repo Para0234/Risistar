@@ -112,8 +112,8 @@ $LNG['bonus'] = array(
 	'Shield'			=> 'Bouclier',
 	'BuildTime'			=> 'Temps de construction',
 	'ResearchTime'		=> 'Temps de recherche',
-	'ShipTime'			=> 'Temps d\'achat vaisseaux',
-	'DefensiveTime'		=> 'Temps d\'achat défense',
+	'ShipTime'			=> 'Temps de construction des vaisseaux',
+	'DefensiveTime'		=> 'Temps de construction des défenses',
 	'Resource'			=> 'Production de ressources',
 	'Energy'			=> 'Production d\'énergie',
 	'ResourceStorage'	=> 'Capacité des hangars',
@@ -121,7 +121,7 @@ $LNG['bonus'] = array(
 	'FlyTime'			=> 'Temps de vol',
 	'FleetSlots'		=> 'Slots de flotte',
 	'Planets'			=> 'Planètes',
-	'SpyPower'			=> 'Niveaux d\'espionnage',
+	'SpyPower'			=> 'Niveau d\'espionnage effectif',
 	'Expedition'		=> 'Expéditions simultanées',
 	'GateCoolTime'		=> 'Temps de recharge de la porte de saut',
 	'MoreFound'			=> 'Vaisseaux trouvés en expédition',
@@ -129,14 +129,14 @@ $LNG['bonus'] = array(
 
 // Short effect line shown in the Technology page for elements whose effect is coded outside the generic bonus.
 $LNG['tt_effect'] = array(
-659 => '-10% de consommation de deutérium',
+659 => '-10 % Consommation de deutérium',
 662 => '+1 slot expédition aux niveaux 3 et 5',
-663 => '-15% de frais et de coût en Matière Noire au Marchand',
-665 => '+15 cases par planète<br>+1 planète aux niveaux 3 et 5',
-666 => '+2 cases / niv. de base lunaire<br>Tout constructible sur les lunes<br>+1 vaisseau MN débloqué',
+663 => '-15 % Frais et coût MN au Marchand',
+665 => '+15 Cases par planète<br>+1 planète aux niveaux 3 et 5',
+666 => '+2 cases / niv. de Base lunaire<br>Tout constructible sur les lunes<br>+1 vaisseau MN débloqué',
 617 => 'Prix doublé à chaque niveau de Magnat ou de Stratège',
 618 => 'Prix doublé à chaque niveau de Magnat ou de Stratège',
-667 => 'Débloque les Corvettes corsaires<br>Débloque la Lune mobile',
+667 => 'Débloque les Corvettes corsaires',
 );
 
 $LNG['tech'] = array(
@@ -566,7 +566,7 @@ $LNG['shortDescription'] = array(
 664 => 'Maximisez vos ressources avec cette capacité de classe.<br><br>Mutuellement exclusif avec les autres capacités Empire.',
 665 => 'Bâtissez plus grand et plus vite.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+15 cases par planète par niveau, +1 planète aux niveaux 3 et 5.',
 666 => 'Prenez le contrôle de la lune et de la Matière Noire.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+2 cases par niveau de base lunaire, tout est constructible sur les lunes sauf le Terraformeur, +1 vaisseau MN par niveau.',
-667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune mobile le suit d\'un secteur à l\'autre et lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
+667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
 
 701 => 'Augmente la valeur d\'attaque des vaisseaux et des moyens de défense de %s%%. Le bonus n\'est que temporaire.',
 702 => 'Augmente la valeur des boucliers des vaisseaux et des moyens de défense de %s%%. Le bonus n\'est que temporaire.',
@@ -594,7 +594,7 @@ $LNG['longDescription'] = array(
 24 => 'Énormes réservoirs pour le stockage du deutérium nouvellement acquis.',
 31 => 'Le laboratoire de recherche permet de développer de nouvelles technologies. Un niveau plus élevé accélerera les temps de recherche et offrira de nouvelles possibilités.',
 33 => 'Le terraformeur augmente la surface exploitable de votre planète.Cependant, la terraformation n\'est possible que sur les planètes.',
-34 => 'Le Dépôt de Faction vous permet d\'accueillir les flottes de vos alliés. prenez cependant en compte le fait que le niveau de ce bâtiment n\'influe en rien vos capacités d\'accueil, donc inutile pour vous de l\'améliorer.',
+34 => 'Construit sur une planète ou une lune, le Dépôt de Faction permet à vos amis et aux membres de votre alliance d’y stationner leurs flottes pour la défendre.',
 41 => 'Une lune n\'a pas d\'atmosphère. Une base lunaire doit donc être construite avant le développement des autres bâtiments.',
 42 => 'La phalange de capteurs est l\'oeil de toute armée digne de ce nom. Elle vous permet de localiser toute flotte allant ou venant d\'une planète, vous permettant ainsi d\'organiser des interceptions surprises qui feront très plaisir à vos amis, et beaucoup moins à vos ennemis. Plus la phalange a un niveau élevé, plus sa portée est grande.',
 43 => 'Les portes de sauts sont des émetteurs géants qui sont en mesure d\'envoyer de grandes flottes, sans perte de temps, d\'une lune à une autre à travers l\'univers.<br>Recharge : 60 min, −15 min par niveau.',
@@ -777,7 +777,7 @@ $LNG['longDescription'] = array(
 664 => 'Maximisez vos ressources avec cette capacité de classe.<br><br>Mutuellement exclusif avec les autres capacités Empire.',
 665 => 'Bâtissez plus grand et plus vite.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+15 cases par planète par niveau, +1 planète aux niveaux 3 et 5.',
 666 => 'Prenez le contrôle de la lune et de la Matière Noire.<br><br>Mutuellement exclusif avec les autres capacités Empire.<br><br>+2 cases par niveau de base lunaire, tout est constructible sur les lunes sauf le Terraformeur, +1 vaisseau MN par niveau.<br><br>Vaisseaux MN débloqués : Nv 1 Epinglaj\', Nv 2 Hunter, Nv 3 Enforcer, Nv 4 Demolisher, Nv 5 Hoarder.',
-667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune mobile le suit d\'un secteur à l\'autre et lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
+667 => 'Mandaté par l\'Empereur, le Corsaire patrouille l\'univers extérieur avec ses Corvettes et y fait respecter un semblant de loi intersidérale. Sa lune lui sert de base avancée. Lui seul sait construire ses Corvettes, et il arrive qu\'il en cède quelques-unes aux plus offrants.',
 
 701 => 'Augmente la valeur d\'attaque des vaisseaux et défenses.',
 702 => 'Augmente la valeur des vaisseaux et des boucliers et des défenses',

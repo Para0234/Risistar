@@ -20,7 +20,7 @@ final class AchievementCatalog
 
         return [
             'mines' => self::series('Mines', ['metal_mine', 'crystal_mine', 'deuterium_sintetizer'], [
-                [9, 8, 6], [17, 15, 12], [24, 22, 21], [35, 33, 34],
+                [9, 8, 6], [22, 20, 20], [32, 30, 31], [38, 36, 37],
             ], [
                 'Introduction',
                 'Gestionnaire de ressources',

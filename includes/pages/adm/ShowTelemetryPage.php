@@ -42,6 +42,8 @@ function ShowTelemetryPage()
 	$account = [];
 	$warnings = [];
 	$accounts = [];
+	$top = null;
+	$period = telemetryPeriod();
 	$names = [];
 	$settingsHistory = [];
 	try {
@@ -59,6 +61,9 @@ function ShowTelemetryPage()
 			$warnings = $store->accountWarnings($universe, $actor, $before);
 		} elseif (!$id && !$showSettings) {
 			$accounts = $store->warnedAccounts($universe, $status, $before);
+			if ($status === 'open' && $before === PHP_INT_MAX) {
+				$top = telemetryTopPlayers($store, $universe, $timezone, $now, $period);
+			}
 		}
 		$names = telemetryNames($universe, telemetryAccountIds($case, $account, $warnings, $accounts));
 		foreach ($accounts as &$row) {
@@ -98,6 +103,8 @@ function ShowTelemetryPage()
 	$pick = fn(int $player): string => $player ? (string) ($usernames[$player] ?? $player) : '';
 	$template = new template();
 	$template->assign_vars([
+		'telemetryTop' => $top,
+		'telemetryPeriod' => $period,
 		'telemetryPick' => ['account' => $pick($actor), 'other' => $pick((int) ($account['other'] ?? 0))],
 		'telemetryMessage' => $message,
 		'telemetryError' => $error,
@@ -222,6 +229,45 @@ function telemetryCase(TelemetryReview $review, TelemetryPresentation $view, int
 	return $case;
 }
 
+function telemetryPeriod(): int
+{
+	return min(TelemetrySettings::DAILY_DAYS, max(1, (int) ($_GET['days'] ?? 7)));
+}
+
+function telemetryPeriodStart(DateTimeZone $timezone, int $now, int $period): int
+{
+	return (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->setTime(0, 0)
+		->modify('-' . ($period - 1) . ' days')->getTimestamp();
+}
+
+function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone $timezone, int $now, int $period): array
+{
+	$from = telemetryPeriodStart($timezone, $now, $period);
+	$midnight = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->modify('tomorrow')->getTimestamp();
+	$totals = $store->activeSeconds($universe, $from, min($now + 60, $midnight));
+	if (!$totals) {
+		return [];
+	}
+	// The game and telemetry may be in different databases.
+	$players = Database::get()->select(
+		'SELECT id,username,register_time FROM %%USERS%% WHERE universe=:universe AND authlevel=0 AND is_corsair=0 AND class_corsair=0
+		 AND id IN (' . implode(',', array_keys($totals)) . ')',
+		[':universe' => $universe]
+	);
+	$view = new TelemetryPresentation($timezone);
+	$names = array_column($players, 'username', 'id');
+	$averages = [];
+	foreach ($players as $player) {
+		$averages[$player['id']] = $view->dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
+	}
+	arsort($averages, SORT_NUMERIC);
+	$top = [];
+	foreach (array_slice($averages, 0, 5, true) as $id => $average) {
+		$top[] = ['id' => $id, 'name' => $names[$id], 'average' => TelemetryPresentation::duration($average)];
+	}
+	return $top;
+}
+
 /** Activity of one account, or two side by side when "other" is set. */
 function telemetryAccount(
 	TelemetryStore $store,
@@ -236,9 +282,8 @@ function telemetryAccount(
 	if ($other === $actor) {
 		$other = 0;
 	}
-	$period = min(TelemetrySettings::DAILY_DAYS, max(1, (int) ($_GET['days'] ?? 7)));
-	$from = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->setTime(0, 0)
-		->modify('-' . ($period - 1) . ' days')->getTimestamp();
+	$period = telemetryPeriod();
+	$from = telemetryPeriodStart($timezone, $now, $period);
 	$account = [
 		'id' => $actor,
 		'other' => $other,
@@ -250,11 +295,11 @@ function telemetryAccount(
 	];
 	foreach (array_filter([$actor, $other]) as $accountId) {
 		$player = Database::get()->selectSingle(
-			'SELECT id,username FROM %%USERS%% WHERE universe=:universe AND id=:id',
+			'SELECT id,username,register_time FROM %%USERS%% WHERE universe=:universe AND id=:id',
 			[':universe' => $universe, ':id' => $accountId]
 		);
 		if (!$player) {
-			$player = ['id' => $accountId, 'username' => $LNG['telemetry_deleted_account']];
+			$player = ['id' => $accountId, 'username' => $LNG['telemetry_deleted_account'], 'register_time' => 0];
 		}
 		$counts = $store->actionCounts($universe, $accountId, $from, $now);
 		$player['pageCounts'] = [];
@@ -265,7 +310,7 @@ function telemetryAccount(
 			}
 		}
 		arsort($player['pageCounts']);
-		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now);
+		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now, (int) $player['register_time']);
 		$player['sends'] = $counts['fleet.send'] ?? 0;
 		$player['recalls'] = $counts['fleet.recall'] ?? 0;
 		$player['reads'] = $counts['galaxy.view'] ?? 0;

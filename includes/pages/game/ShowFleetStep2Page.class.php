@@ -103,6 +103,14 @@ class ShowFleetStep2Page extends AbstractGamePage
 		if ($token === '' && !empty($_POST['quick_preset'])) {
 			$Fleet		= FleetFunctions::fleetFromRequest($USER, $PLANET);
 
+			if ($targetMission == 1) {
+				foreach ($_POST as $key => $qty) {
+					if (preg_match('/^ship([0-9]+)$/D', $key, $match) && (!is_numeric($qty) || (float) $qty != ($Fleet[$match[1]] ?? 0))) {
+						$this->printMessage('Flotte indisponible sur cet astre. Vérifiez les quantités.', [['label' => $LNG['lm_fleet'], 'url' => 'game.php?page=fleetTable']]);
+					}
+				}
+			}
+
 			if (empty($Fleet)) {
 				FleetFunctions::GotoFleetPage();
 			}
@@ -211,8 +219,8 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'duration'			=> $duration,
 		);
 
-		// Lairs show the attacks left before the player picks a mission.
-		$lairNotice	= $targetType == 1 && $targetPlanetData ? FleetFunctions::LairNotice($targetPlanetData, $fleetGroup) : null;
+		$lairLeaving = $targetType == 1 && !empty($targetPlanetData['lair_tier'])
+			&& Corsairs::enabled($USER['universe']) && Lairs::leaving((int) $targetPlanetData['id'], TIMESTAMP);
 
 		$colonizeInfo = null;
 		if (in_array(7, $MissionOutput['MissionSelector'])) {
@@ -238,6 +246,7 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'duration'						=> $duration,
 			'fleetSpeed'					=> $fleetSpeed,
 			'fleetSpeedPct'					=> (int) round($fleetSpeed * 10),
+			'attackPreset' => !empty($_POST['quick_preset']) && $targetMission == 1,
 			'backShips'						=> $fleetArray,
 			'arrivalTime'					=> _date($LNG['php_tdformat'], TIMESTAMP + $duration, $USER['timezone']),
 			'returnTime'					=> _date($LNG['php_tdformat'], TIMESTAMP + 2 * $duration, $USER['timezone']),
@@ -246,7 +255,7 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'StaySelector' 					=> $MissionOutput['StayBlock'],
 			'fl_continue'					=> $LNG['fl_continue'],
 			'token' 						=> $token,
-			'lairNotice'					=> $lairNotice,
+			'lairLeaving'					=> $lairLeaving,
 		));
 
 		$this->display('page.fleetStep2.default.tpl');

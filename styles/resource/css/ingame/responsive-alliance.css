@@ -1167,7 +1167,7 @@ details.ally-collapsible:not([open]) > summary {
 	white-space: pre-wrap;
 }
 
-.ally-bb-content img.ally-bb-img {
+.ally-bb-content .ally-bb-img {
 	display: block;
 	max-width: 100%;
 	height: auto;
@@ -1175,7 +1175,7 @@ details.ally-collapsible:not([open]) > summary {
 	border-radius: 4px;
 }
 
-.ally-bb-content .bb-center img.ally-bb-img {
+.ally-bb-content .bb-center .ally-bb-img {
 	margin-left: auto;
 	margin-right: auto;
 }

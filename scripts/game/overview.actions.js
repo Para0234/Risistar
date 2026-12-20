@@ -8,8 +8,38 @@ $(function() {
 	});
 });
 
+// Lit pips of each face, in the order of the template's circles.
+var DICE_FACES = [[3], [0, 6], [0, 3, 6], [0, 1, 5, 6], [0, 1, 3, 5, 6], [0, 1, 2, 4, 5, 6]];
+var diceFace = 4, diceTimer, diceRoll;
+
+function showDiceFace()
+{
+	// Never the same face twice in a row.
+	diceFace = (diceFace + 1 + Math.floor(Math.random() * 5)) % 6;
+	$('.ov-dice circle').each(function(i) {
+		this.setAttribute('visibility', DICE_FACES[diceFace].indexOf(i) < 0 ? 'hidden' : 'visible');
+	});
+}
+
+function rollDice()
+{
+	clearTimeout(diceTimer);
+	showDiceFace();
+	var svg = $('.ov-dice svg')[0];
+	if (!svg.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		return;
+	}
+	// Another face halfway through the half turn.
+	diceTimer = setTimeout(showDiceFace, 125);
+	if (diceRoll) {
+		diceRoll.cancel();
+	}
+	diceRoll = svg.animate([{transform: 'rotate(0)'}, {transform: 'rotate(180deg)'}], {duration: 250, easing: 'ease-out'});
+}
+
 function randomName()
 {
+	rollDice();
 	$.getJSON('game.php?page=overview&mode=randomName', function(response) {
 		$('#name').val(response.name);
 	});

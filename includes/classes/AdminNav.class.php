@@ -76,6 +76,7 @@ final class AdminNav
 	private static function groups(string $page, int $authLevel, int $userId, string $sid, int $tickets): array
 	{
 		$search	= HTTP::_GP('search', '');
+		$fleetList	= HTTP::_GP('view', '') === 'list' || HTTP::_GP('id', 0);
 		$right	= static fn(string $page) => StaffRoles::canAccessPage($authLevel, $page);
 		$tab	= static fn(string $label, string $href, ?string $page, bool $active, bool $founder = false) => [
 			'label' => $label, 'href' => $href, 'page' => $page, 'founder' => $founder, 'active' => $active,
@@ -91,6 +92,10 @@ final class AdminNav
 				['label' => 'Activité', 'tabs' => [
 					$tab('Production et ressources', 'admin.php?page=activity', 'ShowActivityPage', $on('activity')),
 					$tab('Rythme des joueurs', 'admin.php?page=telemetry', 'ShowTelemetryPage', $on('telemetry')),
+				]],
+				['label' => 'Flottes', 'tabs' => [
+					$tab('Carte', 'admin.php?page=fleets', 'ShowFlyingFleetPage', $on('fleets') && !$fleetList),
+					$tab('En vol', 'admin.php?page=fleets&view=list', 'ShowFlyingFleetPage', $on('fleets') && $fleetList),
 				]],
 				['label' => 'Serveur', 'also' => $on('clearcache', 'statsupdate'), 'tabs' => [
 					$tab('Santé', 'admin.php?page=infos', 'ShowInformationPage', $on('infos')),
@@ -120,7 +125,6 @@ final class AdminNav
 					$tab('Bannissements', 'admin.php?page=bans', 'ShowBanPage', $on('bans')),
 					$tab('Multi-IP', 'admin.php?page=multiips', 'ShowMultiIPPage', $on('multiips')),
 					$tab('Messages', 'admin.php?page=messagelist', 'ShowMessageListPage', $on('messagelist')),
-					$tab('Flottes en vol', 'admin.php?page=fleets', 'ShowFlyingFleetPage', $on('fleets')),
 				]],
 				['label' => 'Cadeaux', 'tabs' => [
 					$tab('Cadeaux', 'admin.php?page=giveaway', 'ShowGiveawayPage', $on('giveaway')),

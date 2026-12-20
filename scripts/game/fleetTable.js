@@ -69,11 +69,6 @@ function fleetSyncInput(range) {
 		var editIdxEl = document.getElementById('fp-edit-index');
 		var nameEl = document.getElementById('fp-name');
 		var destSel = document.getElementById('fp-dest-select');
-		var customBox = document.getElementById('fp-custom-coords');
-		var gEl = document.getElementById('fp-g');
-		var sEl = document.getElementById('fp-s');
-		var pEl = document.getElementById('fp-p');
-		var typeEl = document.getElementById('fp-type');
 		var missionEl = document.getElementById('fp-mission');
 		var speedEl = document.getElementById('fp-speed');
 		var speedLabelEl = document.getElementById('fp-speed-label');
@@ -105,6 +100,7 @@ function fleetSyncInput(range) {
 		}
 
 		function coordLabel(p) {
+			if (p.mission === 1) return 'Attaque · ' + (p.speed * 10) + ' %';
 			return '[' + p.galaxy + ':' + p.system + ':' + p.planet + ']' + (Number(p.type) === 3 ? ' (L)' : '');
 		}
 
@@ -112,27 +108,48 @@ function fleetSyncInput(range) {
 			destSel.innerHTML = '';
 			planets.forEach(function (pl) {
 				var opt = document.createElement('option');
-				opt.value = pl.galaxy + ':' + pl.system + ':' + pl.planet + ':' + pl.type;
+				opt.value = destination(pl);
 				opt.textContent = pl.name + (Number(pl.type) === 3 ? ' (L)' : '') + ' [' + pl.galaxy + ':' + pl.system + ':' + pl.planet + ']';
 				destSel.appendChild(opt);
 			});
-			var customOpt = document.createElement('option');
-			customOpt.value = 'custom';
-			customOpt.textContent = 'Coordonnées personnalisées…';
-			destSel.appendChild(customOpt);
 		}
 
-		function syncCustomVisibility() {
-			customBox.hidden = destSel.value !== 'custom';
+		function destination(p) {
+			return [p.galaxy, p.system, p.planet, p.type || 1].join(':');
 		}
 
-		// Shortcuts mostly automate transport runs: the editor lists the cargo ships only.
+		var attack = false;
+		var share = document.getElementById('fp-spy');
+		function switchTab(value) {
+			attack = value;
+			document.getElementById('fp-internal').setAttribute('aria-pressed', String(!attack));
+			document.getElementById('fp-attack').setAttribute('aria-pressed', String(attack));
+			document.getElementById('fp-share').hidden = !attack;
+			document.getElementById('fp-hint').textContent = attack ? 'Composition' : 'Tout à zéro = sélection en cours';
+			nameEl.placeholder = attack ? 'Ex. Raid léger' : 'Ex. Rapatriement';
+			destSel.closest('label').hidden = missionEl.closest('label').hidden = attack;
+			resetEditor();
+			renderModalList();
+		}
+		document.getElementById('fp-internal').onclick = function () { switchTab(false); };
+		document.getElementById('fp-attack').onclick = function () { switchTab(true); };
+		function updateGroups() {
+			shipsGrid.querySelectorAll('details').forEach(function (group) {
+				var total = 0;
+				group.querySelectorAll('input').forEach(function (el) { total += Number(el.value) || 0; });
+				group.querySelector('summary').textContent = group.dataset.label + (total ? ' · ' + total.toLocaleString('fr-FR') : '');
+			});
+		}
+		shipsGrid.addEventListener('input', updateGroups);
 		function populateShipsGrid(selectedMap) {
 			shipsGrid.innerHTML = '';
 			var shown = 0;
+			var groups = new Map();
+			shipsGrid.classList.toggle('fp-grouped', attack);
 			ships.forEach(function (sh) {
 				var savedQty = (selectedMap && Number(selectedMap[sh.id]) > 0) ? Number(selectedMap[sh.id]) : 0;
-				if (!sh.cargo && savedQty <= 0) {
+				// Keep existing selections editable, including ships no longer offered.
+				if (!savedQty && !(attack ? sh.group : sh.cargo)) {
 					return;
 				}
 				shown++;
@@ -149,8 +166,17 @@ function fleetSyncInput(range) {
 				inp.value = String(savedQty);
 				row.appendChild(span);
 				row.appendChild(inp);
-				shipsGrid.appendChild(row);
+				var label = sh.group || 'Déjà sélectionnés';
+				if (attack && !groups.has(label)) {
+					var group = document.createElement('details');
+					group.dataset.label = label;
+					group.appendChild(document.createElement('summary'));
+					shipsGrid.appendChild(group);
+					groups.set(label, group);
+				}
+				(attack ? groups.get(label) : shipsGrid).appendChild(row);
 			});
+			updateGroups();
 			if (shown === 0) {
 				var none = document.createElement('span');
 				none.className = 'fleet-presets-empty';
@@ -160,6 +186,20 @@ function fleetSyncInput(range) {
 		}
 
 		function launchPreset(preset) {
+			if (preset.mission === 1) {
+				var target = document.querySelector('form[action="?page=fleetStep1"]');
+				if (!target || Object.keys(preset.ships).some(function (id) {
+					return !ships.some(function (s) { return s.id == id && s.available >= preset.ships[id]; });
+				})) return fleetError(box, 'Flotte indisponible sur cet astre.');
+				launchForm.action = 'game.php?page=fleetStep1';
+				preset = Object.assign({}, preset);
+				['galaxy','system','planet','type'].forEach(function (k) { preset[k] = target.elements[k].value; });
+			} else {
+				if (!planets.some(function (pl) { return destination(pl) === destination(preset); })) {
+					return fleetError(box, 'Modifiez ce raccourci pour choisir une de vos planètes ou lunes.');
+				}
+				launchForm.action = 'game.php?page=fleetStep2';
+			}
 			var useSelection = !Object.keys(preset.ships || {}).length;
 			launchShipsEl.innerHTML = '';
 			ships.forEach(function (sh) {
@@ -195,11 +235,11 @@ function fleetSyncInput(range) {
 		function resetEditor() {
 			form.querySelector('.fleet-error').textContent = '';
 			editIdxEl.value = '-1';
+			share.checked = attack;
 			nameEl.value = '';
 			if (destSel.options.length > 0) {
 				destSel.selectedIndex = 0;
 			}
-			syncCustomVisibility();
 			missionEl.value = '3';
 			setSpeed(10);
 			populateShipsGrid({});
@@ -209,24 +249,9 @@ function fleetSyncInput(range) {
 		function loadIntoEditor(index, preset) {
 			form.querySelector('.fleet-error').textContent = '';
 			editIdxEl.value = String(index);
+			share.checked = !!preset.spy;
 			nameEl.value = preset.name || '';
-			var val = preset.galaxy + ':' + preset.system + ':' + preset.planet + ':' + (preset.type || 1);
-			var found = false;
-			for (var i = 0; i < destSel.options.length; i++) {
-				if (destSel.options[i].value === val) {
-					destSel.selectedIndex = i;
-					found = true;
-					break;
-				}
-			}
-			if (!found) {
-				destSel.value = 'custom';
-				gEl.value = String(preset.galaxy);
-				sEl.value = String(preset.system);
-				pEl.value = String(preset.planet);
-				typeEl.value = String(preset.type || 1);
-			}
-			syncCustomVisibility();
+			if (!attack) destSel.value = destination(preset);
 			missionEl.value = String(preset.mission || 3);
 			setSpeed(preset.speed || 10);
 			populateShipsGrid(preset.ships || {});
@@ -266,7 +291,7 @@ function fleetSyncInput(range) {
 		function renderModalList() {
 			var presets = loadPresets();
 			savedEl.innerHTML = '';
-			if (!presets.length) {
+			if (!presets.some(function (pr) { return (pr.mission === 1) === attack; })) {
 				var p = document.createElement('p');
 				p.className = 'fleet-presets-empty';
 				p.textContent = 'Aucun raccourci enregistré.';
@@ -274,6 +299,7 @@ function fleetSyncInput(range) {
 				return;
 			}
 			presets.forEach(function (pr, idx) {
+				if ((pr.mission === 1) !== attack) return;
 				var item = document.createElement('div');
 				item.className = 'fp-saved-row';
 				var info = document.createElement('div');
@@ -318,7 +344,6 @@ function fleetSyncInput(range) {
 		resetEditor();
 		renderBar();
 
-		destSel.addEventListener('change', syncCustomVisibility);
 
 		document.getElementById('fleet-presets-open').addEventListener('click', function () {
 			renderModalList();
@@ -340,6 +365,7 @@ function fleetSyncInput(range) {
 				var tableInp = document.getElementById('ship' + sid + '_input');
 				inputs[i].value = tableInp ? String(fleetParseAmount(tableInp.value)) : '0';
 			}
+			updateGroups();
 		});
 
 		form.addEventListener('submit', function (ev) {
@@ -348,19 +374,8 @@ function fleetSyncInput(range) {
 			if (!name) {
 				return;
 			}
-			var galaxy, system, planet, type;
-			if (destSel.value === 'custom') {
-				galaxy = parseInt(gEl.value, 10) || 1;
-				system = parseInt(sEl.value, 10) || 1;
-				planet = parseInt(pEl.value, 10) || 1;
-				type = parseInt(typeEl.value, 10) || 1;
-			} else {
-				var parts = destSel.value.split(':');
-				galaxy = parseInt(parts[0], 10) || 1;
-				system = parseInt(parts[1], 10) || 1;
-				planet = parseInt(parts[2], 10) || 1;
-				type = parseInt(parts[3], 10) || 1;
-			}
+			if (!attack && !destSel.value) return fleetError(form, 'Choisissez une destination.');
+			var parts = destSel.value.split(':').map(Number);
 			var shipMap = {};
 			var inputs = shipsGrid.querySelectorAll('input[data-fp-ship]');
 			for (var i = 0; i < inputs.length; i++) {
@@ -369,16 +384,18 @@ function fleetSyncInput(range) {
 					shipMap[inputs[i].getAttribute('data-fp-ship')] = qty;
 				}
 			}
+			if (attack && !Object.keys(shipMap).length) return fleetError(form, 'Choisissez au moins un vaisseau.');
 			var entry = {
 				name: name,
-				galaxy: galaxy,
-				system: system,
-				planet: planet,
-				type: type,
+				galaxy: parts[0],
+				system: parts[1],
+				planet: parts[2],
+				type: parts[3],
 				mission: parseInt(missionEl.value, 10) || 3,
 				speed: setFleetSpeedSlider(speedEl, speedLabelEl),
 				ships: shipMap
 			};
+			if (attack) entry = {name:name, mission:1, speed:entry.speed, ships:shipMap, spy:share.checked};
 			var presets = loadPresets();
 			var idx = parseInt(editIdxEl.value, 10);
 			if (idx >= 0 && idx < presets.length) {

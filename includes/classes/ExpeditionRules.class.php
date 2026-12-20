@@ -138,6 +138,11 @@ class ExpeditionRules
 	// Ships found, and resources found, are each capped at this share of the fleet's points.
 	const REWARD_CAP = 0.15;
 
+	// Progressive diminishing returns on expedition rewards past this fleet value (in M of M+C+D points).
+	// Set DIMINISHING_START_M to 0 (or DIMINISHING_FLOOR_PCT to 100) in admin to disable.
+	const DIMINISHING_START_M = 50;
+	const DIMINISHING_FLOOR_PCT = 75;
+
 	// A won fight that costs more than this share of the fleet's points, or a draw, sends it home
 	// RETREAT_PERCENT of the time.
 	const HEAVY_LOSS = 0.5;
@@ -527,6 +532,33 @@ class ExpeditionRules
 	public static function expeditionPoints(array $fleet, array $pricelist)
 	{
 		return self::fleetPoints($fleet, $pricelist) / 10;
+	}
+
+	/**
+	 * Effective fleet points used to size expedition rewards (progressive "income-tax" curve).
+	 *
+	 * - Up to the threshold S (diminishing_start_m * 1,000,000): every point counts at 100 %.
+	 * - Above S: each additional ship counts progressively less, smoothly trending from 100 %
+	 *   at F = S down toward the floor rate f = diminishing_floor_pct / 100 as F grows, without
+	 *   ever dropping below f (so adding ships always increases expected finds, with no hard cliff).
+	 *
+	 * Because the marginal weight at any size x >= S is w(x) = f + (1 - f) * (S / x),
+	 * integrating w(x) from S to F gives:
+	 *     F_eff(F) = S + integral_S^F [f + (1 - f) * S / x] dx
+	 *              = f * F + (1 - f) * S * (1 + ln(F / S))
+	 *
+	 * Pirates still scale on the actual fleet sent; only reward budgets and caps use this value.
+	 */
+	public static function effectiveFleetPoints($fleetPoints, $cfg = null)
+	{
+		$points = max(0.0, (float) $fleetPoints);
+		$settings = self::cfg($cfg);
+		$start = (float) $settings['diminishing_start_m'] * 1000000.0;
+		$floor = max(0.0, min(1.0, (float) $settings['diminishing_floor_pct'] / 100.0));
+		if ($start <= 0.0 || $floor >= 1.0 || $points <= $start) {
+			return $points;
+		}
+		return $floor * $points + (1.0 - $floor) * $start * (1.0 + log($points / $start));
 	}
 
 	/** Budget of one roll: expedition points x m(hours) / hours. */

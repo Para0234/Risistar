@@ -9,7 +9,7 @@
 (function (window, document) {
 	'use strict';
 
-	var DEFAULT_HOSTS = ['image.noelshack.com', 'i.imgur.com', 'i.ibb.co', 'zupimages.net', 'www.zupimages.net',
+	var DEFAULT_HOSTS = ['image.noelshack.com', 'i.imgur.com', 'cloud-v2.onche.org', 'i.ibb.co', 'zupimages.net', 'www.zupimages.net',
 		'files.catbox.moe', 'i.postimg.cc', 'i.redd.it'];
 	var COLOR_NAMES = ['white', 'silver', 'gray', 'grey', 'black', 'red', 'maroon', 'orange', 'gold', 'yellow',
 		'olive', 'lime', 'green', 'teal', 'aqua', 'cyan', 'navy', 'blue', 'purple', 'fuchsia',
@@ -92,7 +92,7 @@
 		if (decoded.indexOf('..') !== -1 || decoded.indexOf('\\') !== -1) {
 			return '';
 		}
-		if (!/\.(png|jpe?g|webp|gif)$/i.test(path)) {
+		if (!/\.(png|jpe?g|webp|gif|mp4)$/i.test(path)) {
 			return '';
 		}
 		return url;
@@ -282,6 +282,15 @@
 				node = document.createElement('span');
 				node.className = 'bb-img-refused';
 				node.textContent = labels.refused;
+				return node;
+			}
+			if (/\.mp4$/i.test(new URL(url).pathname)) {
+				node = document.createElement('video');
+				node.controls = true;
+				node.playsInline = true;
+				node.preload = 'none';
+				node.className = 'ally-bb-img';
+				node.src = url;
 				return node;
 			}
 			node = document.createElement('img');

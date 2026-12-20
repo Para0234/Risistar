@@ -353,7 +353,7 @@ class ShowFleetStep3Page extends AbstractGamePage
 		}
 
 		if ($targetMission == 5 && $USER['authlevel'] != AUTH_ADM
-			&& !FleetFunctions::isHoldPartner($USER['ally_id'], $targetPlayerData['ally_id'],
+			&& !FleetFunctions::mayHoldAt($USER, $targetPlayerData['ally_id'],
 				FleetFunctions::isAcceptedFriend($USER['id'], $targetPlayerData['id']))) {
 			$this->printMessage($LNG['fl_no_same_alliance'], array(array(
 				'label'	=> $LNG['sys_back'],
@@ -367,6 +367,13 @@ class ShowFleetStep3Page extends AbstractGamePage
 		$distance		= $quote['distance'];
 		$duration      	= $quote['duration'];
 		$consumption   	= $quote['consumption'];
+
+		if (AttackPause::stops($targetMission, $targetPlanetData, (int) max($ACSTime, TIMESTAMP + $duration))) {
+			$this->printMessage(AttackPause::message($USER, $LNG), array(array(
+				'label'	=> $LNG['sys_back'],
+				'url'	=> 'game.php?page=fleetTable'
+			)));
+		}
 	
 		if ($PLANET[$resource[903]] < $consumption) {
 			$this->printMessage($LNG['fl_not_enough_deuterium'], array(array(

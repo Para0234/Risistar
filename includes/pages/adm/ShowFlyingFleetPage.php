@@ -17,9 +17,80 @@
 
 if (!allowedTo(str_replace(array(dirname(__FILE__), '\\', '/', '.php'), '', __FILE__))) throw new Exception("Permission error!");
 
-require 'includes/classes/class.FlyingFleetsTable.php';
-
+/** Flottes: the map (default), its data as JSON, and the list of the fleets in flight, where an administrator locks them. */
 function ShowFlyingFleetPage()
+{
+	$mode = HTTP::_GP('mode', '');
+	if ($mode !== '') {
+		fleetMapData($mode);
+	} elseif (HTTP::_GP('view', '') === 'list' || HTTP::_GP('id', 0)) {
+		fleetList();
+	} else {
+		fleetMap();
+	}
+}
+
+function fleetMap()
+{
+	global $LNG;
+
+	$config		= Config::get(Universe::getEmulated());
+	$missions	= array();
+	foreach (array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15) as $mission) {
+		$missions[$mission] = $LNG['type_mission_'.$mission];
+	}
+	$template	= new template();
+	$template->assign_vars(array('config' => array(
+		'maxGalaxy'	=> (int) $config->max_galaxy,
+		'maxSystem'	=> (int) $config->max_system,
+		'maxPlanets'	=> (int) $config->max_planets,
+		'timezone'	=> date_default_timezone_get(),
+		'now'		=> TIMESTAMP,
+		'missions'	=> $missions,
+		'text'		=> $LNG['fm_text'],
+	)));
+	$template->show('FleetMapPage.tpl');
+}
+
+function fleetMapData($mode)
+{
+	global $LNG, $USER;
+
+	require_once 'includes/classes/FleetMap.class.php';
+	require_once 'includes/classes/CombatReportCodec.class.php';
+	require_once 'includes/classes/ExpeditionRules.class.php';
+
+	$universe	= (int) Universe::getEmulated();
+	switch ($mode) {
+		case 'universe':
+			$data = FleetMap::universe($universe);
+		break;
+		case 'live':
+			$data = FleetMap::live($universe);
+		break;
+		case 'replay':
+			// One day at a time: the page asks for each in turn.
+			$to		= min(TIMESTAMP, HTTP::_GP('to', TIMESTAMP));
+			$data	= FleetMap::between($universe, max(HTTP::_GP('from', 0), $to - 86400), $to);
+		break;
+		case 'cargo':
+			$data = FleetMap::cargo($universe, HTTP::_GP('id', 0));
+		break;
+		case 'fight':
+			require_once 'includes/pages/game/AbstractGamePage.class.php';
+			require_once 'includes/pages/game/ShowRaportPage.class.php';
+			$LNG->includeData(array('FLEET'));
+			$data = FleetMap::fight(HTTP::_GP('rid', ''), $USER);
+		break;
+		default:
+			throw new Exception('Permission error!');
+	}
+	header('Content-Type: application/json; charset=utf-8');
+	echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+	exit;
+}
+
+function fleetList()
 {
 	global $LNG, $USER;
 	
@@ -31,7 +102,7 @@ function ShowFlyingFleetPage()
 	}
 	if(!empty($id) && !$canLockFleets){
 		$template	= new template();
-		$template->message($LNG['ff_lock_forbidden'], '?page=fleets');
+		$template->message($LNG['ff_lock_forbidden'], '?page=fleets&view=list');
 		exit;
 	}
 	if(!empty($id)){

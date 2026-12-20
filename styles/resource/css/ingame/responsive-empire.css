@@ -2278,6 +2278,7 @@ table.spy-hist > tbody > tr[data-view]:hover > td { background: rgba(255, 255, 2
 table.spy-hist > tbody > tr.is-latest > td { background: rgba(49, 86, 106, 0.25); }
 table.spy-hist > tbody > tr.is-view > td { background: rgba(224, 181, 82, 0.10); color: #e0b552; }
 .spy-badge { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid #31566a; border-radius: 3px; color: #9fd4e8; font-size: 10px; }
+table.rs-panel th span.spy-activity b { color: #7fd6f2; font-weight: 700; }
 tr.is-view .spy-badge { border-color: #6b5520; color: #e0b552; }
 @media (max-width: 560px) { .spy-hide-sm { display: none; } table.spy-hist > tbody > tr > td { padding: 4px 5px !important; font-size: 11px; } }
 .spy-cards-empty { grid-column: 1 / -1; }

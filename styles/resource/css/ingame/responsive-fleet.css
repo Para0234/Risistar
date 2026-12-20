@@ -980,19 +980,6 @@ body#fleetStep2 .fleet-col-title {
 	font-size: 12px;
 }
 
-.fp-coords {
-	grid-column: 1 / -1;
-}
-
-.fp-coord-inputs {
-	display: flex;
-	gap: 6px;
-}
-
-.fp-coord-inputs input {
-	width: 68px;
-}
-
 .fp-ships-head {
 	display: flex;
 	flex-wrap: wrap;
@@ -1639,3 +1626,16 @@ a[data-fleet-tip] { cursor: help; color: #a1def2; }
 	min-width: 3.2em;
 	font-size: 11px;
 }
+
+.fp-tabs { display: flex; gap: 5px; padding: 8px 12px; }
+.fp-tabs button { flex: 1; }
+.fp-tabs [aria-pressed=true] { border-color: #51c7ed; background: #153341; color: #a7ecff; }
+#fp-share[hidden] { display: none; }
+#fp-share { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.fp-ships-grid.fp-grouped { display: block; max-height: min(32vh, 270px); }
+.fp-grouped summary { cursor: pointer; padding: 6px; background: #10232e; color: #97dcf9; }
+.fp-grouped details + details { margin-top: 3px; }
+.fp-grouped .fp-ship-row { padding: 3px 6px; }
+.fp-review { padding: 6px 12px; text-align: left; }
+.fp-review summary { cursor: pointer; color: #97dcf9; }
+.fp-review div { display: flex; justify-content: space-between; padding: 3px 0; }

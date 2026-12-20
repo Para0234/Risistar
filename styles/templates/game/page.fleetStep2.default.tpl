@@ -14,6 +14,14 @@
 		</div>
 	</header>
 
+	{if $attackPreset}
+	<details class="fp-review">
+		<summary>Composition de la flotte</summary>
+		{foreach $backShips as $shipId => $shipAmt}
+		<div><span>{$LNG.tech.$shipId|escape}</span><strong>{$shipAmt|number}</strong></div>
+		{/foreach}
+	</details>
+	{/if}
 	<div class="fstep2-recap-wrap">
 		<div class="fstep2-summary">
 			<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_fleet_speed}</span><strong>{$fleetSpeedPct} %</strong></div>
@@ -57,8 +65,8 @@
 				<div class="fstep2-stay-ctrl">{html_options name=staytime options=$StaySelector} <span>{$LNG.fl_hours}</span></div>
 			</div>
 			{/if}
-			{if $lairNotice}
-			<div class="fstep2-lair">{$lairNotice.left}{if $lairNotice.warning}<div class="fstep2-lair-warn">{$lairNotice.warning}</div>{/if}</div>
+			{if $lairLeaving}
+			<div class="fstep2-lair"><div class="fstep2-lair-warn">{$LNG.fl_lair_leaving}</div></div>
 			{/if}
 		</div>
 

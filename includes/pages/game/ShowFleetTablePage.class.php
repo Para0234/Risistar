@@ -321,16 +321,17 @@ class ShowFleetTablePage extends AbstractGamePage
 			if (FleetFunctions::GetFleetMaxSpeed($FleetID, $USER) <= 0) {
 				continue;
 			}
+			$class = ShowTechtreePage::listedShipClass($FleetID, (array) $pricelist);
 			$presetShips[] = array(
 				'id'		=> (int) $FleetID,
 				'name'		=> (string) ($LNG['tech'][$FleetID] ?? ('#' . $FleetID)),
 				'available'	=> (int) ($PLANET[$resource[$FleetID]] ?? 0),
+				'group' => ($class === 7 ? null : ($LNG['bs_page']['class'][$class] ?? null)),
 				'cargo'		=> in_array($FleetID, $cargoShips),
 			);
 		}
 
 		$this->assign(array(
-			'presetUserKey'			=> 'u' . Universe::current() . '_p' . (int) $USER['id'],
 			'presetPlanets'			=> $presetPlanets,
 			'presetShips'			=> $presetShips,
 			'fleetSpeeds'			=> FleetFunctions::speedChoices(),

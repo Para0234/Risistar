@@ -1,13 +1,8 @@
-{include file="ins_header.tpl"}
-<tr>
-	<td colspan="2">
-		<div id="main" class="left">
-			<h2>{$LNG.step3_head}</h2>
-			<p>{$LNG.step3_desc}</p>
-			<div style="text-align:center;"><p>
-				<a href="index.php?mode=install&step=6"><button>{$LNG.continue}</button></a>
-			</p></div>
-		</div>
-	</td>
-</tr>
+{include file="ins_header.tpl" stage=3}
+	<div class="notice good"><p>{$LNG.step2_db_done}</p></div>
+	<h1>{$LNG.step3_head}</h1>
+	<p>{$LNG.step3_desc}</p>
+	<form action="index.php?mode=install&amp;step=6" method="post" onsubmit="this.querySelector('button').disabled = true">
+		<button class="button">{$LNG.step3_create}</button>
+	</form>
 {include file="ins_footer.tpl"}

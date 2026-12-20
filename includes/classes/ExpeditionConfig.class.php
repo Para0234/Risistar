@@ -38,6 +38,8 @@ class ExpeditionConfig
 		'corsair_pct'			=> array('float', 0, 100),
 		'ship_budget_pct'		=> array('int', 1, 200),
 		'pirate_budget_pct'		=> array('int', 1, 200),
+		'diminishing_start_m'	=> array('int', 0, 100000),
+		'diminishing_floor_pct'	=> array('int', 0, 100),
 	);
 
 	// Per mille at 1 h without a fight. playHour converts the trip incident rate
@@ -81,6 +83,8 @@ class ExpeditionConfig
 				'corsair_pct'			=> self::number(ExpeditionRules::CORSAIR_PERCENT),
 				'ship_budget_pct'		=> 105,
 				'pirate_budget_pct'		=> 110,
+				'diminishing_start_m'	=> (int) ExpeditionRules::DIMINISHING_START_M,
+				'diminishing_floor_pct'	=> (int) ExpeditionRules::DIMINISHING_FLOOR_PCT,
 			);
 		}
 		return self::$defaults;

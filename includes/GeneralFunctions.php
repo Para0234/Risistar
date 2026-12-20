@@ -67,7 +67,7 @@ function getPlanets($USER)
 
 	$order = $USER['planet_sort_order'] == 1 ? "DESC" : "ASC" ;
 
-	$sql = "SELECT id, name, galaxy, `system`, planet, planet_type, image, b_building, b_building_id
+	$sql = "SELECT id, name, galaxy, `system`, planet, planet_type, image, moon_role, b_building, b_building_id
 			FROM %%PLANETS%% WHERE id_owner = :userId AND destruyed = :destruyed ORDER BY ";
 
 	switch($USER['planet_sort'])
@@ -91,6 +91,15 @@ function getPlanets($USER)
 	$planetsList = array();
 
 	foreach($planetsResult as $planetRow) {
+		if (!empty($USER['class_corsair'])) {
+			if ($planetRow['id'] == $USER['id_planet']) {
+				$planetRow['image'] = CorsairMoons::SPHERE_HOME;
+			} elseif ($planetRow['moon_role'] == CorsairMoons::BASTION) {
+				$planetRow['image'] = CorsairMoons::SPHERE_BASTION;
+			} elseif ($planetRow['moon_role'] == CorsairMoons::MOBILE) {
+				$planetRow['image'] = CorsairMoons::SPHERE;
+			}
+		}
 		$planetsList[$planetRow['id']]	= $planetRow;
 	}
 
@@ -366,7 +375,10 @@ function ClearCache()
 {
 	$DIRS	= array('cache/', 'cache/templates/');
 	foreach($DIRS as $DIR) {
-		$FILES = array_diff(scandir($DIR), array('..', '.', '.htaccess'));
+		if(!is_dir(ROOT_PATH.$DIR))
+			continue;
+
+		$FILES = array_diff(scandir(ROOT_PATH.$DIR), array('..', '.', '.htaccess'));
 		foreach($FILES as $FILE) {
 			if(is_dir(ROOT_PATH.$DIR.$FILE))
 				continue;
@@ -554,7 +566,7 @@ function exceptionHandler($exception)
 			<b>URL: </b>'.PROTOCOL.HTTP_HOST.(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/CLI').'<br>
 			<b>PHP-Version: </b>'.PHP_VERSION.'<br>
 			<b>PHP-API: </b>'.php_sapi_name().'<br>
-			<b>2Moons Version: </b>'.$VERSION.'<br>
+			<b>Version: </b>'.$VERSION.'<br>
 			<b>Debug Backtrace:</b><br>'.makebr(htmlspecialchars($exception->getTraceAsString()));
 	}
 	else
@@ -584,12 +596,10 @@ function exceptionHandler($exception)
 <!--[if (gt IE 9)|!(IE)]><!--> <html lang="de" class="no-js"> <!--<![endif]-->
 <head>
 	<title>'.$gameName.'</title>
-	<meta name="generator" content="2Moons '.$VERSION.'">
-	<!-- 
-		This website is powered by 2Moons '.$VERSION.'
-		2Moons is a free Space Browsergame initially created by Jan Kröpke and licensed under GNU/GPL.
-		2Moons is copyright 2009-2013 of Jan Kröpke. Extensions are copyright of their respective owners.
-		Information and contribution at http://2moons.cc/
+	<meta name="generator" content="Risistar '.$VERSION.'">
+	<!--
+		Risistar is based on 2Moons, created by Jan-Otto Kröpke (2009-2016) and licensed under MIT.
+		https://github.com/Para0234/Risistar
 	-->
 	<meta http-equiv="content-type" content="text/html; charset=UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">

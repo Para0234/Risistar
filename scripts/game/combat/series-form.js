@@ -8,6 +8,7 @@
     const search = form.querySelector('.sim-search'), present = form.querySelector('.sim-present');
     const chips = [0, 1].map(side => form.querySelector(`.sim-chips[data-side="${side}"]`));
     const fmt = new Intl.NumberFormat('fr-FR');
+    const speeds = [];
     const shown = [0, 0];
     const slots = () => Number(form.elements.slots.value);
     const moon = () => Number(form.elements.planettype.value) === 3;
@@ -149,6 +150,7 @@
         const clear = e.target.closest('[data-clear]');
         if (clear) {
             const side = Number(clear.dataset.clear);
+            if (!side) delete speeds[shown[0]];
             for (const input of units(side, shown[side])) { input.value = '0'; pretty(input); }
             refresh();
         }
@@ -183,6 +185,7 @@
         form.dispatchEvent(new Event('input'));
     });
     form.querySelector('#sim-reset').addEventListener('click', () => {
+        speeds.length = 0;
         for (const input of form.querySelectorAll('.sim-n, .sim-lv')) input.value = '0';
         for (const input of form.querySelectorAll('.sim-n')) pretty(input);
         refresh();
@@ -226,8 +229,34 @@
 
     window.simForm = {
         fleetName,
+        attackChoices(attackers) {
+            const fleets = Object.entries(attackers).filter(([, fleet]) => Object.keys(fleet.unit).length);
+            return fleets.map(([slot, fleet]) => ({
+                name: fleets.length === 1 ? 'Flotte simulée' : fleetName(0, Number(slot)),
+                ships: {...fleet.unit},
+                speed: speeds[slot] || 10,
+            }));
+        },
+        loadAttack(preset) {
+            const slot = shown[0];
+            const fields = [...units(0, slot)];
+            const key = id => `battleinput[${slot}][0][${id}]`;
+            if (!Object.keys(preset.ships).every(id => fields.includes(form.elements[key(id)]))) {
+                return RisistarDialog.alert('Un vaisseau de ce raccourci est absent du simulateur.');
+            }
+            speeds[slot] = preset.speed;
+            for (const input of fields) {
+                const id = input.name.match(/\[(\d+)\]$/)[1];
+                input.value = preset.ships[id] || 0;
+                pretty(input);
+                if (count(input)) open(input.closest('tbody'), true);
+            }
+            refresh();
+            filter();
+        },
         // "Ma flotte": the player's fleet, techs and bonuses as the first attacking fleet.
         docked() {
+            delete speeds[0];
             for (const input of form.querySelectorAll('.sim-n')) pretty(input);
             for (const row of table.querySelectorAll('td[data-side="0"] > .sim-tech-row[data-slot="0"]')) row.removeAttribute('data-percent');
             for (const body of table.querySelectorAll('tbody.sim-group:not(.sim-open)')) {

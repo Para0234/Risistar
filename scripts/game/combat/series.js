@@ -232,6 +232,7 @@
         $('.sim-import').hidden = true;
         form.hidden = true;
         results.hidden = false;
+        $('#sim-attack').hidden = true;
         $('#sim-summary').replaceChildren();
         $('#sim-status').textContent = '0 / ' + number(count.valueAsNumber);
         $('.sim .prog i').style.width = '0%';
@@ -241,6 +242,7 @@
         try {
             job = readForm();
             job.time = new Date().toLocaleString("fr-FR");
+            const simulatedFleets = window.simForm.attackChoices(job.input.attackers);
             job.fuel = await consumption(job.input.attackers);
             worker = new Worker(workerUrl);
             worker.onerror = worker.onmessageerror = fail;
@@ -255,6 +257,12 @@
                 $('#sim-summary').innerHTML = cards(s) + table(s.rows, true) + table(s.rows, false);
                 if (s.done) {
                     choices = s.choices;
+                    if (target[0] > 0 && target[1] > 0 && target[2] > 0 && target[2] <= 15) {
+                        const link = $('#sim-attack');
+                        link.simulatedFleets = simulatedFleets;
+                        link.href = 'game.php?' + new URLSearchParams({page:'fleetTable', galaxy:target[0], system:target[1], planet:target[2], planettype:job.input.target.planet_type, target_mission:1});
+                        link.hidden = false;
+                    }
                     worker.terminate();
                     busy(false);
                 }

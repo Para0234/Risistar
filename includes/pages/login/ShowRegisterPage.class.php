@@ -138,9 +138,7 @@ class ShowRegisterPage extends AbstractLoginPage
 		
 		if(empty($userName)) {
 			$errors[]	= $LNG['registerErrorUsernameEmpty'];
-		}
-		
-		if(!PlayerUtil::isNameValid($userName)) {
+		} elseif(!PlayerUtil::isNameValid($userName)) {
 			$errors[]	= $LNG['registerErrorUsernameChar'];
 		}
 		

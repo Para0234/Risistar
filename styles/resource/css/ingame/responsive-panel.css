@@ -242,13 +242,12 @@ table.rs-panel > tbody > tr > th a {
 	background: none;
 	color: #6f8794;
 	cursor: pointer;
-	transition: color 0.15s, transform 0.3s;
+	transition: color 0.15s;
 }
 
 #ov-rename-panel .ov-dice:hover,
 #ov-rename-panel .ov-dice:focus-visible {
 	color: #cfe6ee;
-	transform: rotate(90deg);
 }
 
 #ov-rename-panel input[type=text]:focus {

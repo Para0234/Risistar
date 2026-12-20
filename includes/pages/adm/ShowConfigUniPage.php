@@ -23,7 +23,7 @@ function ShowConfigUniPage()
 		requireAdminToken(true);
 	}
 
-	global $LNG;
+	global $LNG, $USER;
 
 	$config = Config::get(Universe::getEmulated());
 	
@@ -99,6 +99,15 @@ function ShowConfigUniPage()
 			'alliance_create_min_points' => $config->alliance_create_min_points,
 			'alliance_max_members' => $config->alliance_max_members,
 			'alliance_hostile_fleets' => $config->alliance_hostile_fleets,
+			'activity_mode'			=> $config->activity_mode,
+			'galaxy_star_minutes'	=> $config->galaxy_star_minutes,
+			'galaxy_activity_minutes'	=> $config->galaxy_activity_minutes,
+			'galaxy_activity_steps'	=> $config->galaxy_activity_steps,
+			'activity_galaxy_minutes'	=> $config->activity_galaxy_minutes,
+			'activity_steps'		=> $config->activity_steps,
+			'attack_pause_from'		=> $config->attack_pause_from,
+			'attack_pause_to'		=> $config->attack_pause_to,
+			'attack_pause_recall'	=> $config->attack_pause_recall,
 			'max_fleet_per_build'   => $config->max_fleet_per_build,
 		);
 		
@@ -166,6 +175,27 @@ function ShowConfigUniPage()
 		$alliance_create_min_points = AdminInput::number('alliance_create_min_points', PHP_INT_MAX);
 		$alliance_max_members = AdminInput::number('alliance_max_members', 65535);
 		$alliance_hostile_fleets = AdminInput::number('alliance_hostile_fleets', 2);
+		$galaxy_star_minutes = AdminInput::number('galaxy_star_minutes', 1440, 1);
+		$galaxy_activity_minutes = AdminInput::number('galaxy_activity_minutes', 1440, 1);
+		$rawSteps = trim(HTTP::_GP('galaxy_activity_steps', ''));
+		$steps = PlanetActivity::steps($rawSteps);
+		$galaxy_activity_steps = implode(',', $steps);
+		if ($galaxy_star_minutes > $galaxy_activity_minutes || strlen($galaxy_activity_steps) > 60
+			|| ($rawSteps !== '' && (!$steps || min($steps) <= $galaxy_star_minutes || max($steps) > $galaxy_activity_minutes))) {
+			throw new AdminInputError($LNG['se_galaxy_activity_bad']);
+		}
+		$activity_mode			= AdminInput::number('activity_mode', PlanetActivity::REPORTS);
+		$activity_galaxy_minutes	= AdminInput::number('activity_galaxy_minutes', 1440, 1);
+		$activity_steps			= implode(',', PlanetActivity::steps(HTTP::_GP('activity_steps', '')));
+		if ($activity_steps === '' || strlen($activity_steps) > 60) {
+			throw new AdminInputError($LNG['se_activity_steps_bad']);
+		}
+		$attack_pause_from		= AdminInput::dateTime('attack_pause_from', $USER['timezone']);
+		$attack_pause_to		= AdminInput::dateTime('attack_pause_to', $USER['timezone']);
+		$attack_pause_recall	= AdminInput::number('attack_pause_recall', 9999);
+		if (($attack_pause_from || $attack_pause_to) && ($attack_pause_from === 0 || $attack_pause_to <= $attack_pause_from)) {
+			throw new AdminInputError($LNG['se_attack_pause_bad']);
+		}
 			
 		$config_after = array(
 			'noobprotectiontime'	=> $noobprotectiontime,
@@ -237,6 +267,15 @@ function ShowConfigUniPage()
 			'alliance_create_min_points' => $alliance_create_min_points,
 			'alliance_max_members' => $alliance_max_members,
 			'alliance_hostile_fleets' => $alliance_hostile_fleets,
+			'activity_mode'			=> $activity_mode,
+			'galaxy_star_minutes'	=> $galaxy_star_minutes,
+			'galaxy_activity_minutes'	=> $galaxy_activity_minutes,
+			'galaxy_activity_steps'	=> $galaxy_activity_steps,
+			'activity_galaxy_minutes'	=> $activity_galaxy_minutes,
+			'activity_steps'		=> $activity_steps,
+			'attack_pause_from'		=> $attack_pause_from,
+			'attack_pause_to'		=> $attack_pause_to,
+			'attack_pause_recall'	=> $attack_pause_recall,
 			'max_fleet_per_build'	=> $max_fleet_per_build
         );
 
@@ -245,8 +284,10 @@ function ShowConfigUniPage()
 		{
 			$config->$key	= $value;
 		}
+		// New launches stay blocked even if the recall of existing flights fails.
 		$config->save();
-		
+		$recallFailed = $attack_pause_to > TIMESTAMP && !AttackPause::tryRecall(Universe::getEmulated());
+
 		$LOG = new Log(3);
 		$LOG->target = 1;
 		$LOG->old = $config_before;
@@ -261,6 +302,7 @@ function ShowConfigUniPage()
 	$template->loadscript('../base/jquery.autosize-min.js');
 	$template->execscript('$(\'textarea\').autosize();');
 
+	$localTime = static fn($time) => $time ? (new DateTime('@'.$time))->setTimezone(new DateTimeZone($USER['timezone']))->format('Y-m-d\TH:i') : '';
 	$template->assign_vars(array(
 		'se_server_parameters'			=> $LNG['se_server_parameters'],
 		'se_game_name'					=> $LNG['se_game_name'],
@@ -413,6 +455,24 @@ function ShowConfigUniPage()
 		'se_alliance_max_members' => $LNG['se_alliance_max_members'],
 		'se_alliance_hostile_fleets' => $LNG['se_alliance_hostile_fleets'],
 		'alliance_hostile_options' => $LNG['se_alliance_hostile_options'],
+		'se_activity_head'			=> $LNG['se_activity_head'],
+		'se_activity_mode'			=> $LNG['se_activity_mode'],
+		'activity_modes'			=> $LNG['se_activity_modes'],
+		'se_galaxy_star_minutes'	=> $LNG['se_galaxy_star_minutes'],
+		'se_galaxy_activity_minutes'	=> $LNG['se_galaxy_activity_minutes'],
+		'se_galaxy_activity_steps'	=> $LNG['se_galaxy_activity_steps'],
+		'se_galaxy_activity_steps_info' => $LNG['se_galaxy_activity_steps_info'],
+		'se_activity_galaxy_minutes'	=> $LNG['se_activity_galaxy_minutes'],
+		'se_activity_galaxy_minutes_info'	=> $LNG['se_activity_galaxy_minutes_info'],
+		'se_activity_steps'			=> $LNG['se_activity_steps'],
+		'se_activity_steps_info'	=> $LNG['se_activity_steps_info'],
+		'recallWarning' => !empty($recallFailed) ? $LNG['se_attack_pause_failed'] : '',
+		'se_attack_pause_head'		=> $LNG['se_attack_pause_head'],
+		'se_attack_pause_from'		=> $LNG['se_attack_pause_from'],
+		'se_attack_pause_to'		=> $LNG['se_attack_pause_to'],
+		'se_attack_pause_info'		=> $LNG['se_attack_pause_info'],
+		'se_attack_pause_recall'	=> $LNG['se_attack_pause_recall'],
+		'se_attack_pause_recall_info'	=> $LNG['se_attack_pause_recall_info'],
 		'game_name'						=> $config->game_name,
 		'uni_name'						=> $config->uni_name,
 		'game_speed'					=> ($config->game_speed / 2500),
@@ -505,7 +565,16 @@ function ShowConfigUniPage()
 		'max_dm_missions'				=> $config->max_dm_missions,
 		'alliance_create_min_points' 	=> $config->alliance_create_min_points,
 		'alliance_max_members' 		=> $config->alliance_max_members,
-		'alliance_hostile_fleets' 	=> (int) $config->alliance_hostile_fleets
+		'alliance_hostile_fleets' 	=> (int) $config->alliance_hostile_fleets,
+		'activity_mode'				=> (int) $config->activity_mode,
+		'galaxy_star_minutes'	=> (int) $config->galaxy_star_minutes,
+		'galaxy_activity_minutes'	=> (int) $config->galaxy_activity_minutes,
+		'galaxy_activity_steps'	=> $config->galaxy_activity_steps,
+		'activity_galaxy_minutes'	=> (int) $config->activity_galaxy_minutes,
+		'activity_steps'			=> $config->activity_steps,
+		'attack_pause_from'			=> $localTime($config->attack_pause_from),
+		'attack_pause_to'			=> $localTime($config->attack_pause_to),
+		'attack_pause_recall'		=> (int) $config->attack_pause_recall
 	));
 	
 	$template->show('ConfigBodyUni.tpl');

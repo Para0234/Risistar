@@ -74,6 +74,8 @@ require 'includes/classes/PlayerUtil.class.php';
 require 'includes/classes/MessageKind.class.php';
 require 'includes/classes/SpyReportStore.class.php';
 require 'includes/classes/SpyReportSummary.class.php';
+require 'includes/classes/PlanetActivity.class.php';
+require 'includes/classes/AttackPause.class.php';
 require 'includes/classes/Session.class.php';
 
 require 'includes/classes/class.theme.php';

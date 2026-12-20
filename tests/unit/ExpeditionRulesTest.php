@@ -477,4 +477,29 @@ class ExpeditionRulesTest extends UnitTestCase
         self::assertSame([901 => 1000.0, 902 => 400.0, 903 => 0],
             ExpeditionRules::salvage(1000000, [901 => 1000, 902 => 400], $cfg, $high));
     }
+
+    public function testEffectiveFleetPointsProgressiveCurve(): void
+    {
+        $cfg = ['diminishing_start_m' => 50, 'diminishing_floor_pct' => 75];
+        // At or below threshold: 100 %.
+        self::assertSame(0.0, ExpeditionRules::effectiveFleetPoints(0, $cfg));
+        self::assertSame(10_000_000.0, ExpeditionRules::effectiveFleetPoints(10_000_000, $cfg));
+        self::assertSame(50_000_000.0, ExpeditionRules::effectiveFleetPoints(50_000_000, $cfg));
+
+        // Above threshold: smoothly diminishing, strictly increasing, bounded below by floor * F.
+        $e100 = ExpeditionRules::effectiveFleetPoints(100_000_000, $cfg);
+        $e500 = ExpeditionRules::effectiveFleetPoints(500_000_000, $cfg);
+        $e5000 = ExpeditionRules::effectiveFleetPoints(5_000_000_000, $cfg);
+        self::assertEqualsWithDelta(96_164_339.75, $e100, 1.0);
+        self::assertGreaterThan(50_000_000.0, $e100);
+        self::assertLessThan(100_000_000.0, $e100);
+        self::assertGreaterThan($e100, $e500);
+        self::assertGreaterThan($e500, $e5000);
+        self::assertGreaterThan(0.75 * 5_000_000_000, $e5000);
+        self::assertLessThan(0.77 * 5_000_000_000, $e5000);
+
+        // Disabled when start = 0 or floor = 100 %.
+        self::assertSame(500_000_000.0, ExpeditionRules::effectiveFleetPoints(500_000_000, ['diminishing_start_m' => 0, 'diminishing_floor_pct' => 75]));
+        self::assertSame(500_000_000.0, ExpeditionRules::effectiveFleetPoints(500_000_000, ['diminishing_start_m' => 50, 'diminishing_floor_pct' => 100]));
+    }
 }

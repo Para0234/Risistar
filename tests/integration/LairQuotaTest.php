@@ -2,6 +2,7 @@
 
 namespace Risistar\Tests\Integration;
 
+use AttackPause;
 use Config;
 use FleetFunctions;
 use Lairs;
@@ -234,10 +235,7 @@ class LairQuotaTest extends FleetDispatchTestCase
         $lair = $this->lair();
         $group = $this->acs($this->log($lair, TIMESTAMP + 3600, 1, $leader), [$GLOBALS['USER']['id']]);
         // Invited, the player has all their attacks and may join.
-        $notice = FleetFunctions::LairNotice($lair, $group);
-        // Attacks spent today (the notice shows those left).
         $this->assertEquals(0, FleetFunctions::LairAttacks($lair, $group)['total']);
-        $this->assertSame('', $notice['warning']);
         $this->assertTrue($this->send($lair, 2, $group));
 
         // The ACS took one attack from each of them, and this lair for both.
@@ -248,7 +246,6 @@ class LairQuotaTest extends FleetDispatchTestCase
             });
         }
         // More fleets of the joiner in the same ACS stay free, a solo attack on the lair does not.
-        $this->assertSame('', FleetFunctions::LairNotice($lair, $group)['warning']);
         $this->assertTrue($this->send($lair, 2, $group));
         $this->assertRefused('fl_lair_attacked', $lair);
         // Two more lairs and the joiner is done for the day; the leader still has two.
@@ -269,15 +266,12 @@ class LairQuotaTest extends FleetDispatchTestCase
         $lair = $this->lair();
         $group = $this->acs($this->log($lair, TIMESTAMP + 3600, 1, $leader), [$GLOBALS['USER']['id']]);
 
-        $notice = FleetFunctions::LairNotice($lair, $group);
-        // Attacks spent today (the notice shows those left).
         $this->assertEquals(3, FleetFunctions::LairAttacks($lair, $group)['total']);
-        $this->assertSame(FleetFunctions::LairQuotaMessage('fl_lair_limit', $lair), $notice['warning']);
         $this->assertRefused('fl_lair_limit', $lair, 2, $group);
         $this->assertEquals(1, self::$db->selectSingle('SELECT COUNT(*) AS n FROM %%FLEETS%% WHERE fleet_group = :group;',
             [':group' => $group], 'n'));
 
-        // Step 2 hands the warning of the ACS to its template.
+        // The quota refusal is shown only on submission.
         $this->assigned = [];
         $GLOBALS['_REQUEST'] = ['token' => 'acs-token', 'galaxy' => $lair['galaxy'], 'system' => $lair['system'],
             'planet' => $lair['planet'], 'type' => 1, 'speed' => 10, 'target_mission' => 2, 'fleet_group' => $group];
@@ -287,7 +281,7 @@ class LairQuotaTest extends FleetDispatchTestCase
             ->onlyMethods(['loadscript', 'execscript'])->getMock();
         (new ReflectionProperty(ShowFleetStep2Page::class, 'tplObj'))->setValue($page, $tpl);
         $this->callPage($page, 'show');
-        $this->assertSame($notice, $this->assigned['lairNotice']);
+        $this->assertFalse($this->assigned['lairLeaving']);
     }
 
     public function testAJoinerWhoAlreadyHitTheLairAloneIsRefused(): void
@@ -296,7 +290,6 @@ class LairQuotaTest extends FleetDispatchTestCase
         $lair = $this->lair();
         $this->assertTrue($this->send($lair));
         $group = $this->acs($this->log($lair, TIMESTAMP + 3600, 1, $leader), [$GLOBALS['USER']['id']]);
-        $this->assertSame(FleetFunctions::LairQuotaMessage('fl_lair_attacked', $lair), FleetFunctions::LairNotice($lair, $group)['warning']);
         $this->assertRefused('fl_lair_attacked', $lair, 2, $group);
         // The leader may still add fleets to their own ACS.
         $this->actingAs($leader, function () use ($lair, $group) {
@@ -394,7 +387,6 @@ class LairQuotaTest extends FleetDispatchTestCase
             $this->setLimits(0, 0);
             $this->assertFalse(FleetFunctions::CheckLairQuota($lair, 1, 0));
             $this->assertFalse(FleetFunctions::CheckLairQuota($this->lair(), 1, 0));
-            $this->assertSame('', FleetFunctions::LairNotice($lair, 0)['left']);
         } finally {
             $this->setLimits(3, 1);
         }
@@ -454,6 +446,56 @@ class LairQuotaTest extends FleetDispatchTestCase
             $this->assertStringContainsString('Lock wait timeout', $e->getMessage());
         } finally {
             $other->rollBack();
+        }
+    }
+
+    public function testAPauseStopsWhatWouldLandOnAPlayerMeanwhileButNotOnALair(): void
+    {
+        $config = Config::get(1);
+        $planet = $this->lair();
+        try {
+            [$config->attack_pause_from, $config->attack_pause_to] = [TIMESTAMP, TIMESTAMP + 864000];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+
+            self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0 WHERE id = :id;', [':id' => $planet['id']]);
+            $this->assertFalse($this->send($planet));
+            $arrival = (int) self::$db->selectSingle('SELECT MAX(fleet_start_time) AS at FROM %%FLEETS%% WHERE fleet_owner = :owner;',
+                [':owner' => $GLOBALS['USER']['id']], 'at');
+            [$config->attack_pause_from, $config->attack_pause_to] = [$arrival + 60, $arrival + 864000];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
+            $this->assertTrue($this->send($planet), (string) $this->message);
+        } finally {
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
+        }
+    }
+
+    public function testSettingAPauseTurnsBackOnlyTheAttacksThatWouldLandInItLater(): void
+    {
+        $config = Config::get(1);
+        $lair = $this->lair();
+        $planet = $this->lair();
+        $this->assertTrue($this->send($lair), (string) $this->message);
+        self::$db->update('UPDATE %%PLANETS%% SET lair_tier = 0 WHERE id = :id;', [':id' => $planet['id']]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->assertTrue($this->send($planet), (string) $this->message);
+        }
+        $ids = array_column(self::$db->select('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_owner = :owner ORDER BY fleet_id DESC LIMIT 4;',
+            [':owner' => $GLOBALS['USER']['id']]), 'fleet_id');
+        // Newest first: lands in 1 h, in 3 h, after the pause; then the one on the lair, in 3 h.
+        foreach ([3600, 10800, 90000, 10800] as $i => $wait) {
+            self::$db->update('UPDATE %%FLEETS%% SET fleet_start_time = :at, start_time = :start WHERE fleet_id = :id;',
+                [':at' => TIMESTAMP + $wait, ':start' => TIMESTAMP - 60, ':id' => $ids[$i]]);
+            self::$db->update('UPDATE %%FLEETS_EVENT%% SET `time` = :at WHERE fleetID = :id;', [':at' => TIMESTAMP + $wait, ':id' => $ids[$i]]);
+        }
+        try {
+            [$config->attack_pause_from, $config->attack_pause_to, $config->attack_pause_recall] = [TIMESTAMP, TIMESTAMP + 86400, 2];
+            $this->assertSame(1, AttackPause::recall(1));
+            $states = array_map(fn($id) => (int) self::$db->selectSingle('SELECT fleet_mess FROM %%FLEETS%% WHERE fleet_id = :id;',
+                [':id' => $id], 'fleet_mess'), $ids);
+            $this->assertSame([FLEET_OUTWARD, FLEET_RETURN, FLEET_OUTWARD, FLEET_OUTWARD], $states);
+        } finally {
+            [$config->attack_pause_from, $config->attack_pause_to] = [0, 0];
         }
     }
 }

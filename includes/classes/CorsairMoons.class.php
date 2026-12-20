@@ -85,12 +85,12 @@ class CorsairMoons
 			':galaxy' => (int) $galaxy, ':system' => (int) $system, ':planet' => (int) $position], 'id');
 	}
 
-	/** Planets the mobile moon of $user may go to: its owner's first, then the lairs, then players' planets. */
-	public static function destinations(array $user): array
+	/** Planets the mobile moon of $user may go to: its owner's first, then the lairs, then players' planets ($anyPlayer: even when they are not stops). */
+	public static function destinations(array $user, bool $anyPlayer = false): array
 	{
 		return Database::get()->select('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 			FROM %%PLANETS%% p WHERE '.self::STOP.'
-			ORDER BY p.id_owner != :owner, p.lair_tier = 0, p.galaxy, p.`system`, p.planet;', self::stopParams($user));
+			ORDER BY p.id_owner != :owner, p.lair_tier = 0, p.galaxy, p.`system`, p.planet;', ($anyPlayer ? [':players' => 1] : []) + self::stopParams($user));
 	}
 
 	/** The mobile moon of $user leaves for planet $targetId. Throws a DomainException with a text key. */
@@ -108,22 +108,52 @@ class CorsairMoons
 			if (self::away($moon)) {
 				throw new DomainException('cm_away');
 			}
-			// Fleets on their way to the moon, back to it or holding there would lose it.
-			if ($db->selectSingle('SELECT 1 AS busy FROM %%FLEETS%% WHERE fleet_start_id = :id OR fleet_end_id = :id LIMIT 1;',
-				[':id' => $moonId], 'busy')) {
-				throw new DomainException('cm_fleets');
-			}
 			$stop = $db->selectSingle('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 				FROM %%PLANETS%% p WHERE p.id = :target AND '.self::STOP.' FOR UPDATE;',
 				[':target' => $targetId] + self::stopParams($user));
 			if (!$stop) {
 				throw new DomainException('cm_bad_target');
 			}
+			self::recallIncoming($moonId, $user);
 			self::send($moonId, $user, $stop);
 			$db->commit();
 		} catch (Throwable $e) {
 			$db->rollBack();
 			throw $e;
+		}
+	}
+
+	/** Called inside move(), with the moon locked against new dispatches. */
+	private static function recallIncoming(int $moonId, array $user): void
+	{
+		// Recall ACS participants (2) before the leader (1), whose recall dissolves the group.
+		$flights = Database::get()->select('SELECT fleet_id, fleet_owner, fleet_mess, fleet_mission, fleet_start_id,
+			fleet_start_time, fleet_end_galaxy, fleet_end_system, fleet_end_planet
+			FROM %%FLEETS%% WHERE fleet_start_id = :moon OR (fleet_end_id = :moon AND fleet_mess != :return)
+			ORDER BY fleet_mission DESC, fleet_id FOR UPDATE;', [':moon' => $moonId, ':return' => FLEET_RETURN]);
+		foreach ($flights as $flight) {
+			if ($flight['fleet_start_id'] == $moonId || $flight['fleet_owner'] == $user['id']
+				|| $flight['fleet_mess'] != FLEET_OUTWARD || $flight['fleet_start_time'] <= TIMESTAMP
+				|| $flight['fleet_mission'] == 10) {
+				throw new DomainException('cm_fleets');
+			}
+		}
+
+		$notified = [];
+		foreach ($flights as $flight) {
+			$owner = (int) $flight['fleet_owner'];
+			if (!FleetFunctions::SendFleetBack(['id' => $owner], $flight['fleet_id'])) {
+				throw new DomainException('cm_fleets');
+			}
+			if (isset($notified[$owner])) {
+				continue;
+			}
+			$notified[$owner] = true;
+			$lang = Database::get()->selectSingle('SELECT lang FROM %%USERS%% WHERE id = :id;', [':id' => $owner], 'lang');
+			$lng = new Language($lang);
+			$lng->includeData(['L18N', 'INGAME']);
+			$text = sprintf($lng['cm_recall'], $flight['fleet_end_galaxy'], $flight['fleet_end_system'], $flight['fleet_end_planet']);
+			PlayerUtil::sendMessage($owner, 0, $lng['cm_mobile'], MessageKind::FLEET_TYPE, $lng['cm_mobile'], $text, TIMESTAMP, null, 1, $user['universe']);
 		}
 	}
 
@@ -136,9 +166,10 @@ class CorsairMoons
 		$origin = (int) $db->selectSingle('SELECT id FROM %%PLANETS%% WHERE id_luna = :moon;', [':moon' => $moonId], 'id');
 		$db->update('UPDATE %%PLANETS%% SET id_luna = 0 WHERE id_luna = :moon;', [':moon' => $moonId]);
 		$db->update('UPDATE %%PLANETS%% SET id_luna = :moon WHERE id = :target;', [':moon' => $moonId, ':target' => $stop['id']]);
-		$db->update('UPDATE %%PLANETS%% SET galaxy = :galaxy, `system` = :system, planet = :planet, moon_arrival = :arrival,
-			moon_origin = :origin, moon_departure = :now WHERE id = :moon;', [':galaxy' => $stop['galaxy'], ':system' => $stop['system'], ':planet' => $stop['planet'],
-			':arrival' => $arrival, ':origin' => $origin, ':now' => TIMESTAMP, ':moon' => $moonId]);
+		// The place as it is now that the stop is held: a lair may have moved since it was chosen, and moves no more (Lairs::place()).
+		$db->update('UPDATE %%PLANETS%% m INNER JOIN %%PLANETS%% s ON s.id = :target SET m.galaxy = s.galaxy, m.`system` = s.`system`,
+			m.planet = s.planet, m.moon_arrival = :arrival, m.moon_origin = :origin, m.moon_departure = :now WHERE m.id = :moon;',
+			[':target' => $stop['id'], ':arrival' => $arrival, ':origin' => $origin, ':now' => TIMESTAMP, ':moon' => $moonId]);
 		if ($stop['id_owner'] == $user['id'] || !empty($stop['lair_tier'])) {
 			return;
 		}
@@ -162,8 +193,8 @@ class CorsairMoons
 
 	/**
 	 * The planet mobile moon $moonId flies to gets a moon of its own: the mobile moon turns back to the stop it left,
-	 * as long again as it has flown, or to the first free stop of its owner when that one is no longer free.
-	 * False when $moonId is no mobile moon on its way, or no stop is free: the planet then gets no moon.
+	 * as long again as it has flown, or to the free stop nearest to it when that one is no longer free.
+	 * False when $moonId is no mobile moon on its way, or no planet is free: the planet then gets no moon.
 	 */
 	public static function giveWay(int $moonId): bool
 	{
@@ -176,12 +207,31 @@ class CorsairMoons
 		$user = ['id' => $moon['id'], 'universe' => $moon['universe']];
 		$stop = $db->selectSingle('SELECT p.id, p.id_owner, p.lair_tier, p.name, p.galaxy, p.`system`, p.planet
 			FROM %%PLANETS%% p WHERE p.id = :origin AND '.self::STOP.';', [':origin' => $moon['moon_origin']] + self::stopParams($user))
-			?: (self::destinations($user)[0] ?? null);
+			?: self::nearestStop($user, (int) $moon['moon_origin'], $moonId);
 		if (!$stop) {
 			return false;
 		}
 		self::send($moonId, $user, $stop, TIMESTAMP - (int) $moon['moon_departure']);
 		return true;
+	}
+
+	/**
+	 * The free stop nearest to planet $originId, or to the place of moon $moonId when that planet is gone. With none
+	 * left, any player's planet without a moon, whatever corsair_moon_stops says: a player's new moon comes first.
+	 */
+	private static function nearestStop(array $user, int $originId, int $moonId): ?array
+	{
+		$from = Database::get()->selectSingle('SELECT galaxy, `system`, planet FROM %%PLANETS%% WHERE id IN (:origin, :moon)
+			ORDER BY id = :origin DESC LIMIT 1;', [':origin' => $originId, ':moon' => $moonId]);
+		$place = fn (array $planet) => [$planet['galaxy'], $planet['system'], $planet['planet']];
+		$nearest = null;
+		foreach (self::destinations($user) ?: self::destinations($user, true) as $stop) {
+			$distance = FleetFunctions::GetTargetDistance($place($from), $place($stop));
+			if ($nearest === null || $distance < $nearest[0]) {
+				$nearest = [$distance, $stop];
+			}
+		}
+		return $nearest[1] ?? null;
 	}
 
 	/**
@@ -273,7 +323,7 @@ class CorsairMoons
 				$db->update('UPDATE %%PLANETS%% SET moon_role = :role WHERE id = :id AND id_owner = :owner AND moon_role = 0;',
 					[':role' => self::BASTION, ':id' => $moonId, ':owner' => $user['id']]);
 				if ($db->rowCount() > 0) {
-					self::equip((int) $moonId, self::BASTION_CORVETTES);
+					self::equip((int) $moonId, self::BASTION);
 				}
 			}
 		}
@@ -300,12 +350,12 @@ class CorsairMoons
 			return false;
 		}
 		Database::get()->update('UPDATE %%PLANETS%% SET moon_role = :role WHERE id = :id;', [':role' => self::MOBILE, ':id' => $moonId]);
-		self::equip((int) $moonId, 0);
+		self::equip((int) $moonId, self::MOBILE);
 		return true;
 	}
 
-	// Raises the BUILDINGS of moon $moonId to their levels (never lowers one) and adds $corvettes Corsair Corvettes.
-	private static function equip(int $moonId, int $corvettes): void
+	// Raises the BUILDINGS of moon $moonId to their levels (never lowers one) and grants starting supplies.
+	private static function equip(int $moonId, int $role): void
 	{
 		global $resource;
 		$db = Database::get();
@@ -318,7 +368,13 @@ class CorsairMoons
 			$fields[] = '`'.$resource[$element].'` = '.max($level, $current);
 		}
 		$fields[] = 'field_current = field_current + '.$added;
-		$fields[] = '`'.$resource[280].'` = `'.$resource[280].'` + '.$corvettes;
+		$fields[] = 'deuterium = deuterium + '.($role === self::BASTION ? 1000000 : 200000);
+		if ($role === self::BASTION) {
+			foreach ([280 => self::BASTION_CORVETTES, 210 => 100, 209 => 100] as $id => $count) {
+				$column = $resource[$id];
+				$fields[] = "$column = $column + $count";
+			}
+		}
 		$db->update('UPDATE %%PLANETS%% SET '.implode(', ', $fields).' WHERE id = :id;', [':id' => $moonId]);
 	}
 

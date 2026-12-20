@@ -284,7 +284,7 @@ class ShowRaportPage extends AbstractGamePage
 	}
 
 	/** Both report URLs may grant access, including the public Hall after its embargo. */
-	public static function forSimulator(string $rid, array $user): ?array
+	public static function visibleReport(string $rid, array $user): ?array
 	{
 		require_once 'includes/classes/CombatReportCodec.class.php';
 		require_once 'includes/classes/BattleHall.class.php';
@@ -298,7 +298,7 @@ class ShowRaportPage extends AbstractGamePage
 		if (!$report) return null;
 		if (!$defender && self::attackerLostContact($report)) {
 			$private = $admin && !$attacker;
-			$public = $row['publicReport'] && ($admin || BattleHall::isListed((int)$row['time'], TIMESTAMP));
+			$public = $row['publicReport'] && ($user['authlevel'] == AUTH_ADM || BattleHall::isListed((int)$row['time'], TIMESTAMP));
 			if (!$private && !$public) return null;
 		}
 		return $report;
@@ -310,7 +310,7 @@ class ShowRaportPage extends AbstractGamePage
 		return [
 			empty($row['attacker']) || in_array($user['id'], explode(',', $row['attacker'])),
 			empty($row['defender']) || in_array($user['id'], explode(',', $row['defender'])),
-			$user['authlevel'] == AUTH_ADM,
+			StaffRoles::isStaff((int) $user['authlevel']),
 		];
 	}
 

@@ -106,12 +106,31 @@ abstract class AbstractGamePage
 		));
 	}
 
+	protected static function officerPages(): array
+	{
+		global $reslist, $requeriments;
+		require_once __DIR__.'/../../classes/ElementActivation.class.php';
+		$pages = ['officers' => [], 'classes' => [], 'extras' => isModuleOn(MODULE_DMEXTRAS) && !empty($reslist['dmfunc'])];
+		if (isModuleAvailable(MODULE_OFFICIER)) {
+			foreach ($reslist['officier'] ?? [] as $id) {
+				$id = (int) $id;
+				if ($id === ElementActivation::ADMIN_OFFICER_ID || in_array($id, ElementActivation::NPC_CLASSES, true)
+					|| ElementActivation::isDisabled($requeriments ?? [], $id)) {
+					continue;
+				}
+				$pages[ClassAbilities::isAbility($id) ? 'classes' : 'officers'][] = $id;
+			}
+		}
+		return $pages;
+	}
+
 	protected function getNavigationData()
 	{
 		global $PLANET, $LNG, $USER, $THEME, $resource, $reslist;
 
 		$config			= Config::get();
 
+		$this->assign(['officerPages' => self::officerPages()]);
 		if (empty($PLANET) || !is_array($PLANET)) {
 			$this->assign(array(
 				'PlanetSelect'		=> array(),
@@ -194,7 +213,7 @@ abstract class AbstractGamePage
 			'delete'			=> $USER['db_deaktjava'] ? sprintf($LNG['tn_delete_mode'], _date($LNG['php_tdformat'], $USER['db_deaktjava'] + ($config->del_user_manually * 86400)), $USER['timezone']) : false,
 			'darkmatter'		=> $USER['darkmatter'],
 			'current_pid'		=> $PLANET['id'],
-			'image'				=> $PLANET['image'],
+			'image'				=> $USER['PLANETS'][$PLANET['id']]['image'] ?? $PLANET['image'],
 			'resourceTable'		=> $resourceTable,
 			'shortlyNumber'		=> $themeSettings['TOPNAV_SHORTLY_NUMBER'],
 			'closed'			=> !$config->game_disable,
@@ -275,6 +294,7 @@ abstract class AbstractGamePage
 			'vmode'				=> $USER['urlaubs_modus'],
 			'authlevel'			=> $USER['authlevel'],
 			'userID'			=> $USER['id'],
+			'fleetPresetKey' => 'u' . Universe::current() . '_p' . (int) $USER['id'],
 			'bodyclass'			=> $this->getWindow(),
 			'game_name'			=> $config->game_name,
 			'uni_name'			=> $config->uni_name,

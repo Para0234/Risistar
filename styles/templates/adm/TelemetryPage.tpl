@@ -50,6 +50,15 @@
 .telemetry .settings-form summary {font-size:16px;font-weight:600;margin-bottom:10px}
 @media(max-width:650px) {.telemetry .setting-row {grid-template-columns:1fr;gap:8px}}
 
+.telemetry .top-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.telemetry .top-heading h3 {margin:0}
+.telemetry .top-heading a {padding:4px 8px}
+.telemetry .top-heading a[aria-current] {background:#29445b;color:white;border-radius:4px}
+.telemetry .top-players {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.telemetry .top-players a {display:block;background:#0e1928;padding:8px 12px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.telemetry .top-players a:hover {background:#21384d}
+.telemetry .top-players strong {display:block;color:#94e0c3;font-variant-numeric:tabular-nums}
+@media(max-width:850px) {.telemetry .top-players {grid-template-columns:1fr;gap:3px}.telemetry .top-players strong {float:right;margin-left:8px}}
 {/literal}
 </style>
 <div class="telemetry">
@@ -102,12 +111,26 @@
 <h3>{$LNG.telemetry_ui_review_history}</h3>
 {foreach $telemetryCase.review_history as $entry}<p>{$entry.date|escape}{if $entry.admin}{$LNG.telemetry_ui_moderator}{$entry.admin}{/if} : {$entry.status|escape} — {$entry.note|escape}</p>{/foreach}
 {/if}
+{if isset($telemetryTop)}
+<section class="panel">
+<div class="top-heading"><h3>{$LNG.telemetry_top_title}</h3>
+<div>{foreach [1,7,30] as $span}<a href="?page=telemetry&amp;days={$span}"{if $telemetryPeriod == $span} aria-current="true"{/if}>{if $span == 1}{$LNG.telemetry_top_today}{else}{$span}{$LNG.telemetry_ui_days}{/if}</a>{/foreach}</div></div>
+<small>{$LNG.telemetry_ui_average_time} · {$LNG.telemetry_top_basis|sprintf:$telemetryPeriod}</small>
+{if $telemetryTop}
+<ol class="top-players">
+{foreach $telemetryTop as $item}
+<li><a href="?page=telemetry&amp;account={$item.id}&amp;days={$telemetryPeriod}" title="{$item.name|escape}">{$item@iteration}. {$item.name|escape}<strong>{$item.average|escape}</strong></a></li>
+{/foreach}
+</ol>
+{else}<p>{$LNG.telemetry_top_empty}</p>{/if}
+</section>
+{/if}
 <details {if $telemetryAccount}open{/if}><summary>{$LNG.telemetry_ui_lookup}</summary>
 <form method="get" action="admin.php">
 <input type="hidden" name="page" value="telemetry">
 <label>{$LNG.telemetry_ui_account_id}<input name="account" type="search" autocomplete="off" placeholder="Pseudo ou ID" value="{$telemetryPick.account|escape}" required></label>
 <label>{$LNG.telemetry_ui_compare_optional}<input name="other" type="search" autocomplete="off" placeholder="Pseudo ou ID" value="{$telemetryPick.other|escape}"></label>
-<label>{$LNG.telemetry_ui_period}<input name="days" type="number" min="1" max="{$telemetryMaxDays}" value="{$telemetryAccount.period|default:7}">{$LNG.telemetry_ui_days}</label>
+<label>{$LNG.telemetry_ui_period}<input name="days" type="number" min="1" max="{$telemetryMaxDays}" value="{$telemetryPeriod}">{$LNG.telemetry_ui_days}</label>
 <button type="submit">{$LNG.telemetry_ui_show}</button>
 </form></details>
 {if $telemetryAccount}

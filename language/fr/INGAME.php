@@ -184,12 +184,14 @@ $LNG['cm_move_button']						= 'Déplacer';
 $LNG['cm_no_target']						= 'Aucune escale libre';
 $LNG['cm_moved']							= 'La lune est en route.';
 $LNG['cm_away']								= 'Cette lune est en route.';
-$LNG['cm_fleets']							= 'Une flotte vole vers cette lune ou en revient.';
+$LNG['cm_fleets']							= 'Un vol ou un stationnement empêche le départ de cette lune.';
+$LNG['cm_recall']							= 'La lune mobile visée en [%d:%d:%d] a levé l’ancre. Toutes vos flottes en approche ont fait demi-tour.';
 $LNG['cm_bad_target']						= 'Cette escale n\'est pas libre.';
 $LNG['cm_not_allowed']						= 'Cette lune ne se déplace pas.';
 $LNG['cm_event_own']						= 'Votre lune mobile arrive au-dessus de %s %s.';
 $LNG['cm_event_coming']					= 'La lune mobile de %s arrive au-dessus de votre planète %s %s.';
-$LNG['cm_event_over']						= 'La lune mobile de %s est au-dessus de votre planète %s %s depuis le %s.';
+$LNG['cm_event_over']						= 'La lune mobile de %s est au-dessus de votre planète %s %s%s.';
+$LNG['cm_event_since']					= ' depuis le %s';
 $LNG['cm_message']						= 'La lune mobile de %s arrive au-dessus de votre planète %s [%d:%d:%d] le %s.';
 $LNG['ov_principal_planet_cant_abanone']	= 'Vous ne pouvez pas abandonner votre planète mère !';
 $LNG['ov_abandon_planet_not_possible']		= 'Une Colonie ne peut être abandonnée si il y a des mouvements de flotte depuis ou vers elle !';
@@ -278,6 +280,7 @@ $LNG['coord_quick_placeholder']				= '1:234:5';
 $LNG['gl_pos']								= 'Pos';
 $LNG['gl_planet']							= 'Planète';
 $LNG['gl_name_activity']					= 'Nom (Activité)';
+$LNG['gl_name']								= 'Nom';
 $LNG['gl_moon']								= 'Lune';
 $LNG['gl_moon_arrival']						= 'Arrivée';
 $LNG['gl_moon_arrives_in']					= 'Arrive dans';
@@ -400,6 +403,9 @@ $LNG['spy_cards_no_defense']					= 'Aucune défense';
 $LNG['spy_cards_nothing']					= 'Rien';
 $LNG['spy_cards_unseen']						= 'Non vue';
 $LNG['spy_cards_unseen_detail']				= 'Non vue par ce rapport.';
+$LNG['spy_activity']							= 'Activité';
+$LNG['spy_activity_under']					= '< %d min';
+$LNG['spy_activity_over']					= '> %d min';
 $LNG['spy_bonus_total']						= 'Total %s';
 $LNG['spy_cards_pts']						= 'pts';
 $LNG['spy_cards_counter']					= '%d %%';
@@ -545,14 +551,14 @@ $LNG['fl_no_target']						= 'Aucune planète cible disponible';
 $LNG['fl_not_all_ship_avalible']			= 'Certains vaisseaux ne sont plus disponibles.';
 $LNG['fl_no_expedition_slot']				= 'Tous les créneaux d’expédition sont occupés.';
 $LNG['fl_invalid_mission']					= 'Mission non valide';
+$LNG['fl_attack_pause']						= 'Les attaques entre joueurs sont en pause du %s au %s. Votre flotte arriverait pendant cette pause.';
+$LNG['fl_attack_pause_subject']				= 'Pause des attaques';
+$LNG['fl_attack_pause_recall']				= 'Les attaques entre joueurs sont en pause. Vos flottes qui devaient arriver pendant cette pause ont fait demi-tour.';
 $LNG['fl_bash_protection']					= 'Bash régles (protection Joueur faibles)';
 $LNG['gl_abandoned_planet']				= 'Planète abandonnée';
 $LNG['fl_lair_leaving']					= 'Ce repaire lève l’ancre.';
 $LNG['fl_lair_attacked']					= 'Vous avez atteint la limite de %d attaque(s) sur ce repaire par 24 h glissantes.';
 $LNG['fl_lair_limit']						= 'Vous avez atteint la limite de %d attaques de repaire par 24 h glissantes.';
-$LNG['fl_lair_left']						= 'Repaires : %s.';
-$LNG['fl_lair_left_daily']					= '%d attaque(s) restante(s) sur %d par 24 h glissantes';
-$LNG['fl_lair_left_each']					= '%d par repaire';
 $LNG['fl_admin_attack']						= 'Vous pouvez attaquer les administrateurs';
 $LNG['fl_target_exists']					= 'Planète cible';
 $LNG['fl_target_not_exists']				= 'La planète cible n\'existe pas!';
@@ -1099,7 +1105,7 @@ $LNG['al_bb_color']							= 'Couleur';
 $LNG['al_bb_quote']							= 'Citation';
 $LNG['al_bb_list']							= 'Liste';
 $LNG['al_bb_link']							= 'Lien';
-$LNG['al_bb_image']							= 'Image';
+$LNG['al_bb_image'] = 'Image ou vidéo';
 $LNG['al_bb_preview']						= 'Aperçu';
 $LNG['al_bb_edit']							= 'Édition';
 $LNG['al_bb_preview_empty']					= 'Rien à afficher pour le moment.';
@@ -1107,9 +1113,10 @@ $LNG['al_bb_insert']						= 'Insérer';
 $LNG['al_bb_cancel']						= 'Annuler';
 $LNG['al_bb_link_url']						= 'Adresse du lien';
 $LNG['al_bb_link_text']						= 'Texte affiché (facultatif)';
-$LNG['al_bb_image_url']						= 'Adresse directe de l\'image';
+$LNG['al_bb_image_url']						= 'Adresse directe de l’image ou du MP4';
 $LNG['al_bb_image_rule']					= 'Lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé :';
-$LNG['al_bb_bad_image']						= 'Image refusée : lien HTTPS direct (.png, .jpg, .webp, .gif) depuis un hébergeur autorisé uniquement.';
+$LNG['al_bb_media_rule'] = 'Image ou vidéo MP4 en HTTPS, depuis un hébergeur autorisé.';
+$LNG['al_bb_bad_image']						= 'Média refusé : lien HTTPS direct (.png, .jpg, .webp, .gif, .mp4) depuis un hébergeur autorisé uniquement.';
 $LNG['al_bb_bad_link']						= 'Lien refusé : adresse http:// ou https:// uniquement.';
 
 //----------------------------------------------------------------------------//
@@ -1187,6 +1194,9 @@ $LNG['st_defenses']							= 'Défense';
 $LNG['st_position']							= 'Rang';
 $LNG['st_members']							= 'Membre';
 $LNG['st_per_member']						= 'Par membre';
+$LNG['st_role_corsair'] = 'Corsaire';
+$LNG['st_role_admin'] = 'Admin';
+$LNG['st_role_staff'] = 'Staff';
 $LNG['st_players_tab'] = 'Joueurs';
 $LNG['st_alliances_tab'] = 'Alliances';
 $LNG['st_draw_date'] = 'Tirage du %s';
@@ -1673,7 +1683,7 @@ $LNG['achievements_metrics'] = [
     'ally_id' => 'Faire partie d’une alliance', 'ach_stay_ally_done' => 'Combattre aux côtés d’un allié avec une flotte stationnée chez lui',
     'ach_moon_destroyed' => 'Perdre une lune', 'ach_attacks' => 'Attaques menées',
     'ach_recycling_done' => 'Recycler %s de métal et %s de cristal en une mission',
-    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée',
+    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée avec au moins un autre joueur',
     'post_mail' => 'Boîte aux Lettres', 'metal_proc_tech' => 'Optimisation du métal',
     'crystal_proc_tech' => 'Optimisation du cristal', 'deuterium_proc_tech' => 'Optimisation du deutérium',
     'spy_tech' => 'Espionnage', 'graviton_tech' => 'Graviton', 'rpg_empereur' => 'Recruter l’Empereur',
@@ -1681,8 +1691,8 @@ $LNG['achievements_metrics'] = [
 ];
 $LNG['achievements_fleet_slots_plural'] = 'slots de flotte';
 $LNG['achievements_rewards'] = [
-    'Resource' => 'production des mines', 'Energy' => 'énergie', 'ResourceStorage' => 'capacité des hangars',
-    'ShipStorage' => 'fret', 'FleetSlots' => 'slot de flotte', 'Attack' => 'attaque', 'Defensive' => 'blindage',
+    'Resource' => 'production de ressources', 'Energy' => 'production d\'énergie', 'ResourceStorage' => 'capacité des hangars',
+    'ShipStorage' => 'capacité de fret', 'FleetSlots' => 'slot de flotte', 'Attack' => 'attaque', 'Defensive' => 'blindage',
     'Shield' => 'bouclier', 'BuildTime' => 'temps de construction', 'ResearchTime' => 'temps de recherche',
     'ShipTime' => 'temps de construction des vaisseaux', 'DefensiveTime' => 'temps de construction des défenses',
 ];

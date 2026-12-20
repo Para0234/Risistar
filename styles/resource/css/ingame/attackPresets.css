@@ -1,0 +1,41 @@
+#attack-choice {
+	box-sizing: border-box;
+	width: min(340px, 92vw);
+	max-height: 80vh;
+	padding: 14px;
+	background: #0c171f;
+	color: #f0f8ff;
+	border: 1px solid #33586b;
+	border-radius: 6px;
+	text-align: left;
+}
+#attack-choice::backdrop { background: #000a; }
+#attack-choice form { float: right; margin: 0; }
+#attack-choice strong { line-height: 26px; }
+#attack-choice a, #attack-choice button {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	margin-top: 6px;
+	padding: 9px;
+	border: 1px solid #274453;
+	border-radius: 4px;
+	background: #11232e;
+	color: #edf7ff;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+#attack-choice form button { margin: 0; padding: 2px 8px; font-size: 18px; }
+#attack-choice a, #attack-choice small { color: #8edfff; }
+#attack-choice small { white-space: nowrap; }
+#attack-choice :is(button,a):hover { border-color: #69cdec; }
+#sim-attack[hidden] { display: none; }
+
+.sim-acts:has(#sim-preset) { flex-wrap: wrap; }
+#sim-preset { order: 1; width: 100%; min-width: 0; font-size: 11px; padding: 3px; }
+#sim-preset[hidden] { display: none; }

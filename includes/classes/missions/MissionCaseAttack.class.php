@@ -200,6 +200,10 @@ HTML;
 
 		foreach($targetFleetsResult as $fleetDetail)
 		{
+			// Nobody fights their own fleet: one held here by an attacker stays out of it.
+			if (isset($userAttack[$fleetDetail['fleet_owner']])) {
+				continue;
+			}
 			$fleetID	= $fleetDetail['fleet_id'];
 
 			$sql	= "SELECT * FROM %%USERS%% WHERE id = :userId;";
@@ -422,10 +426,11 @@ HTML;
 						':fleetId'	=> $fleetID
 					));
 
-					$sql	= 'UPDATE %%LOG_FLEETS%% SET fleet_state = :fleetState WHERE fleet_id = :fleetId;';
+					$sql	= 'UPDATE %%LOG_FLEETS%% SET fleet_state = :fleetState, fleet_end_stay = :time WHERE fleet_id = :fleetId;';
 					$db->update($sql, array(
 						':fleetId'		=> $fleetID,
 						':fleetState'	=> FLEET_HOLD,
+						':time'			=> $this->_fleet['fleet_start_time'],
 					));
 
 					unset($fleetDefend[$fleetID]);
@@ -544,19 +549,17 @@ HTML;
 		);
 		
 		$randChance	= mt_rand(1, 100);
-		if ($randChance <= $chanceCreateMoon)
+		if ($randChance <= $chanceCreateMoon && PlayerUtil::createMoon(
+			$this->_fleet['fleet_universe'],
+			$this->_fleet['fleet_end_galaxy'],
+			$this->_fleet['fleet_end_system'],
+			$this->_fleet['fleet_end_planet'],
+			$targetUser['id'],
+			$chanceCreateMoon
+		))
 		{
 			$LNG					= $this->getLanguage($targetUser['lang']);
 			$reportInfo['moonName']	= $LNG['type_planet_3'];
-			
-			PlayerUtil::createMoon(
-				$this->_fleet['fleet_universe'],
-				$this->_fleet['fleet_end_galaxy'],
-				$this->_fleet['fleet_end_system'],
-				$this->_fleet['fleet_end_planet'],
-				$targetUser['id'],
-				$chanceCreateMoon
-			);
 			
 			// The moon forms from the debris: it takes its share of the field, the rest stays in orbit.
 			$moonShare	= (int) Config::get($this->_fleet['fleet_universe'])->debris_moon;
