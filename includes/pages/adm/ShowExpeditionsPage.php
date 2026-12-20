@@ -77,7 +77,7 @@ function expeditionsGroups(array $settings)
 		'events'	=> array('black_hole_per_mille', 'incident_per_mille', 'pirate_per_mille', 'minor_find_per_mille', 'flavour_per_mille', 'mines_per_mille', 'nebula_per_mille'),
 		'last_hour'	=> array('current_pct', 'tow_pct', 'convoy_pct'),
 		'finds'		=> array('find_ships_pct', 'find_resources_pct'),
-		'budgets'	=> array('ship_budget_pct', 'pirate_budget_pct'),
+		'budgets'	=> array('ship_budget_pct', 'pirate_budget_pct', 'diminishing_start_m', 'diminishing_floor_pct'),
 		'treasure'	=> array('minor_find_value_pct', 'big_find_pct', 'big_find_value_pct'),
 		'pirates'	=> array('retreat_loss_pct', 'debris_share_pct', 'ransom_pct', 'ransom_accept_pct', 'theft_chance_pct', 'theft_share_pct', 'corsair_pct'),
 	);

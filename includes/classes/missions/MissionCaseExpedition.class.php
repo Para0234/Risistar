@@ -981,7 +981,7 @@ HTML;
 		$fleetArray	= FleetFunctions::unserialize($this->_fleet['fleet_array']);
 		$cargo		= $this->cargo();
 		$freeCargo	= $this->capacity($fleetArray) - array_sum($cargo) - $this->_fleet['fleet_resource_darkmatter'];
-		$found		= ExpeditionRules::minorFind($this->fleetValue(), $freeCargo, null, $this->cfg);
+		$found		= ExpeditionRules::minorFind(ExpeditionRules::effectiveFleetPoints($this->fleetValue(), $this->cfg), $freeCargo, null, $this->cfg);
 		if (array_sum($found) <= 0)
 		{
 			$this->addLine($hour, $this->pickLine('sys_expe_minor_find_no_room_'));
@@ -1037,8 +1037,9 @@ HTML;
 		$LNG	= $this->LNG;
 
 		$fleetArray	= FleetFunctions::unserialize($this->_fleet['fleet_array']);
-		$rollBudget	= ExpeditionRules::rollBudget(ExpeditionRules::expeditionPoints($fleetArray, $pricelist), $this->hours, $this->cfg);
 		$fleetPoints	= ExpeditionRules::fleetPoints($fleetArray, $pricelist);
+		$rewardPoints	= ExpeditionRules::effectiveFleetPoints($fleetPoints, $this->cfg);
+		$rollBudget	= ExpeditionRules::rollBudget($rewardPoints / 10, $this->hours, $this->cfg);
 		$maxTier	= ExpeditionRules::maxTier(
 			$this->senderUser[$resource[140] ?? 'exploration_radar'] ?? 0,
 			$this->senderUser[$resource[142] ?? 'quantum_radar'] ?? 0
@@ -1080,7 +1081,7 @@ HTML;
 			{
 				case ExpeditionRules::REWARD_BIG_FIND:
 					$found	= ExpeditionRules::findShips(
-						floor(ExpeditionRules::bigFindBudget($fleetPoints, $this->cfg) * $findMultiplier),
+						floor(ExpeditionRules::bigFindBudget($rewardPoints, $this->cfg) * $findMultiplier),
 						$maxTier,
 						$pricelist
 					);
@@ -1118,7 +1119,7 @@ HTML;
 		if ($towed)
 		{
 			// The report announced a towed hull: at least one Essaim comes home with the fleet.
-			$tow	= ExpeditionRules::findShips(ExpeditionRules::TOW_SHARE * $fleetPoints, $maxTier, $pricelist) ?: array(ExpeditionRules::SHIP_LADDER[1] => 1);
+			$tow	= ExpeditionRules::findShips(ExpeditionRules::TOW_SHARE * $rewardPoints, $maxTier, $pricelist) ?: array(ExpeditionRules::SHIP_LADDER[1] => 1);
 			foreach ($tow as $shipId => $amount)
 			{
 				$ships[$shipId]	= ($ships[$shipId] ?? 0) + $amount;
@@ -1126,16 +1127,16 @@ HTML;
 		}
 		if (!empty($this->lastHour['convoy']))
 		{
-			foreach (ExpeditionRules::convoyPayment(ExpeditionRules::CONVOY_SHARE * $fleetPoints) as $resourceId => $amount)
+			foreach (ExpeditionRules::convoyPayment(ExpeditionRules::CONVOY_SHARE * $rewardPoints) as $resourceId => $amount)
 			{
 				$resources[$resourceId]	+= $amount;
 			}
 		}
-		$cap		= ExpeditionRules::rewardCap($this->cfg) * $fleetPoints;
+		$cap		= ExpeditionRules::rewardCap($this->cfg) * $rewardPoints;
 		$cargo		= $this->cargo();
 		$freeCargo	= $this->capacity($fleetArray) - array_sum($cargo) - $this->_fleet['fleet_resource_darkmatter'];
 		$resources	= ExpeditionRules::capResources($resources, min($cap, $freeCargo));
-		$ships		= ExpeditionRules::capShips($ships, $pricelist, ExpeditionRules::rewardCap($this->cfg) * $fleetPoints * $this->shipFindMultiplier);
+		$ships		= ExpeditionRules::capShips($ships, $pricelist, ExpeditionRules::rewardCap($this->cfg) * $rewardPoints * $this->shipFindMultiplier);
 		// Towed hulls and the recovery after fights are not finds: they get no find line.
 		$searched	= !empty($ships) && $findBand >= 0;
 		if ($towed && empty($ships))
