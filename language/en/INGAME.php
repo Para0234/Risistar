@@ -495,7 +495,6 @@ $LNG['fl_invalid_mission']					= 'Invalid mission';
 $LNG['fl_bash_protection']					= 'Bash Rule';
 $LNG['fl_lair_attacked']					= 'You already attacked this lair in the last 24 hours. Each lair takes one attack per player per rolling 24 hours.';
 $LNG['fl_lair_limit']						= 'You reached the limit of %d lair attacks per rolling 24 hours.';
-$LNG['fl_lair_left']						= 'Lairs: %d of %d attacks left per rolling 24 hours, one per lair.';
 $LNG['fl_admin_attack']						= 'You can attack the administrators';
 $LNG['fl_target_exists']					= 'Target planet';
 $LNG['fl_target_not_exists']				= 'Target planet does not exist!';

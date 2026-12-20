@@ -219,8 +219,8 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'duration'			=> $duration,
 		);
 
-		// Lairs show the attacks left before the player picks a mission.
-		$lairNotice	= $targetType == 1 && $targetPlanetData ? FleetFunctions::LairNotice($targetPlanetData, $fleetGroup) : null;
+		$lairLeaving = $targetType == 1 && !empty($targetPlanetData['lair_tier'])
+			&& Corsairs::enabled($USER['universe']) && Lairs::leaving((int) $targetPlanetData['id'], TIMESTAMP);
 
 		$colonizeInfo = null;
 		if (in_array(7, $MissionOutput['MissionSelector'])) {
@@ -255,7 +255,7 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'StaySelector' 					=> $MissionOutput['StayBlock'],
 			'fl_continue'					=> $LNG['fl_continue'],
 			'token' 						=> $token,
-			'lairNotice'					=> $lairNotice,
+			'lairLeaving'					=> $lairLeaving,
 		));
 
 		$this->display('page.fleetStep2.default.tpl');

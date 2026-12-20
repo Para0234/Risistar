@@ -65,8 +65,8 @@
 				<div class="fstep2-stay-ctrl">{html_options name=staytime options=$StaySelector} <span>{$LNG.fl_hours}</span></div>
 			</div>
 			{/if}
-			{if $lairNotice}
-			<div class="fstep2-lair">{$lairNotice.left}{if $lairNotice.warning}<div class="fstep2-lair-warn">{$lairNotice.warning}</div>{/if}</div>
+			{if $lairLeaving}
+			<div class="fstep2-lair"><div class="fstep2-lair-warn">{$LNG.fl_lair_leaving}</div></div>
 			{/if}
 		</div>
 

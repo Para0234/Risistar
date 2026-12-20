@@ -901,37 +901,6 @@ class FleetFunctions
 		return sprintf($LNG[$key], $key === 'fl_lair_limit' ? $limits['daily'] : $limits['lair']);
 	}
 
-	// What fleet step 2 shows for a lair: attacks left, and why an attack would be refused, if it would.
-	public static function LairNotice($targetPlanet, $fleetGroup)
-	{
-		global $LNG, $USER;
-
-		if(empty($targetPlanet['lair_tier']) || !Corsairs::enabled($USER['universe']))
-		{
-			return null;
-		}
-
-		$quota		= self::LairAttacks($targetPlanet, $fleetGroup);
-		$refusal	= self::LairRefusal($targetPlanet, empty($fleetGroup) ? 1 : 2, $fleetGroup, $quota);
-
-		$limits		= self::LairLimits($targetPlanet);
-		$parts		= array();
-		if($limits['daily'] > 0)
-		{
-			$parts[]	= sprintf($LNG['fl_lair_left_daily'], max(0, $limits['daily'] - $quota['total']), $limits['daily']);
-		}
-		if($limits['lair'] > 0)
-		{
-			$parts[]	= sprintf($LNG['fl_lair_left_each'], $limits['lair']);
-		}
-
-		return array(
-			'left'		=> $parts ? sprintf($LNG['fl_lair_left'], implode(', ', $parts)) : '',
-			'warning'	=> Lairs::leaving((int) $targetPlanet['id'], TIMESTAMP) ? $LNG['fl_lair_leaving']
-				: ($refusal === false ? '' : self::LairQuotaMessage($refusal, $targetPlanet)),
-		);
-	}
-	
 	public static function sendFleet($fleetArray, $fleetMission, $fleetStartOwner, $fleetStartPlanetID,
 		$fleetStartPlanetGalaxy, $fleetStartPlanetSystem, $fleetStartPlanetPlanet, $fleetStartPlanetType,
 		$fleetTargetOwner, $fleetTargetPlanetID, $fleetTargetPlanetGalaxy, $fleetTargetPlanetSystem,
