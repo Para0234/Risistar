@@ -16,3 +16,6 @@ ALTER TABLE `%PREFIX%config`
 UPDATE `%PREFIX%config` SET ranking_admin = 2,
   ranking_staff = IF(stat_level <= 1, 2, 0), stat = 1
 WHERE stat = 2;
+
+-- Halve Bomber rapidfire against Gauss Cannon (404) and Ion Cannon (405).
+UPDATE `%PREFIX%vars_rapidfire` SET `shoots` = 5 WHERE `elementID` = 211 AND `rapidfireID` IN (404, 405);
