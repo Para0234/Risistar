@@ -103,6 +103,14 @@ class ShowFleetStep2Page extends AbstractGamePage
 		if ($token === '' && !empty($_POST['quick_preset'])) {
 			$Fleet		= FleetFunctions::fleetFromRequest($USER, $PLANET);
 
+			if ($targetMission == 1) {
+				foreach ($_POST as $key => $qty) {
+					if (preg_match('/^ship([0-9]+)$/D', $key, $match) && (!is_numeric($qty) || (float) $qty != ($Fleet[$match[1]] ?? 0))) {
+						$this->printMessage('Flotte indisponible sur cet astre. Vérifiez les quantités.', [['label' => $LNG['lm_fleet'], 'url' => 'game.php?page=fleetTable']]);
+					}
+				}
+			}
+
 			if (empty($Fleet)) {
 				FleetFunctions::GotoFleetPage();
 			}
@@ -238,6 +246,7 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'duration'						=> $duration,
 			'fleetSpeed'					=> $fleetSpeed,
 			'fleetSpeedPct'					=> (int) round($fleetSpeed * 10),
+			'attackPreset' => !empty($_POST['quick_preset']) && $targetMission == 1,
 			'backShips'						=> $fleetArray,
 			'arrivalTime'					=> _date($LNG['php_tdformat'], TIMESTAMP + $duration, $USER['timezone']),
 			'returnTime'					=> _date($LNG['php_tdformat'], TIMESTAMP + 2 * $duration, $USER['timezone']),

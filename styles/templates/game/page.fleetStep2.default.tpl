@@ -14,6 +14,14 @@
 		</div>
 	</header>
 
+	{if $attackPreset}
+	<details class="fp-review">
+		<summary>Composition de la flotte</summary>
+		{foreach $backShips as $shipId => $shipAmt}
+		<div><span>{$LNG.tech.$shipId|escape}</span><strong>{$shipAmt|number}</strong></div>
+		{/foreach}
+	</details>
+	{/if}
 	<div class="fstep2-recap-wrap">
 		<div class="fstep2-summary">
 			<div class="fstep2-stat"><span class="fstep2-label">{$LNG.fl_fleet_speed}</span><strong>{$fleetSpeedPct} %</strong></div>

@@ -122,7 +122,7 @@
 </table>
 </form>
 <br>
-<div class="fleet-presets rs-panel" id="fleet-presets-box" data-user-key="{$presetUserKey|escape}" hidden>
+<div class="fleet-presets rs-panel" id="fleet-presets-box" data-user-key="{$fleetPresetKey|escape}" hidden>
 	<div class="fleet-presets-head">
 		<span class="fleet-presets-title">Raccourcis</span>
 		<button type="button" class="fleet-presets-manage" id="fleet-presets-open">Éditer</button>
@@ -146,24 +146,16 @@
 			<h3 id="fleet-presets-modal-title">Raccourcis</h3>
 			<button type="button" class="fleet-presets-close" id="fleet-presets-close" aria-label="Fermer">&times;</button>
 		</div>
+		<div class="fp-tabs">
+			<button type="button" class="fp-btn-ghost" id="fp-internal" aria-pressed="true">Internes</button>
+			<button type="button" class="fp-btn-ghost" id="fp-attack" aria-pressed="false">Attaques</button>
+		</div>
 		<div class="fleet-presets-saved" id="fleet-presets-saved"></div>
 		<form class="fleet-presets-editor" id="fleet-preset-form">
 			<input type="hidden" id="fp-edit-index" value="-1">
 			<div class="fp-grid">
 				<label class="fp-field"><span>Nom</span><input type="text" id="fp-name" maxlength="28" placeholder="Ex. Rapatriement" required></label>
 				<label class="fp-field"><span>Destination</span><select id="fp-dest-select"></select></label>
-				<div class="fp-field fp-coords" id="fp-custom-coords" hidden>
-					<span>Coordonnées</span>
-					<div class="fp-coord-inputs">
-						<input type="number" id="fp-g" min="1" max="9" value="{$targetGalaxy}" placeholder="G">
-						<input type="number" id="fp-s" min="1" max="499" value="{$targetSystem}" placeholder="S">
-						<input type="number" id="fp-p" min="1" max="15" value="{$targetPlanet}" placeholder="P">
-						<select id="fp-type">
-							<option value="1">Planète</option>
-							<option value="3">Lune</option>
-						</select>
-					</div>
-				</div>
 				<label class="fp-field"><span>Mission</span>
 					<select id="fp-mission">
 						<option value="3">Transporter</option>
@@ -177,8 +169,9 @@
 					</div>
 				</div>
 			</div>
+			<label id="fp-share" hidden><input type="checkbox" id="fp-spy"> Voir depuis la page espionnage</label>
 			<div class="fp-ships-head">
-				<span>Tout à zéro = sélection en cours</span>
+				<span id="fp-hint">Tout à zéro = sélection en cours</span>
 				<button type="button" class="fp-btn-ghost" id="fp-copy-table">Copier la sélection</button>
 			</div>
 			<div class="fp-ships-grid" id="fp-ships-grid"></div>
@@ -201,4 +194,4 @@
 	<tr><td>+{$bonusCombustion} %</td><td>+{$bonusImpulse} %</td><td>+{$bonusHyperspace} %</td></tr>
 </table>
 {/block}
-{block name="script" append}<script src="scripts/game/fleetTable.js?v={$REV}"></script>{/block}
+{block name="script" append}<script src="scripts/game/fleetTable.js?v={$REV}-attack3"></script>{/block}

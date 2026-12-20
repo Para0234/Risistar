@@ -294,6 +294,7 @@ abstract class AbstractGamePage
 			'vmode'				=> $USER['urlaubs_modus'],
 			'authlevel'			=> $USER['authlevel'],
 			'userID'			=> $USER['id'],
+			'fleetPresetKey' => 'u' . Universe::current() . '_p' . (int) $USER['id'],
 			'bodyclass'			=> $this->getWindow(),
 			'game_name'			=> $config->game_name,
 			'uni_name'			=> $config->uni_name,

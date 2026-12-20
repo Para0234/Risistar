@@ -1,5 +1,6 @@
 {block name="title" prepend}{$LNG.lm_spy_reports}{/block}
 {block name="content"}
+{include file="shared.attackPresets.tpl"}
 <div class="empire-page spy-reports-page" data-new-reports="{if $newReportIds}{','|implode:$newReportIds}{/if}">
 {include file="page.spyReports.inner.tpl"}
 <div id="empireSettingsMenu" class="empire-settings-menu spy-settings-menu" hidden>

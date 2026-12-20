@@ -44,7 +44,7 @@
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-galaxy.css?v={$REV}">
 	{elseif $responsivePage == 'fleetTable' || $responsivePage == 'fleetStep1' || $responsivePage == 'fleetStep2' || $responsivePage == 'fleetStep3'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/fleet-speed.css?v={$REV}">
-	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-fleet.css?v={$REV}">
+	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-fleet.css?v={$REV}-attack1">
 	{elseif $responsivePage == 'battleSimulator' || $responsivePage == 'raport'}
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-combat.css?v={$REV}">
 	<link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/class-icons.css?v={$REV}">

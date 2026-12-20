@@ -1,5 +1,6 @@
 {block name="title" prepend}{$LNG.lm_battlesim}{/block}
 {block name="content"}
+{include file="shared.attackPresets.tpl"}
 {if $legacyEngine}<div class="sim-note">{$LNG.sim_tools.legacy}</div>{/if}
 {if $old}
 <form id="form" name="battlesim" class="battlesim-page">
@@ -177,7 +178,8 @@
 							<button type="button" class="sim-chip sim-chip-add" title="{if $side}{$LNG.bs_page.addAlly}{else}{$LNG.bs_page.addFleet}{/if}" aria-label="{if $side}{$LNG.bs_page.addAlly}{else}{$LNG.bs_page.addFleet}{/if}">+</button>
 						</div>
 						<div class="sim-acts">
-							{if $side}<button type="button" class="btn ghost" id="dock-defence">{$LNG.bs_page.dockDefence}</button>{else}<button type="button" class="btn ghost" id="dock">{$LNG.sim_tools.dock}</button>{/if}
+							{if $side}<button type="button" class="btn ghost" id="dock-defence">{$LNG.bs_page.dockDefence}</button>{else}<button type="button" class="btn ghost" id="dock">{$LNG.sim_tools.dock}</button>
+							<select id="sim-preset" aria-label="Charger un raccourci d’attaque" hidden><option value="">Raccourcis</option></select>{/if}
 							<button type="button" class="btn ghost" data-clear="{$side}">{$LNG.bs_page.clear}</button>
 						</div>
 					</th>
@@ -256,6 +258,7 @@
 	<div class="bar">
 		<span><strong>{$LNG.bs_series.result}</strong> · <span id="sim-status" role="status"></span></span>
 		<span>
+			<a class="btn" id="sim-attack" data-attack-choice hidden>Attaquer</a>
 			<button class="btn" id="sim-stop">{$LNG.bs_series.stop}</button>
 			<button class="btn" id="sim-again">{$LNG.bs_series.again}</button>
 			<button class="btn" id="sim-edit">{$LNG.bs_series.edit}</button>
@@ -273,6 +276,6 @@
 {/if}
 <script type="application/json" id="sim-data">{$series nofilter}</script>
 <script src="scripts/game/combat/series-report.js?v={$REV}" defer></script>
-{if !$old}<script src="scripts/game/combat/series-form.js?v={$REV}" defer></script>{/if}
-<script src="scripts/game/combat/series.js?v={$REV}" defer></script>
+{if !$old}<script src="scripts/game/combat/series-form.js?v={$REV}-attack2" defer></script>{/if}
+<script src="scripts/game/combat/series.js?v={$REV}-attack2" defer></script>
 {/block}

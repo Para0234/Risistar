@@ -1,5 +1,6 @@
 {block name="title" prepend}{$LNG.lm_spy_reports}{/block}
 {block name="content"}
+{include file="shared.attackPresets.tpl"}
 <link rel="stylesheet" type="text/css" href="./styles/resource/css/ingame/responsive-panel.css?v={$REV}">
 <div class="spy-cards-page" id="spyCards" data-max-cols="3"><script>{literal}(function(){try{var c=localStorage.getItem("risistar.spyMaxCols");if(/^([1-9]|10)$/.test(c)){document.getElementById("spyCards").dataset.maxCols=c;}}catch(e){}})();{/literal}</script>
 	<div class="rs-panel rs-panel-wide spy-cards-bar">
