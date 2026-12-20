@@ -1683,7 +1683,7 @@ $LNG['achievements_metrics'] = [
     'ally_id' => 'Faire partie d’une alliance', 'ach_stay_ally_done' => 'Combattre aux côtés d’un allié avec une flotte stationnée chez lui',
     'ach_moon_destroyed' => 'Perdre une lune', 'ach_attacks' => 'Attaques menées',
     'ach_recycling_done' => 'Recycler %s de métal et %s de cristal en une mission',
-    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée',
+    'ach_expedition_done' => 'Expéditions menées', 'ach_acs_done' => 'Combattre en tant qu’attaquant dans une attaque groupée avec au moins un autre joueur',
     'post_mail' => 'Boîte aux Lettres', 'metal_proc_tech' => 'Optimisation du métal',
     'crystal_proc_tech' => 'Optimisation du cristal', 'deuterium_proc_tech' => 'Optimisation du deutérium',
     'spy_tech' => 'Espionnage', 'graviton_tech' => 'Graviton', 'rpg_empereur' => 'Recruter l’Empereur',
@@ -1691,8 +1691,8 @@ $LNG['achievements_metrics'] = [
 ];
 $LNG['achievements_fleet_slots_plural'] = 'slots de flotte';
 $LNG['achievements_rewards'] = [
-    'Resource' => 'production des mines', 'Energy' => 'énergie', 'ResourceStorage' => 'capacité des hangars',
-    'ShipStorage' => 'fret', 'FleetSlots' => 'slot de flotte', 'Attack' => 'attaque', 'Defensive' => 'blindage',
+    'Resource' => 'production de ressources', 'Energy' => 'production d\'énergie', 'ResourceStorage' => 'capacité des hangars',
+    'ShipStorage' => 'capacité de fret', 'FleetSlots' => 'slot de flotte', 'Attack' => 'attaque', 'Defensive' => 'blindage',
     'Shield' => 'bouclier', 'BuildTime' => 'temps de construction', 'ResearchTime' => 'temps de recherche',
     'ShipTime' => 'temps de construction des vaisseaux', 'DefensiveTime' => 'temps de construction des défenses',
 ];
