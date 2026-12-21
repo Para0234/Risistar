@@ -114,10 +114,12 @@
 			// As BuildFunctions::getElementPrice for the next level of a building.
 			var factor = price.factor != 0 && price.factor != 1 ? Math.pow(price.factor, level) : 1;
 			each(price.cost, function (res, amount) { cost += amount * factor * rate(res); });
-			var after = produce(next, p), gain = worth(after) - base;
+			var after = produce(next, p), energy = after[energyId].free - now[energyId].free;
+			// Plants only gain through the mines they power: no gain of their own.
+			var gain = energy > 0 ? 0 : worth(after) - base;
 			// Energy the level adds (plants) or takes (mines); short when it leaves the planet without enough.
 			rows.push({id: id, level: level + 1, cost: cost, gain: gain, hours: gain > 0 ? cost / gain : Infinity,
-				energy: after[energyId].free - now[energyId].free, short: after[energyId].free < 0 && after[energyId].free < now[energyId].free});
+				energy: energy, short: after[energyId].free < 0 && after[energyId].free < now[energyId].free});
 		});
 		rows.sort(function (a, b) { return a.hours === b.hours ? 0 : a.hours - b.hours; });
 		var body = form.querySelector('[data-table="payback"] tbody');
