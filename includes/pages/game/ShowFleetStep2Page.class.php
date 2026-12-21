@@ -70,6 +70,8 @@ class ShowFleetStep2Page extends AbstractGamePage
 			: 0;
 		list($bMet, $bCry, $bDeut) = ResourceUpdate::getPositionBonus($targetPlanetPosition);
 		$fields = self::positionFieldRange($targetPlanetPosition, $planetFactor);
+		global $resource;
+		$astro = isset($user['universe']) ? PlayerUtil::requiredAstrophysics($targetPlanetPosition, (int) $user['universe']) : 0;
 
 		return array(
 			'position'		=> $targetPlanetPosition,
@@ -81,6 +83,8 @@ class ShowFleetStep2Page extends AbstractGamePage
 			'current'		=> $currentPlanets,
 			'max'			=> $maxPlanets,
 			'atLimit'		=> $currentPlanets >= $maxPlanets,
+			'astro'			=> $astro,
+			'astroMissing'	=> $astro > (int) ($user[$resource[124] ?? ''] ?? 0),
 		);
 	}
 

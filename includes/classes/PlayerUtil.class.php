@@ -1043,30 +1043,17 @@ class PlayerUtil
 		return (int) ceil($config->min_player_planets + min($planetPerTech, $USER[$resource[124]] * $config->planets_per_tech) + min($planetPerBonus, $USER['factor']['Planets']));
 	}
 
+	/** Astrophysics level needed to colonise a position: the three outer slots on each side ask for more. */
+	static public function requiredAstrophysics(int $position, int $universe): int
+	{
+		$edge = min($position, (int) Config::get($universe)->max_planets + 1 - $position);
+		return [1 => 8, 2 => 6, 3 => 4][$edge] ?? 1;
+	}
+
 	static public function allowPlanetPosition($position, $USER)
 	{
-		// http://owiki.de/index.php/Astrophysik#.C3.9Cbersicht
-
 		global $resource;
-		$config	= Config::get($USER['universe']);
-
-		switch($position) {
-			case 1:
-			case ($config->max_planets):
-				return $USER[$resource[124]] >= 8;
-			break;
-			case 2:
-			case ($config->max_planets-1):
-				return $USER[$resource[124]] >= 6;
-			break;
-			case 3:
-			case ($config->max_planets-2):
-				return $USER[$resource[124]] >= 4;
-			break;
-			default:
-				return $USER[$resource[124]] >= 1;
-			break;
-		}
+		return $USER[$resource[124]] >= self::requiredAstrophysics((int) $position, (int) $USER['universe']);
 	}
 
 	/** $kind: the fleet event of a Flottes message (MessageKind), 0 for any other message. */
