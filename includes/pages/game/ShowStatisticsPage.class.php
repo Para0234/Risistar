@@ -107,6 +107,7 @@ class ShowStatisticsPage extends AbstractGamePage
             ];
             if ($who === 1) {
                 $entry['allyid'] = $row['ally_id'];
+                $entry['banned'] = !empty($row['bana']);
                 if (statbuilder::unranked($row)) {
                     $role = statbuilder::unrankedRole($row);
                     $entry['points'] = '–';
