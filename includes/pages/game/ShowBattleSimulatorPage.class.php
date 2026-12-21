@@ -498,9 +498,9 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 	}
 
 	/** Report fleets retain their slot even when all ships of a type disappeared. */
-	public static function replay(array $report, array $allowed): array
+	/** $carries: per carrier id, the ships each one brings ([carried id => count]). */
+	public static function replay(array $report, array $allowed, array $carries = []): array
 	{
-		global $pricelist;
 		$rounds = $report['rounds'];
 		$last = end($rounds);
 		$slots = $real = [];
@@ -513,9 +513,17 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 				foreach ($fleet['ships'] as $id => $entry) {
 					if (!in_array($id, $allowed)) continue;
 					$real['sent'][$name][$slot][$id] = (int)$entry[0];
-					// Carried ships (shipclass 1000) come back with their carrier when the fight is simulated.
-					if ((int)($pricelist[$id]['shipclass'] ?? 0) < 1000) $slots[$slot][$side][$id] = (int)$entry[0];
+					$slots[$slot][$side][$id] = (int)$entry[0];
 					$real[$name][$slot][$id] = (int)($last[$name][$slot]['ships'][$id][0] ?? 0);
+				}
+				// The simulator brings the carried ships back with their carrier: count only the ones fought on their own.
+				foreach ($fleet['ships'] as $id => $entry) {
+					if (!isset($carries[$id]) || !in_array($id, $allowed)) continue;
+					foreach ($carries[$id] as $carried => $k) {
+						if (!isset($slots[$slot][$side][$carried])) continue;
+						$slots[$slot][$side][$carried] = max(0, $slots[$slot][$side][$carried] - (int)$k * (int)$entry[0]);
+						if (!$slots[$slot][$side][$carried]) unset($slots[$slot][$side][$carried]);
+					}
 				}
 			}
 		}
@@ -588,7 +596,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			$report = isset($match[1]) ? ShowRaportPage::visibleReport($match[1], $USER) : null;
 			if (!empty($report['rounds'][0])) {
 				$rid = $match[1];
-				[$initial, $real] = self::replay($report, $allowed);
+				[$initial, $real] = self::replay($report, $allowed, array_filter(array_map(static fn($u) => $u['carries'] ?? null, CombatEngine::simulatorData()['units'])));
 				if (empty($_POST['battleinput'])) $BattleArray = $initial;
 				$Slots = max($Slots, count($initial));
 				$target = array_map('intval', array_slice($report['koords'], 0, 3));

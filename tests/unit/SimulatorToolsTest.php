@@ -29,6 +29,20 @@ class SimulatorToolsTest extends UnitTestCase
         self::assertSame([[202=>0],[202=>28]], $real['attacker']);
     }
 
+    public function testReplayCountsOnlyCarriedShipsFoughtOnTheirOwn(): void
+    {
+        $first = ['attacker'=>[
+            ['userID'=>7, 'ships'=>[238=>[1], 226=>[2050]]],
+            ['userID'=>7, 'ships'=>[226=>[30]]],
+        ], 'defender'=>[['userID'=>9, 'ships'=>[401=>[100]]]]];
+        [$slots] = \ShowBattleSimulatorPage::replay([
+            'players'=>[7=>['tech'=>[100,100,100]], 9=>['tech'=>[100,100,100]]],
+            'rounds'=>[$first,$first],
+        ], [238,226,401], [238=>[226=>2000]]);
+        self::assertSame(50, $slots[0][0][226]);
+        self::assertSame(30, $slots[1][0][226]);
+    }
+
     public function testSalvoIncludesChargeAndInterceptors(): void
     {
         global $pricelist, $CombatCaps;

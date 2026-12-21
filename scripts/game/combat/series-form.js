@@ -8,7 +8,7 @@
     const search = form.querySelector('.sim-search'), present = form.querySelector('.sim-present');
     // "Tous les vaisseaux": the units out of the season, kept for the next visits.
     const all = form.querySelector('.sim-allunits');
-    if (all) all.checked = localStorage.getItem('sim-all-units') === '1';
+    try { if (all) all.checked = localStorage.getItem('sim-all-units') === '1'; } catch {}
     const chips = [0, 1].map(side => form.querySelector(`.sim-chips[data-side="${side}"]`));
     const fmt = new Intl.NumberFormat('fr-FR');
     const speeds = [];
@@ -208,7 +208,7 @@
     search.addEventListener('input', filter);
     present.addEventListener('change', filter);
     all?.addEventListener('change', () => {
-        localStorage.setItem('sim-all-units', all.checked ? '1' : '0');
+        try { localStorage.setItem('sim-all-units', all.checked ? '1' : '0'); } catch {}
         filter();
     });
     // Planet or moon: the target the spy report is looked for, and the one fought.
