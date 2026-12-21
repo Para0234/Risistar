@@ -2,6 +2,8 @@
 
 final class PlayerTelemetry
 {
+	/** Prefix of a client kept as its own user agent, when no browser rule knows it. */
+	public const RAW_CLIENT = 'ua:';
 	private const MAX_ACTIONS_PER_REQUEST = 256;
 	private const MAX_JOURNAL_ROWS = 20;
 	private const WRITE_BATCH = 256;
@@ -102,6 +104,10 @@ final class PlayerTelemetry
 			str_contains($agent, 'Safari/') => 'Safari',
 			default => 'other',
 		};
+		// Not a browser: a script or a tool usually names itself there. Cut to the 64 characters the network table keeps.
+		if ($browser === 'other') {
+			return self::RAW_CLIENT . mb_strcut(trim($agent), 0, 64 - strlen(self::RAW_CLIENT));
+		}
 		$platform = match (true) {
 			str_contains($agent, 'Android') => 'Android',
 			str_contains($agent, 'iPhone') || str_contains($agent, 'iPad') => 'iOS',

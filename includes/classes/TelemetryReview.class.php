@@ -68,7 +68,9 @@ final class TelemetryReview
 		$findings = array_merge(
 			TelemetryDetectors::availability($daily, $settings, $now),
 			TelemetryDetectors::automation($daily, $settings, $now),
-			TelemetryDetectors::refreshing($daily, $settings, $now)
+			TelemetryDetectors::refreshing($daily, $settings, $now),
+			TelemetryDetectors::volume($daily, $settings, $now),
+			TelemetryDetectors::scripted($this->store->rawClients($universe, $actor, $now - $settings['network_hours'] * 3600), $settings)
 		);
 		return [$findings, false];
 	}

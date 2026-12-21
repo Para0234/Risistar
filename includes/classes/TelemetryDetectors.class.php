@@ -155,6 +155,53 @@ final class TelemetryDetectors
 		return [self::finding($kind, 'moderate', $timeline, ['days' => count($days), 'required_days' => $settings['refresh_days']])];
 	}
 
+	/** Hours with more requests, pages and actions together, than a player makes by hand. */
+	public static function volume(array $daily, array $settings, int $now): array
+	{
+		$hours = [];
+		foreach ($daily as $row) {
+			foreach (json_decode($row['hours'], true) as $hour => [$loads, , $busy]) {
+				$at = strtotime($row['day'] . ' UTC') + $hour * 3600;
+				if ($at >= $now - $settings['automation_days'] * 86400 && $loads + $busy >= $settings['volume_per_hour']) {
+					$hours[] = ['at' => $at, 'kind' => 'volume', 'data' => ['events' => $loads + $busy]];
+				}
+			}
+		}
+		if (count($hours) < $settings['volume_hours']) {
+			return [];
+		}
+		return [self::finding('volume', 'moderate', $hours, [
+			'hours' => count($hours),
+			'required_hours' => $settings['volume_hours'],
+			'busiest' => max(array_column(array_column($hours, 'data'), 'events')),
+		])];
+	}
+
+	/**
+	 * Requests from a client that is not a browser (PlayerTelemetry::RAW_CLIENT): its user agent
+	 * names a script or a tool.
+	 *
+	 * @param list<array{client: string, requests: int|string, first_at: int|string, last_at: int|string}> $clients
+	 */
+	public static function scripted(array $clients, array $settings): array
+	{
+		$timeline = [];
+		foreach ($clients as $client) {
+			if ($client['requests'] >= $settings['client_requests']) {
+				$timeline[] = ['at' => (int) $client['first_at'], 'kind' => 'client', 'data' => [
+					'agent' => substr($client['client'], strlen(PlayerTelemetry::RAW_CLIENT)),
+					'requests' => (int) $client['requests'],
+					'from' => (int) $client['first_at'],
+					'to' => (int) $client['last_at'],
+				]];
+			}
+		}
+		if (!$timeline) {
+			return [];
+		}
+		return [self::finding('client', 'moderate', $timeline, ['requests' => array_sum(array_column(array_column($timeline, 'data'), 'requests'))])];
+	}
+
 	/** Takes the biggest group of close gaps, then the next one, until they cover the required share. */
 	private static function rhythm(array $gaps, array $settings): array
 	{

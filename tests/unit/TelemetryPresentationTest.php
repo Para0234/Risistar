@@ -52,6 +52,7 @@ class TelemetryPresentationTest extends UnitTestCase
         $agent = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';
 
         $this->assertSame('Chrome · Android · tablet', PlayerTelemetry::client($agent));
-        $this->assertSame('other · other · unknown', PlayerTelemetry::client('curl/8.5'));
+        $this->assertSame('ua:curl/8.5', PlayerTelemetry::client('curl/8.5'));
+        $this->assertSame(64, strlen(PlayerTelemetry::client(str_repeat('x', 300))));
     }
 }

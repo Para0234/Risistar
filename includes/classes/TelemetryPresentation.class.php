@@ -333,6 +333,9 @@ final class TelemetryPresentation
 	public static function client(string $client): string
 	{
 		global $LNG;
+		if (str_starts_with($client, PlayerTelemetry::RAW_CLIENT)) {
+			return sprintf($LNG['telemetry_client_raw'], substr($client, strlen(PlayerTelemetry::RAW_CLIENT)));
+		}
 		$parts = explode(' · ', $client);
 		foreach ($parts as &$part) {
 			$part = $LNG['telemetry_client_' . $part] ?? $part;

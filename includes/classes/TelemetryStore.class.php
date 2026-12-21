@@ -437,6 +437,17 @@ class TelemetryStore
 		return $counts;
 	}
 
+	/** Requests per client that no browser rule knew (PlayerTelemetry::RAW_CLIENT), seen since $from. */
+	public function rawClients(int $universe, int $actor, int $from): array
+	{
+		return $this->query(
+			'SELECT client,SUM(requests) AS requests,MIN(first_at) AS first_at,MAX(last_at) AS last_at
+			FROM %%TELEMETRY_NETWORK%% WHERE universe=? AND actor=? AND day>=? AND last_at>=? AND client LIKE ?
+			GROUP BY client ORDER BY first_at',
+			[$universe, $actor, gmdate('Y-m-d', $from), $from, PlayerTelemetry::RAW_CLIENT . '%']
+		)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
 	public function network(int $universe, int $actor, int $from, int $to): array
 	{
 		$where = 'universe=? AND actor=? AND day>=? AND day<=?';

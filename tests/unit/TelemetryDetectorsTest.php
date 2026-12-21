@@ -16,6 +16,7 @@ class TelemetryDetectorsTest extends UnitTestCase
         require_once self::rootPath() . 'includes/classes/TelemetrySettings.class.php';
         require_once self::rootPath() . 'includes/classes/TelemetryDetectors.class.php';
         require_once self::rootPath() . 'includes/classes/TelemetryStore.class.php';
+        require_once self::rootPath() . 'includes/classes/PlayerTelemetry.class.php';
     }
 
     public function testUnpaidDeliveryIsFlaggedAfterTheRepaymentDeadline(): void
@@ -361,6 +362,41 @@ class TelemetryDetectorsTest extends UnitTestCase
     }
 
     /** Runs the idle refresh check on days of hourly counts. */
+    public function testHoursAboveTheVolumeThresholdAreFlagged(): void
+    {
+        // Pages and actions add up: 500 + 500 crosses 900, 400 + 400 does not.
+        $daily = [['day' => '2026-09-19', 'hours' => json_encode([
+            3 => [500, 0, 500, 0, 0, 0], 4 => [700, 0, 300, 0, 0, 0], 5 => [400, 0, 400, 0, 0, 0],
+        ])]];
+
+        $finding = TelemetryDetectors::volume($daily, TelemetrySettings::defaults(), strtotime('2026-09-20 12:00 UTC'))[0];
+
+        $this->assertSame('volume', $finding['kind']);
+        $this->assertSame(2, $finding['metrics']['hours']);
+        $this->assertSame(1000, $finding['metrics']['busiest']);
+    }
+
+    public function testOneBusyHourIsNotEnough(): void
+    {
+        $daily = [['day' => '2026-09-19', 'hours' => json_encode([3 => [2000, 0, 0, 0, 0, 0]])]];
+
+        $this->assertSame([], TelemetryDetectors::volume($daily, TelemetrySettings::defaults(), strtotime('2026-09-20 12:00 UTC')));
+    }
+
+    public function testClientOutsideABrowserIsFlaggedAboveItsRequests(): void
+    {
+        $clients = [
+            ['client' => 'ua:python-requests/2.31', 'requests' => '3898', 'first_at' => '100', 'last_at' => '200'],
+            ['client' => 'ua:curl/8.5', 'requests' => '3', 'first_at' => '150', 'last_at' => '160'],
+        ];
+
+        $finding = TelemetryDetectors::scripted($clients, TelemetrySettings::defaults())[0];
+
+        $this->assertSame('client', $finding['kind']);
+        $this->assertCount(1, $finding['timeline']);
+        $this->assertSame('python-requests/2.31', $finding['timeline'][0]['data']['agent']);
+    }
+
     private function refreshing(array $days): array
     {
         $daily = [];
