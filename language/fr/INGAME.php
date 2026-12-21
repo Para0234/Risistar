@@ -407,6 +407,7 @@ $LNG['spy_activity']							= 'Activité';
 $LNG['spy_activity_under']					= '< %d min';
 $LNG['spy_activity_over']					= '> %d min';
 $LNG['spy_bonus_total']						= 'Total %s';
+$LNG['spy_fly_time']						= 'Durée de vol des flottes';
 $LNG['spy_cards_pts']						= 'pts';
 $LNG['spy_cards_counter']					= '%d %%';
 $LNG['spy_cards_counter_title']				= 'Contre-espionnage : ';

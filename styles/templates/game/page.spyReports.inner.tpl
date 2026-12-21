@@ -167,6 +167,14 @@
 			{/foreach}
 		</tr>
 		{/foreach}
+		{if $section.flyTimes}
+		<tr>
+			<td class="spy-label-cell" title="{$LNG.spy_fly_time}"><span class="spy-label-text">{$LNG.spy_fly_time}</span></td>
+			{foreach $section.flyTimes as $flyTime}
+			<td class="{if $flyTime === null}spy-unscanned{else}empire-qty{/if}{if $columns[$flyTime@index].is_new} spy-col-new{/if}">{$flyTime}</td>
+			{/foreach}
+		</tr>
+		{/if}
 	</tbody>
 		{/foreach}
 </table>

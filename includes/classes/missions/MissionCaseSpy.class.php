@@ -208,6 +208,10 @@ class MissionCaseSpy extends MissionFunctions implements Mission
 			foreach (SpyReportStore::COMBAT_FACTORS as $elementID => $factor) {
 				$spyData[SpyReportStore::COMBAT_BONUS][$elementID] = round(100 * (float) ($targetUser['factor'][$factor] ?? 0), 2);
 			}
+			$flyTime = round(100 * (float) ($targetUser['factor']['FlyTime'] ?? 0), 2);
+			if ($flyTime != 0) {
+				$spyData[SpyReportStore::FLY_TIME] = array($flyTime);
+			}
 		}
 
 		if ($activity !== null)

@@ -43,6 +43,7 @@
 			<tr><td>{if $row.icon}<span class="spy-class-icon spy-ci-{$row.icon}" aria-hidden="true"></span>{elseif $row.image}<img alt="" src="{$dpath}images/{$row.id}.png">{/if}{$row.name}</td><td class="num">{$row.amount|number}{if $row.bonus} <small class="spy-bonus" title="{$row.total}">{$row.bonus}</small>{/if}</td>{if $section.points}<td class="num">{$row.points|number}</td>{/if}</tr>
 			{/foreach}
 			{/if}
+			{if $section.flyTime}<tr><td>{$LNG.spy_fly_time}</td><td class="num">{$section.flyTime}</td></tr>{/if}
 		</tbody></table>
 		{/foreach}
 	</div>
