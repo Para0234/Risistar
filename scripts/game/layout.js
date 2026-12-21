@@ -179,13 +179,6 @@
 
 			toggle.addEventListener('click', function (event) {
 				event.preventDefault();
-				if (document.documentElement.classList.contains('nav-collapsed')) {
-					applyNavState(false, true);
-					group.classList.add('is-open');
-					syncExpanded();
-					return;
-				}
-
 				var nextOpen = !group.classList.contains('is-open');
 				group.classList.toggle('is-open', nextOpen);
 				if (!nextOpen) {

@@ -435,9 +435,17 @@ html.nav-collapsed #menu .nav-group-toggle {
 }
 
 html.nav-collapsed #menu .nav-group-chevron,
-html.nav-collapsed #menu .nav-group.is-open > .nav-submenu,
-html.nav-collapsed #menu .nav-group.is-hover > .nav-submenu {
+html.nav-collapsed #menu .nav-group.is-hover:not(.is-open) > .nav-submenu {
 	display: none;
+}
+
+/* Icon-only menu: the group opens in place, its links stay icons. */
+html.nav-collapsed #menu .nav-submenu a.nav-link {
+	padding: 8px 0;
+}
+
+html.nav-collapsed #menu .nav-submenu .nav-label {
+	overflow: hidden;
 }
 
 @media (max-width: 640px) {
