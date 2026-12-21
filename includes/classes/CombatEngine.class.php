@@ -37,6 +37,7 @@ class CombatEngine
 		global $CombatCaps, $pricelist, $reslist;
 		require_once __DIR__.'/Lairs.class.php';
 		require_once __DIR__.'/ExpeditionLog.class.php';
+		require_once __DIR__.'/VarsLookup.class.php';
 		require_once __DIR__.'/../libs/ronch/constants/battle_constants.php';
 
 		$config = Config::get(ROOT_UNI);
@@ -57,6 +58,11 @@ class CombatEngine
 		}
 		foreach (array_keys($units) as $id) {
 			$units[$id]['rf'] = array_map('intval', array_intersect_key($CombatCaps[$id]['sd'] ?? [], $units));
+			// Ships it brings into the fight, as MissionCaseAttack adds them (the QuatSansDisse's DéDéBé).
+			$vars = VarsLookup::get($id);
+			if ($vars && !empty($vars['carriercapacity'])) {
+				$units[$id]['carries'] = array_map('intval', array_intersect_key(FleetFunctions::unserialize($vars['carriercapacity']), $units));
+			}
 		}
 
 		$constants = [];

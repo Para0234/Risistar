@@ -6,6 +6,9 @@
     const {labels: {page: p}, dock} = JSON.parse(document.getElementById('sim-data').textContent);
     const table = form.querySelector('.sim-grid');
     const search = form.querySelector('.sim-search'), present = form.querySelector('.sim-present');
+    // "Tous les vaisseaux": the units out of the season, kept for the next visits.
+    const all = form.querySelector('.sim-allunits');
+    if (all) all.checked = localStorage.getItem('sim-all-units') === '1';
     const chips = [0, 1].map(side => form.querySelector(`.sim-chips[data-side="${side}"]`));
     const fmt = new Intl.NumberFormat('fr-FR');
     const speeds = [];
@@ -121,11 +124,12 @@
             let hits = 0;
             for (const row of rows) {
                 row.dataset.name ??= norm(row.cells[0].textContent.trim());
-                const hide = (query && !row.dataset.name.includes(query)) || (only && !row.classList.contains('has'));
+                const off = row.classList.contains('sim-off') && !all?.checked && !row.classList.contains('has');
+                const hide = off || (query && !row.dataset.name.includes(query)) || (only && !row.classList.contains('has'));
                 row.hidden = Boolean(hide);
                 if (!hide) hits++;
             }
-            body.hidden = Boolean(rows.length && (query || only) && !hits);
+            body.hidden = Boolean(rows.length && !hits);
             if (query && hits) open(body, true);
         }
     }
@@ -203,6 +207,10 @@
     form.addEventListener('focusout', e => { if (e.target.matches('.sim-n')) pretty(e.target); });
     search.addEventListener('input', filter);
     present.addEventListener('change', filter);
+    all?.addEventListener('change', () => {
+        localStorage.setItem('sim-all-units', all.checked ? '1' : '0');
+        filter();
+    });
     // Planet or moon: the target the spy report is looked for, and the one fought.
     const type = document.querySelector('.sim-type');
     type?.addEventListener('click', e => {

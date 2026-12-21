@@ -69,7 +69,7 @@
 									<td><button type="button" class="reset">{$LNG.bs_reset}</button></td>
 									<td><button type="button" class="reset">{$LNG.bs_reset}</button></td>
 								</tr>
-								{foreach $fleetList as $id}
+								{foreach $fleetList as $id}{if isset($offSeason.$id)}{continue}{/if}
 								<tr>
 									<td class="battlesim-label-cell"><span class="battlesim-name">{$LNG.tech.$id}</span></td>
 									<td><input class="battlesim-qty" type="text" size="10" value="{if isset($battleinput.{$smarty.section.content.index}.0.$id)}{$battleinput.{$smarty.section.content.index}.0.$id}{else}0{/if}" name="battleinput[{$smarty.section.content.index}][0][{$id}]"></td>
@@ -89,7 +89,7 @@
 									<td></td>
 									<td><button type="button" class="reset">{$LNG.bs_reset}</button></td>
 								</tr>
-								{foreach $defensiveList as $id}
+								{foreach $defensiveList as $id}{if isset($offSeason.$id)}{continue}{/if}
 								<tr>
 									<td class="battlesim-label-cell"><span class="battlesim-name">{$LNG.tech.$id}</span></td>
 									<td>-</td>
@@ -156,6 +156,7 @@
 		<div class="sim-tools-row">
 			<input type="search" class="sim-search" placeholder="{$LNG.bs_page.search}" aria-label="{$LNG.bs_page.search}">
 			<label><input type="checkbox" class="sim-present"> {$LNG.bs_page.present}</label>
+			{if $offSeason}<label class="sim-all"><input type="checkbox" class="sim-allunits"> {$LNG.bs_page.allUnits}</label>{/if}
 			<span class="sim-sp"></span>
 			<button type="button" class="btn ghost" data-fold="1">{$LNG.bs_page.open}</button>
 			<button type="button" class="btn ghost" data-fold="0">{$LNG.bs_page.shut}</button>
@@ -228,9 +229,9 @@
 					<td class="t" data-side="0"></td><td class="t" data-side="1"></td>
 				</tr>
 				{foreach $group.ids as $id}
-				<tr class="sim-unit">
+				<tr class="sim-unit{if isset($offSeason.$id)} sim-off{/if}">
 					<td class="n"><span class="nm"><img src="{$dpath}gebaeude/{$id}.gif?v={$REV}" alt="">{$LNG.tech.$id}</span></td>
-					{if $group.static}
+					{if $group.static || isset($group.planetOnly.$id)}
 					<td class="v is-empty" data-side="0"><span class="no">—</span></td>
 					<td class="v sim-planet-only" data-side="1"><input class="sim-slot sim-n" data-slot="0" inputmode="numeric" name="battleinput[0][1][{$id}]" value="{$battleinput.0.1.$id|default:0}" aria-label="{$LNG.tech.$id}"><span class="no">—</span></td>
 					{else}

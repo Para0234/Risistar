@@ -95,6 +95,15 @@
             for (const slot of Object.keys(fleets)) {
                 if (slot !== '0' && !Object.keys(fleets[slot].unit).length) delete fleets[slot];
             }
+            // Carriers bring their ships into the fight; containers (shipclass 1001) open and leave it.
+            for (const {unit} of Object.values(fleets)) {
+                for (const [id, n] of Object.entries({...unit})) {
+                    const carrier = data.units[id];
+                    if (!carrier?.carries) continue;
+                    for (const [carried, k] of Object.entries(carrier.carries)) unit[carried] = (unit[carried] || 0) + k * n;
+                    if (carrier.shipclass === 1001) delete unit[id];
+                }
+            }
         }
         return {input, resources, data, storage: Object.keys(cargo).length ? cargo : storage, count: quick ? 1 : count.valueAsNumber};
     }
