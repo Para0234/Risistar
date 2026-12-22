@@ -121,15 +121,9 @@ class MissionCaseColonisation extends MissionFunctions implements Mission
 									}
 							}
 						}
-						elseif($eventSize>=2)
-						{
-							$message = sprintf($LNG['sys_colo_badluck'], GetTargetAddressLink($this->_fleet, ''));
-						}
 						else
 						{
-							// The fleet is lost
-							$message = sprintf($LNG['sys_colo_reallybadluck'], GetTargetAddressLink($this->_fleet, ''));
-							$this->KillFleet();
+							$message = sprintf($LNG['sys_colo_badluck'], GetTargetAddressLink($this->_fleet, ''));
 						}
 					}
 				}

@@ -75,7 +75,6 @@ $LNG['sys_colo_notech'] 					= 'Une de vos flottes est arrivée %s. Lorsque vos 
 $LNG['sys_colo_arrival'] 					= '';
 $LNG['sys_colo_maxcolo'] 					= 'Une de vos flottes atteint les coordonnées %s. Les colons ne peuvent s\'y installer car vous avez atteint votre limite de %d planètes colonisables.';
 $LNG['sys_colo_allisok'] 					= 'Une de vos flottes atteint les coordonnées %s. Les colons commencent a s\'installer sur la nouvelle planète.';
-$LNG['sys_colo_reallybadluck'] 				= 'Les derniers rapports de votre flotte mentionnent un homme en armure d\'or et de diamants. Vos hommes mentionnent qu\'il a l\'air énervé, même un peu trop. C\'est le dernier message qu\'ils ont envoyé ...';
 $LNG['sys_colo_badluck'] 					= 'Votre flotte vous parle d\'marlou en armure de chasseur qui avait l\'air assez énervé. Vos colons ont préféré partir plutôt que de prendre un risque. Très sage décision de leurs parts.';
 $LNG['sys_colo_badpos']  					= 'Une de vos flottes atteint les coordonnées %s. Aucune colonisation n\'est possible sur cette planete. Les colons, déçus, reviennent.';
 $LNG['sys_colo_notfree'] 					= 'Une de vos flottes atteint les coordonnées %s. Lorsque les colons arrivent aux coordonnées souhaitées, ils réalisent que la planète est déjà colonisée. Complètement démoralisés, ils décident de revenir.';

@@ -1,12 +1,12 @@
 'use strict';
-importScripts('engine.js' + location.search);
+importScripts('engine.js' + location.search, 'loot.js' + location.search);
 
 // Metal + crystal + deuterium, as battle reports count.
 const sum = amounts => amounts.reduce((a, b) => a + b, 0);
 const sides = ['attacker', 'defender'];
 
-// calculateSteal() for fleets that start empty, with the loot share of the server. Cargo bonus by attacking
-// fleet; the former page gives one number, for the first attacker only (the player's own fleet).
+// The loot of a fight, for fleets that start empty. Cargo bonus by attacking fleet; the former page gives
+// one number, for the first attacker only (the player's own fleet).
 function plunder(result, {resources, data, storage = 0}) {
     if (result.winner !== 'attacker') return [0, 0, 0];
     let room = 0;
@@ -15,15 +15,7 @@ function plunder(result, {resources, data, storage = 0}) {
         for (const [id, n] of Object.entries(fleet)) space += data.units[id].capacity * n;
         room += space * (1 + (typeof storage === 'object' ? storage[slot] ?? 0 : slot === '0' ? storage : 0));
     }
-    const [m, c, d] = resources.map(v => v * data.loot);
-    const metal = Math.min(room / 3, m);
-    room -= metal;
-    const crystal = Math.min(room / 2, c);
-    room -= crystal;
-    const deut = Math.min(room, d);
-    room -= deut;
-    const extra = Math.min(room / 2, m - metal);
-    return [metal + extra, crystal + Math.min(room - extra, c - crystal), deut];
+    return splitLoot(resources.map(v => v * data.loot), room);
 }
 
 function distribution(values, n) {

@@ -276,7 +276,8 @@
 </section>
 {/if}
 <script type="application/json" id="sim-data">{$series nofilter}</script>
-<script src="scripts/game/combat/series-report.js?v={$REV}" defer></script>
+<script src="scripts/game/combat/loot.js?v={$REV}" defer></script>
+<script src="scripts/game/combat/series-report.js?v={$REV}-ships" defer></script>
 {if !$old}<script src="scripts/game/combat/series-form.js?v={$REV}-attack2" defer></script>{/if}
 <script src="scripts/game/combat/series.js?v={$REV}-attack2" defer></script>
 {/block}

@@ -32,7 +32,7 @@ class ColonisationReturnTest extends GamePageTestCase
         $GLOBALS['reslist']['resstype'] = [1 => [901, 902, 903], 2 => [911], 3 => [921]];
     }
 
-    public function testFleetIsLostOnAFreePosition(): void
+    public function testFleetComesHomeFromAFailedColonisation(): void
     {
         $config = Config::get();
         $this->assertTrue(PlayerUtil::isPositionFree(1, $config->max_galaxy, $config->max_system, 6));
@@ -42,7 +42,8 @@ class ColonisationReturnTest extends GamePageTestCase
 
         $this->runWithRollBelow2($fleet);
 
-        $this->assertEmpty(self::$db->selectSingle('SELECT fleet_id FROM %%FLEETS%% WHERE fleet_id = :id;', [':id' => $fleet['fleet_id']]));
+        $this->assertEquals(FLEET_RETURN, self::$db->selectSingle('SELECT fleet_mess FROM %%FLEETS%% WHERE fleet_id = :id;',
+            [':id' => $fleet['fleet_id']], 'fleet_mess'));
         $this->assertTrue(PlayerUtil::isPositionFree(1, $config->max_galaxy, $config->max_system, 6));
     }
 

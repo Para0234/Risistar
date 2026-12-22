@@ -183,7 +183,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		$labels['page'] = $LNG['bs_page'];
 		foreach ([
 			'bs_combat_failed', 'bs_atter', 'bs_deffer', 'bs_acs_slot',
-			'bs_derbis_raport', 'bs_steal_raport', 'sys_attack_title', 'sys_attack_round',
+			'sys_attack_title', 'sys_attack_round',
 			'sys_attack_after', 'sys_ship_type', 'sys_destroyed', 'sys_attacker_won',
 			'sys_defender_won', 'sys_both_won', 'sys_stealed_ressources', 'sys_attacker_lostunits',
 			'sys_defender_lostunits', 'sys_units', 'debree_field_1', 'debree_field_2',

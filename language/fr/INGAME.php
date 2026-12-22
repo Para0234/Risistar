@@ -1352,6 +1352,7 @@ $LNG['bs_series'] = [
     'attLoss' => 'Pertes attaquant', 'defLoss' => 'Pertes défenseur', 'range' => '9 combats sur 10 entre %1 et %2', 'worstAtt' => 'Pire résultat pour l\'attaquant', 'bestAtt' => 'Meilleur résultat pour l\'attaquant', 'worstDef' => 'Pire résultat pour le défenseur', 'bestDef' => 'Meilleur résultat pour le défenseur',
     'debris' => 'Débris & lune', 'moon' => 'Lune', 'balance' => 'Bilan attaquant',
     'loot' => 'Pillage', 'fuel' => 'Carburant', 'unknown' => 'carburant non compté',
+    'debrisShips' => 'Pour recycler les débris : %s', 'lootShips' => 'Pour emporter le butin maximum : %s', 'or' => 'ou',
     'none' => 'sans débris', 'half' => 'moitié', 'unit' => 'Unité',
     'sent' => 'Envoyées', 'present' => 'Présentes', 'min' => 'Min', 'mean' => 'Moyenne', 'max' => 'Max',
     'band' => 'Bande', 'lost' => 'Perdues', 'repaired' => 'réparées',
@@ -1616,8 +1617,6 @@ $LNG['rec_last_update_on']   				= 'Dernière mise à jour';
 //----------------------------------------------------------------------------//
 // BattleSimulator
 
-$LNG['bs_derbis_raport']					= "Le champ de débris se compose de %s %s et %s %s. ";
-$LNG['bs_steal_raport']						= "Le butin de la bataille se compose de %s %s de %s %s et de %s %s.";
 $LNG['bs_names']							= "Noms des vaisseaux";
 $LNG['bs_defense_names']					= "Nom des défenses";
 $LNG['bs_atter']							= "Attaquant";
