@@ -83,6 +83,16 @@ class AllianceAdminTest extends GamePageTestCase
         $this->assertSame('New description', $this->alliance()['ally_description']);
     }
 
+    public function testALinkCannotEditTheOverview(): void
+    {
+        $before = $this->alliance();
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $this->editOverview();
+
+        $this->assertSame($before, $this->alliance());
+    }
+
     public function testMemberWithTheAdminRightCanEditTheOverview(): void
     {
         $this->setRank(1, $this->createRank($this->allianceId, 'ADMIN'));

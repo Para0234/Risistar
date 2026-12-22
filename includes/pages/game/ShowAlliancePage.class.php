@@ -864,6 +864,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 		if ($send)
 		{
+			$this->requirePost('game.php?page=alliance&mode=admin');
 			$db = Database::get();
 
 			// A refused logo is not saved: the previous one stays (if it is still valid).
