@@ -54,13 +54,14 @@ abstract class GamePageTestCase extends IntegrationTestCase
     {
         $this->requireDatabase();
         $this->assertArrayNotHasKey(static::class, self::$fixtureErrors, self::$fixtureErrors[static::class] ?? '');
-        foreach (['USER', 'LNG', 'THEME', 'PLANET', '_REQUEST', '_POST', '_GET'] as $name) {
+        foreach (['USER', 'LNG', 'THEME', 'PLANET', '_REQUEST', '_POST', '_GET', '_SERVER'] as $name) {
             $this->globals[$name] = $GLOBALS[$name] ?? null;
         }
         self::$db->beginTransaction();
         $this->setUser($this->players(1)[0]);
         $GLOBALS['THEME'] = new Theme();
         $GLOBALS['_REQUEST'] = $GLOBALS['_POST'] = $GLOBALS['_GET'] = [];
+        $_SERVER['REQUEST_METHOD'] = 'POST';
     }
 
     /** A plain read sees the old state, a locking read sees the other connection's committed change. */
