@@ -26,7 +26,9 @@ class Language implements ArrayAccess {
 		{
 			$cache	= Cache::get();
 			$cache->add('language', 'LanguageBuildCache');
-			self::$allLanguages = $cache->getData('language');
+			require_once ROOT_PATH.'includes/classes/cache/builder/LanguageBuildCache.class.php';
+			// A language cache built before the French-only list must not bring the other languages back.
+			self::$allLanguages = array_intersect_key($cache->getData('language'), array_flip(LanguageBuildCache::ENABLED_LANGUAGES));
 		}
 		
 		if($OnlyKey)
