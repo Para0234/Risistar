@@ -265,7 +265,7 @@ class ShowRegisterPage extends AbstractLoginPage
 			$referralID	= 0;
 		}
 		
-		$validationKey	= md5(uniqid('2m'));
+		$validationKey	= bin2hex(random_bytes(16));
 
 		$sql = "INSERT INTO %%USERS_VALID%% SET
 				`userName` = :userName,

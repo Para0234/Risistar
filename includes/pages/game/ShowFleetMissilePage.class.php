@@ -26,6 +26,7 @@ class ShowFleetMissilePage extends AbstractGamePage
 	
 	public function show()
 	{	
+		$this->requirePost('game.php?page=galaxy');
 		global $USER, $PLANET, $LNG, $reslist, $resource;
 		
 		$missileCount 		= $PLANET['interplanetary_misil'];

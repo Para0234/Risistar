@@ -146,7 +146,7 @@ class ShowSettingsPage extends AbstractGamePage
 		if($fleets != 0)
 			return false;
 
-		$sql = "SELECT * FROM %%PLANETS%% WHERE id_owner = :userID AND id != :planetID AND destruyed = 0;";
+		$sql = "SELECT * FROM %%PLANETS%% WHERE id_owner = :userID AND id != :planetID AND destruyed = 0 FOR UPDATE;";
 		$query = $db->select($sql, array(
 			':userID'	=> $USER['id'],
 			':planetID'	=> $PLANET['id']
@@ -168,6 +168,8 @@ class ShowSettingsPage extends AbstractGamePage
 	public function send()
 	{
 		global $USER, $LNG;
+
+		$this->requirePost('game.php?page=settings');
 
 		$delete		= HTTP::_GP('delete', 0);
 		$password	= HTTP::_GP('password', '', true);

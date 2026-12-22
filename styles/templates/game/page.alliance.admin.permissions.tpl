@@ -24,7 +24,7 @@
 				<tbody>
 				{foreach $rankList as $rowId => $rankRow}
 					<tr>
-						<td class="is-center"><a href="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend&amp;deleteRank={$rowId}" class="ally-icon-btn ally-icon-btn--danger" title="{$LNG.al_dlte|escape:'html'}" aria-label="{$LNG.al_dlte|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
+						<td class="is-center"><a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=permissionsSend&amp;deleteRank={$rowId}" class="ally-icon-btn ally-icon-btn--danger" title="{$LNG.al_dlte|escape:'html'}" aria-label="{$LNG.al_dlte|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
 						<td><input type="text" name="rank[{$rowId}][rankName]" class="ally-input ally-input--compact" value="{$rankRow.rankName}" aria-label="{$LNG.al_rank_name|escape:'html'}"></td>
 						{foreach $availableRanks as $rankId => $rankName}
 						<td class="is-center"><input type="checkbox" name="rank[{$rowId}][{$rankId}]" value="1" title="{$LNG.al_rank_desc[$rankName]|escape:'html'}" aria-label="{$LNG.al_rank_desc[$rankName]|escape:'html'}"{if $rankRow[$rankName]} checked{/if}{if !$ownRights[$rankName]} disabled{/if}></td>

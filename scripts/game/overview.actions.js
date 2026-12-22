@@ -50,13 +50,13 @@ function checkrename()
 	if($.trim($('#name').val()) == '') {
 		return false;
 	} else {
-		$.getJSON('game.php?page=overview&mode=rename', {name: $('#name').val()}, function(response){
+		$.post('game.php?page=overview&mode=rename', {name: $('#name').val()}, function(response){
 			(parent.RisistarDialog || RisistarDialog).alert(response.message).then(function() {
 				if(!response.error) {
 					parent.location.reload();
 				}
 			});
-		});
+		}, 'json');
 	}
 }
 

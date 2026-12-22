@@ -295,6 +295,7 @@ class ShowOverviewPage extends AbstractGamePage
 	
 	function rename() 
 	{
+		$this->requirePost('game.php?page=overview');
 		global $LNG, $PLANET;
 
 		$newname        = HTTP::_GP('name', '', UTF8_SUPPORT);
@@ -326,6 +327,7 @@ class ShowOverviewPage extends AbstractGamePage
 
 	function moveMoon()
 	{
+		$this->requirePost('game.php?page=overview');
 		global $LNG, $PLANET, $USER;
 
 		try {

@@ -419,6 +419,13 @@ abstract class AbstractGamePage
 		exit;
 	}
 
+	/** An action must come from a form: a link sent to a player (GET) goes to $url and changes nothing. */
+	protected function requirePost($url) {
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+			$this->redirectTo($url);
+		}
+	}
+
 	protected function redirectTo($url) {
 		$this->save();
 		HTTP::redirectTo($url);

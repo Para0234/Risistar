@@ -188,6 +188,7 @@ class ShowInformationPage extends AbstractGamePage
 
 	public function destroyMissiles()
 	{
+		$this->requirePost('game.php?page=overview');
 		global $resource, $PLANET;
 
 		$db = Database::get();

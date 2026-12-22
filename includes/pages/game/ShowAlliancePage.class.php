@@ -355,6 +355,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	function cancelApply()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $LNG, $USER;
 
 		if(!$this->hasApply) {
@@ -434,6 +435,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	private function createAllianceProcessor()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $USER, $LNG;
 		$allianceTag	= HTTP::_GP('atag' , '', UTF8_SUPPORT);
 		$allianceName	= HTTP::_GP('aname', '', UTF8_SUPPORT);
@@ -730,6 +732,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	public function close()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $USER;
 
 		$db = Database::get();
@@ -766,6 +769,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 		if ($action == "send")
 		{
+			$this->requirePost('game.php?page=alliance');
 			$rankId		= HTTP::_GP('rankID', 0);
 			$subject 	= HTTP::_GP('subject', '', true);
 			$text 		= HTTP::_GP('text', $LNG['mg_no_subject'], true);
@@ -1049,6 +1053,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminClose()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $USER;
 		if ($this->allianceData['ally_owner'] == $USER['id']) {
 			$db = Database::get();
@@ -1101,6 +1106,7 @@ class ShowAlliancePage extends AbstractGamePage
 		$postleader = HTTP::_GP('newleader', 0);
 		if (!empty($postleader))
 		{
+			$this->requirePost('game.php?page=alliance');
 			$sql = "SELECT u.ally_rank_id FROM %%USERS%% u INNER JOIN %%ALLIANCE_RANK%% r ON r.rankID = u.ally_rank_id AND r.allianceId = u.ally_id AND r.TRANSFER = 1 WHERE u.id = :LeaderID AND u.ally_id = :allianceId AND u.id != :allianceOwner;";
 			$Rank = $db->selectSingle($sql, array(
 				':LeaderID'			=> $postleader,
@@ -1283,6 +1289,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminSendAnswerToApply()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $LNG, $USER;
 		if(!$this->rights['SEEAPPLY'] || !$this->rights['MANAGEAPPLY']) {
 			$this->redirectToHome();
@@ -1404,6 +1411,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminPermissionsSend()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $LNG;
 		if(!$this->rights['RANKS']) {
 			$this->redirectToHome();
@@ -1588,6 +1596,7 @@ class ShowAlliancePage extends AbstractGamePage
 
     protected function adminRank()
     {
+        $this->requirePost('game.php?page=alliance');
         global $LNG;
         if (!$this->rights['MANAGEUSERS']) {
             $this->sendJSON();
@@ -1641,6 +1650,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminMembersKick()
 	{
+		$this->requirePost('game.php?page=alliance');
 		if (!$this->rights['KICK']) {
 			$this->redirectToHome();
 		}
@@ -1743,6 +1753,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminDiplomacyAccept()
 	{
+		$this->requirePost('game.php?page=alliance');
 		if (!$this->rights['DIPLOMATIC']) {
 			$this->redirectToHome();
 		}
@@ -1763,6 +1774,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminDiplomacyDelete()
 	{
+		$this->requirePost('game.php?page=alliance');
 		if (!$this->rights['DIPLOMATIC']) {
 			$this->redirectToHome();
 		}
@@ -1818,6 +1830,7 @@ class ShowAlliancePage extends AbstractGamePage
 
 	protected function adminDiplomacyCreateProcessor()
 	{
+		$this->requirePost('game.php?page=alliance');
 		global $LNG, $USER;
 		if (!$this->rights['DIPLOMATIC']) {
 			$this->redirectToHome();

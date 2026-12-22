@@ -121,6 +121,7 @@ class ShowTraderPage extends AbstractGamePage
 	
 	function send()
 	{
+		$this->requirePost('game.php?page=trader');
 		global $USER, $PLANET, $LNG, $resource;
 		
 		if ($USER['darkmatter'] < self::getDarkMatterCost($USER)) {

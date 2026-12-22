@@ -47,7 +47,8 @@ if(isset($pageProps['requireModule']) && $pageProps['requireModule'] !== 0 && !i
 	ShowErrorPage::printError($LNG['sys_module_inactive']);
 }
 
-if(!is_callable(array($pageObj, $mode))) {	
+// A constructor is public too: never let the client call it (or any magic method) as a page mode.
+if(strncmp($mode, '__', 2) === 0 || !is_callable(array($pageObj, $mode))) {	
 	if(!isset($pageProps['defaultController']) || !is_callable(array($pageObj, $pageProps['defaultController']))) {
 		ShowErrorPage::printError($LNG['page_doesnt_exist']);
 	}

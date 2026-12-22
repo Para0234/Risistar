@@ -272,6 +272,20 @@
 		});
 	}, true);
 
+	// A link that changes something is sent as a form: the server refuses these actions by plain link.
+	document.addEventListener('click', function (event) {
+		var link = event.target.closest ? event.target.closest('a[data-rs-post]') : null;
+		if (!link) {
+			return;
+		}
+		event.preventDefault();
+		var form = document.createElement('form');
+		form.method = 'post';
+		form.action = link.href;
+		document.body.appendChild(form);
+		form.submit();
+	}, true);
+
 	document.addEventListener('submit', function (event) {
 		var form = event.target;
 		if (!form.matches || !form.matches('form[data-rs-confirm]')) {
