@@ -214,20 +214,26 @@ function adminHealth(): array
     $size = $db->selectSingle('SELECT SUM(data_length + index_length) AS bytes
         FROM information_schema.tables WHERE table_schema = DATABASE()', [], 'bytes');
     $path = ROOT_PATH.'includes/error.log';
-    $errors = 'Indisponible';
+    $errors = $notices = 'Indisponible';
     $modified = '—';
     if (is_file($path) && is_readable($path)) {
         $length = filesize($path);
         $tail = file_get_contents($path, false, null, max(0, $length - 65536), 65536);
         if ($tail !== false) {
-            $errors = ($length > 65536 ? '≥ ' : '').preg_match_all('/^\[\d{2}-[A-Za-z]{3}-\d{4} /m', $tail);
+            preg_match_all('/^\[\d{2}-[A-Za-z]{3}-\d{4} .*$/m', $tail, $entries);
+            // Routine lines: slow fights, daily purges, backups that ended well. Anything else is an error.
+            $routine = count(preg_grep('/: slow battle, |\[CleanerCronjob\] \S+: \d+ rows deleted|\] Database backup.*( is complete; |, dumping again )/', $entries[0]));
+            $prefix = $length > 65536 ? '≥ ' : '';
+            $errors = $prefix.(count($entries[0]) - $routine);
+            $notices = $prefix.$routine;
             $modified = $length ? gmdate('d/m H:i', filemtime($path)) : '—';
         }
     }
     $metrics = [
         'Tâches en retard' => $late,
         'Base et index' => $size === null ? '—' : number_format($size / 1048576, 1, ',', ' ').' Mio',
-        'Entrées du journal PHP' => $errors,
+        'Erreurs PHP' => $errors,
+        'Messages normaux du journal' => $notices,
         'Dernière écriture UTC' => $modified,
     ];
     $versions = ['PHP' => PHP_VERSION, 'Mémoire' => ini_get('memory_limit'),

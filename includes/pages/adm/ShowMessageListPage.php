@@ -163,12 +163,15 @@ function adminMessageWeights(array $categories): array
 		FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (\''.implode('\',\'', array_keys($tables)).'\')') as $row)
 	{
 		$label	= $tables[$row['name']];
-		$sizes[$label]['count']	= max((int) ($sizes[$label]['count'] ?? 0), (int) $row['n']);
+		// The Hall of Fame counts its fights, not the players of each fight.
+		if ($row['name'] !== DB_PREFIX.'users_to_topkb') {
+			$sizes[$label]['count']	= (int) $row['n'];
+		}
 		$sizes[$label]['bytes']	= (int) ($sizes[$label]['bytes'] ?? 0) + (int) $row['bytes'];
 	}
 	foreach ($sizes as $label => $size)
 	{
-		$rows[]	= array('label' => $label, 'count' => $size['count'], 'bytes' => $size['bytes'], 'table' => true);
+		$rows[]	= array('label' => $label, 'count' => $size['count'] ?? 0, 'bytes' => $size['bytes'], 'table' => true);
 	}
 	usort($rows, static fn($a, $b) => $b['bytes'] <=> $a['bytes']);
 	foreach ($rows as &$row)
