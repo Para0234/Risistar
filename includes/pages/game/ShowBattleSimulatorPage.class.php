@@ -59,22 +59,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 
 		$alwaysVisible = $pricelist === null ? null : ShowTechtreePage::resolveAlwaysVisibleElements($pricelist);
 
-		$presentIds = array();
-		foreach ($battleInput as $slot) {
-			if (!is_array($slot)) {
-				continue;
-			}
-			foreach ($slot as $side) {
-				if (!is_array($side)) {
-					continue;
-				}
-				foreach ($side as $id => $count) {
-					if (is_numeric($count) && (float) $count > 0) {
-						$presentIds[(int) $id] = true;
-					}
-				}
-			}
-		}
+		$presentIds = array_fill_keys(self::presentIds($battleInput), true);
 
 		// $hiddenIds (the Corsair units while their module is off) leave the lists, unless the fight brings some.
 		$hidden = array_diff($hiddenIds, array_keys($presentIds));
@@ -122,6 +107,28 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			'fleet' => $fleetList,
 			'defense' => $defensiveList,
 		);
+	}
+
+	/** @return int[] the units the fight holds (count above 0), on either side of any slot. */
+	public static function presentIds(array $battleInput): array
+	{
+		$ids = array();
+		foreach ($battleInput as $slot) {
+			if (!is_array($slot)) {
+				continue;
+			}
+			foreach ($slot as $side) {
+				if (!is_array($side)) {
+					continue;
+				}
+				foreach ($side as $id => $count) {
+					if (is_numeric($count) && (float) $count > 0) {
+						$ids[(int) $id] = (int) $id;
+					}
+				}
+			}
+		}
+		return array_values($ids);
 	}
 
 	/** Highest combat or cargo bonus a fleet of the simulator takes, in %. */
@@ -491,7 +498,8 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 	}
 
 	/** Report fleets retain their slot even when all ships of a type disappeared. */
-	public static function replay(array $report, array $allowed): array
+	/** $carries: per carrier id, the ships each one brings ([carried id => count]). */
+	public static function replay(array $report, array $allowed, array $carries = []): array
 	{
 		$rounds = $report['rounds'];
 		$last = end($rounds);
@@ -504,8 +512,18 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 				$real['coords'][$name][$slot] = array_map('intval', array_slice($player['koords'] ?? [], 0, 3));
 				foreach ($fleet['ships'] as $id => $entry) {
 					if (!in_array($id, $allowed)) continue;
-					$real['sent'][$name][$slot][$id] = $slots[$slot][$side][$id] = (int)$entry[0];
+					$real['sent'][$name][$slot][$id] = (int)$entry[0];
+					$slots[$slot][$side][$id] = (int)$entry[0];
 					$real[$name][$slot][$id] = (int)($last[$name][$slot]['ships'][$id][0] ?? 0);
+				}
+				// The simulator brings the carried ships back with their carrier: count only the ones fought on their own.
+				foreach ($fleet['ships'] as $id => $entry) {
+					if (!isset($carries[$id]) || !in_array($id, $allowed)) continue;
+					foreach ($carries[$id] as $carried => $k) {
+						if (!isset($slots[$slot][$side][$carried])) continue;
+						$slots[$slot][$side][$carried] = max(0, $slots[$slot][$side][$carried] - (int)$k * (int)$entry[0]);
+						if (!$slots[$slot][$side][$carried]) unset($slots[$slot][$side][$carried]);
+					}
 				}
 			}
 		}
@@ -520,7 +538,9 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		$Slots = max(1, HTTP::_GP('slots', 1));
 		$dock = [];
 		foreach ([109,110,111] as $id) $dock[$id] = (int)$USER[$resource[$id]];
-		foreach (self::active($reslist['fleet']) as $id) {
+		// Units out of the season count too when this planet really holds some.
+		$held = array_values(array_filter(array_merge($reslist['fleet'], $reslist['defense']), static fn($id) => (int)($PLANET[$resource[$id]] ?? 0) > 0));
+		foreach (self::active($reslist['fleet'], $held) as $id) {
 			if (FleetFunctions::GetFleetMaxSpeed($id, $USER) > 0) $dock[$id] = (int)$PLANET[$resource[$id]];
 		}
 		$BattleArray = HTTP::_GP('battleinput', []) ?: [[$dock]];
@@ -532,8 +552,8 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		$dock['cargo'] = round(100 * (float)($USER['factor']['ShipStorage'] ?? 0), 2) + 0;
 		// "Ma défense": everything on this planet, ships that cannot fly included, and its resources.
 		$dock['defence'] = [];
-		foreach (self::active(array_merge($reslist['fleet'], $reslist['defense'])) as $id) {
-			if ((int)($PLANET[$resource[$id]] ?? 0) > 0) $dock['defence'][$id] = (int)$PLANET[$resource[$id]];
+		foreach ($held as $id) {
+			$dock['defence'][$id] = (int)$PLANET[$resource[$id]];
 		}
 		foreach ([901,902,903] as $id) $dock['defence'][$id] = (int)floor((float)$PLANET[$resource[$id]]);
 		$battleCargo = [];
@@ -565,7 +585,8 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		$missing = [];
 		$notice = $rid = $noticeName = '';
 		$owner = (int)$USER['id'];
-		$allowed = self::active(array_merge($reslist['fleet'], $reslist['defense']));
+		// A report, a replay or a pasted spy report keeps every unit it holds, staff-only ones included.
+		$allowed = array_merge($reslist['fleet'], $reslist['defense']);
 		// "Ancien simulateur" (settings): the former page, one fight straight to its report. Replays keep the series.
 		$old = !empty($USER['oldSimulator']) && $link === '';
 		$date = static fn($time) => _date($LNG['sim_tools']['format'], $time, $USER['timezone']);
@@ -575,7 +596,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			$report = isset($match[1]) ? ShowRaportPage::visibleReport($match[1], $USER) : null;
 			if (!empty($report['rounds'][0])) {
 				$rid = $match[1];
-				[$initial, $real] = self::replay($report, $allowed);
+				[$initial, $real] = self::replay($report, $allowed, array_filter(array_map(static fn($u) => $u['carries'] ?? null, CombatEngine::simulatorData()['units'])));
 				if (empty($_POST['battleinput'])) $BattleArray = $initial;
 				$Slots = max($Slots, count($initial));
 				$target = array_map('intval', array_slice($report['koords'], 0, 3));
@@ -653,14 +674,24 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			(array) ($requirementsAny ?? array()),
 			Corsairs::hiddenElements()
 		);
-		$fleetList = self::active($visibleUnits['fleet']);
-		$defensiveList = self::active($visibleUnits['defense']);
+		// Units out of the season: listed when the fight holds some, else behind "Tous les vaisseaux".
+		$present = self::presentIds($BattleArray);
+		$fleetList = self::active($visibleUnits['fleet'], $present);
+		$defensiveList = self::active($visibleUnits['defense'], $present);
+		$offSeason = [];
+		foreach (['fleet' => &$fleetList, 'defense' => &$defensiveList] as $group => &$list) {
+			$extra = array_diff($group === 'fleet' ? ShowTechtreePage::orderFleet($reslist['fleet']) : $reslist['defense'], $list, self::active($reslist[$group]), Corsairs::hiddenElements());
+			foreach ($extra as $id) $offSeason[(int)$id] = true;
+			$list = array_values(array_merge($list, array_map('intval', $extra)));
+		}
+		unset($list);
 
 		// Rows of the form: the ships by class in the game's order, then the units that cannot attack.
 		$classes = $LNG['bs_page']['class'];
 		$unitGroups = [];
 		foreach ($fleetList as $id) {
 			$class = ShowTechtreePage::listedShipClass($id, (array) $pricelist);
+			if (isset($offSeason[$id])) continue;
 			$last = array_key_last($unitGroups);
 			if ($last === null || $unitGroups[$last]['class'] !== $class) {
 				$unitGroups[] = ['class' => $class, 'label' => $classes[$class] ?? $LNG['sim_tools']['fleet'], 'static' => false, 'ids' => []];
@@ -668,8 +699,13 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			}
 			$unitGroups[$last]['ids'][] = $id;
 		}
-		$orbital = array_values(array_intersect($defensiveList, self::ORBITAL_SHIP_IDS));
-		$defence = array_values(array_diff($defensiveList, self::ORBITAL_SHIP_IDS));
+		// Units out of the season sit in one group, shown by the « Tous les vaisseaux » toggle.
+		$offDefence = array_values(array_filter($defensiveList, fn($id) => isset($offSeason[$id])));
+		$disabled = array_merge(array_values(array_filter($fleetList, fn($id) => isset($offSeason[$id]))), $offDefence);
+		if ($disabled) $unitGroups[] = ['class' => -1, 'label' => $LNG['bs_page']['disabled'], 'static' => false, 'planetOnly' => array_fill_keys($offDefence, true), 'ids' => $disabled];
+		$seasonDefence = array_diff($defensiveList, $offDefence);
+		$orbital = array_values(array_intersect($seasonDefence, self::ORBITAL_SHIP_IDS));
+		$defence = array_values(array_diff($seasonDefence, self::ORBITAL_SHIP_IDS));
 		if ($orbital) $unitGroups[] = ['class' => 3, 'label' => $classes[3], 'static' => true, 'ids' => $orbital];
 		if ($defence) $unitGroups[] = ['class' => 0, 'label' => $LNG['bs_page']['defense'], 'static' => true, 'ids' => $defence];
 
@@ -689,6 +725,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 			'battlebonus'	=> $battleBonus,
 			'battlecargo'	=> $battleCargo,
 			'unitGroups'	=> $unitGroups,
+			'offSeason'		=> $offSeason,
 			'fleetList'		=> $fleetList,
 			'defensiveList'	=> $defensiveList,
 		));

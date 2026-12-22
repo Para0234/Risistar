@@ -484,6 +484,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 				'rows'		=> $rows,
 				'empty'		=> $classId === 200 ? $LNG['spy_cards_no_fleet'] : ($classId === 400 ? $LNG['spy_cards_no_defense'] : $LNG['spy_cards_nothing']),
 				'level'		=> $classId === 0 || $classId === 100,
+				'flyTime'	=> $classId === 100 && $seen ? SpyReportStore::flyTime($payload) : '',
 			);
 		}
 		return $sections;
@@ -588,9 +589,11 @@ class ShowSpyReportsPage extends AbstractGamePage
 				);
 			}
 
+			$flyTimes = $classId === 100 ? array_map(static fn($payload) => isset($payload[100]) ? SpyReportStore::flyTime($payload) : null, $payloads) : array();
 			$sections[] = array(
 				'classID'	=> $classId,
 				'rows'		=> $rows,
+				'flyTimes'	=> array_filter($flyTimes) ? $flyTimes : array(),
 			);
 		}
 
@@ -949,7 +952,7 @@ class ShowSpyReportsPage extends AbstractGamePage
 	{
 		$parts = array();
 		foreach ($payload as $classId => $elements) {
-			if ($classId === SpyReportStore::COMBAT_BONUS || $classId === SpyReportStore::ACTIVITY) {
+			if ($classId === SpyReportStore::COMBAT_BONUS || $classId === SpyReportStore::ACTIVITY || $classId === SpyReportStore::FLY_TIME) {
 				continue;
 			}
 			foreach ($elements as $elementId => $amount) {

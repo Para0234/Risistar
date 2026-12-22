@@ -168,7 +168,9 @@ select {
 	color:#999
 }
 
-.galaxy-short-banned {
+.galaxy-short-banned,
+.galaxy-username-banned,
+.stats-name .is-banned {
 	text-decoration:line-through
 }
 

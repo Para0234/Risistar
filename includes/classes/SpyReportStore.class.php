@@ -7,6 +7,15 @@ class SpyReportStore
 	/** Pseudo section of a payload: the target's combat bonuses in %, by tech. Stored only with the research. */
 	public const COMBAT_BONUS = 101;
 	public const COMBAT_FACTORS = array(109 => 'Attack', 110 => 'Defensive', 111 => 'Shield');
+	/** Pseudo section of a payload: the target's flight time bonus in % (below 0: shorter flights). Stored only with the research, when not 0. */
+	public const FLY_TIME = 103;
+
+	/** "−20 %" or "+10 %" of the target's flight time, '' when the report did not see one. */
+	public static function flyTime(array $payload): string
+	{
+		$bonus = (float) ($payload[self::FLY_TIME][0] ?? 0);
+		return $bonus ? ($bonus < 0 ? '−' : '+') . str_replace('.', ',', (string) (0 + round(abs($bonus), 2))) . ' %' : '';
+	}
 
 	/**
 	 * Combat bonus in % of 109, 110 and 111, or null when the report did not see them.

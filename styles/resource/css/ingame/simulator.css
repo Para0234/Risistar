@@ -282,3 +282,7 @@
 .sim .sim-scroll[data-table] td:not(:first-child){white-space:nowrap}
 .sim .sim-scroll[data-table] th{white-space:normal;overflow-wrap:normal}
 @media (max-width:600px){.sim-paste{flex-direction:column;align-items:stretch}.sim-paste .btn{align-self:flex-end}}
+
+/* "Tous les vaisseaux": a quiet switch, the units out of the season stay out of the way. */
+.sim-tools-row .sim-all{opacity:.6;font-size:.9em;}
+.sim-tools-row .sim-all:hover,.sim-tools-row .sim-all:focus-within{opacity:1;}

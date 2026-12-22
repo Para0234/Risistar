@@ -407,6 +407,7 @@ $LNG['spy_activity']							= 'Activité';
 $LNG['spy_activity_under']					= '< %d min';
 $LNG['spy_activity_over']					= '> %d min';
 $LNG['spy_bonus_total']						= 'Total %s';
+$LNG['spy_fly_time']						= 'Durée de vol des flottes';
 $LNG['spy_cards_pts']						= 'pts';
 $LNG['spy_cards_counter']					= '%d %%';
 $LNG['spy_cards_counter_title']				= 'Contre-espionnage : ';
@@ -1359,7 +1360,8 @@ $LNG['bs_series'] = [
 $LNG['bs_page'] = [
     'loadSpy' => 'Charger le dernier espionnage', 'spied' => 'Espionnage du %s',
     'unseen' => [900 => 'ressources non vues', 100 => 'recherches non vues', 200 => 'flotte non vue', 400 => 'défenses non vues'],
-    'search' => 'Chercher une unité', 'present' => 'Seulement les unités présentes', 'open' => 'Tout déplier', 'shut' => 'Tout replier',
+    'search' => 'Chercher une unité', 'present' => 'Seulement les unités présentes', 'allUnits' => 'Tous les vaisseaux',
+    'disabled' => 'Désactivés', 'open' => 'Tout déplier', 'shut' => 'Tout replier',
     'fleet' => 'Flotte %d', 'ally' => 'Allié %d', 'planet' => 'Planète', 'moon' => 'Lune',
     'addFleet' => 'Ajouter une flotte', 'addAlly' => 'Ajouter un allié', 'clear' => 'Vider', 'dockDefence' => 'Ma défense',
     'tech' => 'Technologies', 'cargo' => 'Fret', 'defense' => 'Défenses',

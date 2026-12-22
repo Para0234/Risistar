@@ -41,6 +41,7 @@
 			</div>
 			<div class="fstep2-col-planets">
 				Planètes actuelles : <strong{if $colonizeInfo.atLimit} class="is-limit"{/if}>{$colonizeInfo.current} / {$colonizeInfo.max}</strong>
+				{if $colonizeInfo.astro} · {$LNG.tech.124} requise : <strong{if $colonizeInfo.astroMissing} class="is-limit"{/if}>{$colonizeInfo.astro}</strong>{/if}
 			</div>
 		</div>
 		{/if}

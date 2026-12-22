@@ -96,7 +96,20 @@
                 if (slot !== '0' && !Object.keys(fleets[slot].unit).length) delete fleets[slot];
             }
         }
-        return {input, resources, data, storage: Object.keys(cargo).length ? cargo : storage, count: quick ? 1 : count.valueAsNumber};
+        // The fleets as typed: the ones to send and fuel. The fight gets the ships carriers bring.
+        const sent = structuredClone(input.attackers);
+        for (const fleets of [input.attackers, input.defenders]) {
+            // Carriers bring their ships into the fight; containers (shipclass 1001) open and leave it.
+            for (const {unit} of Object.values(fleets)) {
+                for (const [id, n] of Object.entries({...unit})) {
+                    const carrier = data.units[id];
+                    if (!carrier?.carries) continue;
+                    for (const [carried, k] of Object.entries(carrier.carries)) unit[carried] = (unit[carried] || 0) + k * n;
+                    if (carrier.shipclass === 1001) delete unit[id];
+                }
+            }
+        }
+        return {input, sent, resources, data, storage: Object.keys(cargo).length ? cargo : storage, count: quick ? 1 : count.valueAsNumber};
     }
 
     // Hover on a tech: its share, the bonus and the total, as the battle report shows it.
@@ -242,8 +255,8 @@
         try {
             job = readForm();
             job.time = new Date().toLocaleString("fr-FR");
-            const simulatedFleets = window.simForm.attackChoices(job.input.attackers);
-            job.fuel = await consumption(job.input.attackers);
+            const simulatedFleets = window.simForm.attackChoices(job.sent);
+            job.fuel = await consumption(job.sent);
             worker = new Worker(workerUrl);
             worker.onerror = worker.onmessageerror = fail;
             worker.onmessage = ({data: s}) => {
