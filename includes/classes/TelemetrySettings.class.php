@@ -16,7 +16,7 @@ final class TelemetrySettings
 		'suspend_mb' => ['collection', 1400, 200, 20000, 'mb'],
 		'actions_days' => ['collection', 7, 1, 90, 'days'],
 		'actions_keep' => ['collection', 5000, 100, 50000, 'actions'],
-		'network_hours' => ['collection', 72, 1, 2160, 'hours'],
+		'network_hours' => ['collection', 168, 1, 2160, 'hours'],
 		'activity_days' => ['activity', 7, 2, 90, 'days'],
 		'activity_hours' => ['activity', 20, 1, 24, 'hours_day'],
 		'activity_min_days' => ['activity', 4, 1, 90, 'days'],

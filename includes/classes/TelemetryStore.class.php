@@ -143,7 +143,9 @@ class TelemetryStore
 			$key = $event['universe'] . ':' . $event['actor'] . ':' . $day;
 			$days[$key] ??= ['universe' => $event['universe'], 'actor' => $event['actor'], 'day' => $day, 'windows' => [], 'actions' => [], 'requests' => [], 'hours' => []];
 			if ($event['interactive']) {
-				$days[$key]['windows'][] = [$event['at'], $event['at']];
+				$days[$key]['windows'][] = isset($event['ip']) || isset($event['client'])
+					? [$event['at'], $event['at'], TelemetryActivity::connection($day, $event['ip'] ?? '', $event['forwarded'] ?? '', $event['client'] ?? '')]
+					: [$event['at'], $event['at']];
 			}
 			// Per hour: keep-alive loads, planet switches and alliance views among them, and everything else.
 			// The shortest and longest wait between requests are added when the day is saved.
@@ -445,6 +447,15 @@ class TelemetryStore
 			FROM %%TELEMETRY_NETWORK%% WHERE universe=? AND actor=? AND day>=? AND last_at>=? AND client LIKE ?
 			GROUP BY client ORDER BY first_at',
 			[$universe, $actor, gmdate('Y-m-d', $from), $from, PlayerTelemetry::RAW_CLIENT . '%']
+		)->fetchAll(PDO::FETCH_ASSOC);
+	}
+
+	/** Connections still kept since $from, one row per UTC day: they name the activity coloured by connection. */
+	public function connections(int $universe, int $actor, int $from): array
+	{
+		return $this->query(
+			'SELECT DISTINCT day,ip,forwarded_ip,client FROM %%TELEMETRY_NETWORK%% WHERE universe=? AND actor=? AND day>=?',
+			[$universe, $actor, gmdate('Y-m-d', $from)]
 		)->fetchAll(PDO::FETCH_ASSOC);
 	}
 

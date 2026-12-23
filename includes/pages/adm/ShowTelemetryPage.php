@@ -284,6 +284,7 @@ function telemetryAccount(
 	}
 	$period = telemetryPeriod();
 	$from = telemetryPeriodStart($timezone, $now, $period);
+	$colors = [];
 	$account = [
 		'id' => $actor,
 		'other' => $other,
@@ -310,7 +311,9 @@ function telemetryAccount(
 			}
 		}
 		arsort($player['pageCounts']);
-		$player['activity'] = $view->activity($store->daily($universe, $accountId, $from), $from, $now, (int) $player['register_time']);
+		$daily = $store->daily($universe, $accountId, $from);
+		$player['activity'] = $view->activity($daily, $from, $now, (int) $player['register_time']);
+		$player['connections'] = $view->connectionDays($daily, $store->connections($universe, $accountId, $from), $from, $now, $colors);
 		$player['sends'] = $counts['fleet.send'] ?? 0;
 		$player['recalls'] = $counts['fleet.recall'] ?? 0;
 		$player['reads'] = $counts['galaxy.view'] ?? 0;
@@ -334,9 +337,11 @@ function telemetryAccount(
 	$account['days'] = [];
 	foreach (array_keys($account['players'][0]['activity']['days']) as $date) {
 		foreach ($account['players'] as $player) {
-			$account['days'][] = ['actor' => $player['id'], 'name' => $player['username']] + $player['activity']['days'][$date];
+			$account['days'][] = ['actor' => $player['id'], 'name' => $player['username'],
+				'connections' => $player['connections'][$date] ?? []] + $player['activity']['days'][$date];
 		}
 	}
+	$account['connections'] = TelemetryPresentation::connectionLegend($colors);
 	$account['events'] = array_reverse($view->timeline($account['events']));
 	$account['journal'] = telemetryJournal($store, $view, $universe, $account, $timezone, $from, $now);
 	return $account;

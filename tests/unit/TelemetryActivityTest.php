@@ -11,6 +11,17 @@ class TelemetryActivityTest extends UnitTestCase
         require_once self::rootPath() . 'includes/classes/TelemetryActivity.class.php';
     }
 
+    public function testConnectionsMergeApartButCountOnceTogether(): void
+    {
+        $at = strtotime('2026-09-18 14:00 UTC');
+        $daily = [['windows' => json_encode(TelemetryActivity::merge([
+            [$at, $at, 'pc'], [$at + 120, $at + 120, 'phone'], [$at + 240, $at + 240, 'pc'], [$at + 2000, $at + 2000],
+        ]))]];
+
+        $this->assertSame([[$at, $at + 240, 'pc'], [$at + 120, $at + 120, 'phone']], TelemetryActivity::connectionWindows($daily));
+        $this->assertSame([[$at, $at + 240], [$at + 2000, $at + 2000]], TelemetryActivity::windows($daily));
+    }
+
     public function testOneActionCountsAsOneMinute(): void
     {
         $at = strtotime('2026-09-18 14:00 UTC');

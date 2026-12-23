@@ -38,6 +38,18 @@
 .telemetry a {color:#a9d5ff}
 .telemetry .timezone-form {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
 .telemetry .legend {font-size:12px;color:#c7d5e5}
+.telemetry .daily-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.telemetry .by-connection {display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#c7d5e5;cursor:pointer;user-select:none}
+.telemetry .by-connection input {appearance:none;width:26px;height:14px;border-radius:7px;background:#ffffff26;position:relative;margin:0;cursor:pointer;transition:background .15s}
+.telemetry .by-connection input:after {content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#c7d5e5;transition:left .15s}
+.telemetry .by-connection input:checked {background:#6fa8ff}
+.telemetry .by-connection input:checked:after {left:14px;background:#fff}
+.telemetry .bit.net,.telemetry .net-legend {display:none}
+.telemetry .panel:has(.by-connection input:checked) .bit.net {display:block}
+.telemetry .panel:has(.by-connection input:checked) .net-legend {display:flex}
+.telemetry .panel:has(.by-connection input:checked) .legend {display:none}
+.telemetry .net-legend {flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#c7d5e5}
+.telemetry .net-legend i {display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:middle;border-radius:2px}
 .telemetry .legend:before {content:"";display:inline-block;width:12px;height:12px;background:#73cba6;margin-right:6px;vertical-align:middle}
 .telemetry small {display:block;color:#bbb}
 .telemetry textarea {width:95%;min-height:80px}
@@ -152,17 +164,19 @@
 <tr><th>{$LNG.telemetry_ui_total_time}</th>{foreach $telemetryAccount.players as $player}<td>{$player.activity.total|escape}</td>{/foreach}</tr>
 <tr><th>{$LNG.telemetry_ui_last_interaction}</th>{foreach $telemetryAccount.players as $player}<td>{$player.activity.last_activity|escape}</td>{/foreach}</tr>
 </tbody></table>
-<h3>{$LNG.telemetry_ui_activity_daily}</h3>
+<div class="daily-heading"><h3>{$LNG.telemetry_ui_activity_daily}</h3>{if $telemetryAccount.connections}<label class="by-connection"><input type="checkbox">{$LNG.telemetry_ui_by_connection}</label>{/if}</div>
 <div class="scroll">
 <table class="heatmap"><thead><tr><th>{$LNG.telemetry_ui_day}</th><th><div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24 h</span></div></th><th>{$LNG.telemetry_ui_active_time}</th></tr></thead><tbody>
 {foreach $telemetryAccount.days as $day}
 <tr {if $day.actor==$telemetryAccount.id}class="new-day"{/if}><th>{$day.day|escape}{if $telemetryAccount.other}<small>{$day.name|escape}</small>{/if}</th><td><div class="heat" role="img" aria-label="{$day.name|escape}, {$day.day|escape} : {$day.duration|escape}">
 {foreach $day.bars as $bar}<span class="bit" style="left:{$bar.start}%;width:{$bar.width}%" title="{$bar.date|escape}"></span>{/foreach}
+{foreach $day.connections as $bar}<span class="bit net" style="left:{$bar.start}%;width:{$bar.width}%;{$bar.paint}" title="{$bar.title|escape}"></span>{/foreach}
 </div></td><td>{$day.duration|escape}</td></tr>
 {/foreach}
 </tbody></table>
 </div>
 <span class="legend">{$LNG.telemetry_ui_estimated_activity}</span>
+{if $telemetryAccount.connections}<div class="net-legend">{foreach $telemetryAccount.connections as $connection}<span><i style="{$connection.paint}"></i>{$connection.label|escape}</span>{/foreach}</div>{/if}
 <details><summary>{$LNG.telemetry_ui_windows}</summary>
 <table><thead><tr><th>{$LNG.telemetry_ui_day}</th>{if $telemetryAccount.other}<th>{$LNG.telemetry_ui_account}</th>{/if}<th>{$LNG.telemetry_ui_times}</th><th>{$LNG.telemetry_ui_duration}</th></tr></thead><tbody>
 {foreach $telemetryAccount.days as $day}{foreach $day.windows as $window}<tr><td>{$day.day|escape}</td>{if $telemetryAccount.other}<td>{$day.name|escape}</td>{/if}<td>{$window.range|escape}</td><td>{$window.duration|escape}</td></tr>{/foreach}{/foreach}
