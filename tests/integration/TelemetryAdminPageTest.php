@@ -168,7 +168,8 @@ class TelemetryAdminPageTest extends TelemetryTestCase
     {
         $now = 1704110400;
         $events = [];
-        for ($i = 1; $i <= 51; $i++) {
+        $total = TelemetryStore::JOURNAL_SIZE + 1;
+        for ($i = 1; $i <= $total; $i++) {
             $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
         }
         $events[] = $this->event(900001, $now, 'login');
@@ -182,12 +183,23 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         try {
             $_GET = ['family' => 'social', 'from' => '2024-01-01', 'to' => '2024-01-01'];
             $first = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
-            $this->assertSame(range(51, 2), array_map('intval', array_column($first['rows'], 'ref')));
+            $this->assertSame(range($total, 2), array_map('intval', array_column($first['rows'], 'ref')));
             $_GET['before_action'] = $first['next'];
             $last = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
             $this->assertCount(1, $last['rows']);
             $this->assertSame(1, (int) $last['rows'][0]['ref']);
             $this->assertNull($last['next']);
+
+            // Page loads only show when asked for.
+            $this->store->write([$this->event(900001, $now, 'reload', 0, ['page' => 'overview'])]);
+            $count = function (string $family) use ($view, $zone, $now): array {
+                $_GET = ['family' => $family, 'from' => '2024-01-01T12:59', 'to' => '2024-01-01T13:00', 'before_action' => PHP_INT_MAX];
+                $rows = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal']['rows'];
+                return [$rows[0]['kind'], count(array_filter(array_column($rows, 'view')))];
+            };
+            $this->assertSame(['login', 0], $count(''));
+            $this->assertSame(['reload', 1], $count(TelemetryStore::VIEWS));
+            $this->assertSame(['reload', 1], $count(TelemetryStore::ALL));
 
             // The last minute is searched whole.
             $this->store->write([$this->event(900001, $now + 59, 'login'), $this->event(900001, $now + 60, 'login')]);

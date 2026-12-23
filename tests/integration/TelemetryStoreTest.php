@@ -65,6 +65,31 @@ class TelemetryStoreTest extends TelemetryTestCase
         $this->assertSame($now - 172800, (int) $rows[0]['at']);
     }
 
+    public function testPageLoadsNeverPushTheActionsOutOfTheJournal(): void
+    {
+        $now = 1704110400;
+        $events = [$this->event(900001, $now, 'login')];
+        for ($i = 0; $i < TelemetrySettings::VIEWS_KEEP + 5; $i++) {
+            $events[] = $this->event(900001, $now + $i, 'reload', 0, ['page' => 'overview']);
+        }
+        for ($i = 0; $i < 101; $i++) {
+            $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
+        }
+        foreach (array_chunk($events, 2000) as $batch) {
+            $this->store->write($batch);
+        }
+
+        $this->store->maintenance(21, 72, $now, [1 => ['actions_keep' => 102] + $this->settings]);
+
+        $kept = $this->store->query('SELECT kind,COUNT(*),MIN(at) FROM %%TELEMETRY_ACTIONS%% WHERE actor=? GROUP BY kind ORDER BY kind',
+            [900001])->fetchAll(\PDO::FETCH_NUM);
+        $this->assertEquals([
+            [TelemetryStore::ACTIONS['message.send'][0], 101, $now],
+            [TelemetryStore::ACTIONS['login'][0], 1, $now],
+            [TelemetryStore::ACTIONS['reload'][0], TelemetrySettings::VIEWS_KEEP, $now + 5],
+        ], $kept);
+    }
+
     public function testSharedDatabaseUsesItsOwnConnectionOutsideGameTransactions(): void
     {
         require (defined('DATABASE_CONFIG_FILE') ? DATABASE_CONFIG_FILE : ROOT_PATH . 'includes/config.php');

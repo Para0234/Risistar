@@ -434,7 +434,8 @@ final class TelemetryPresentation
 		global $LNG;
 		$kind = $row['kind'];
 		$family = TelemetryStore::ACTIONS[$kind][1] ?? '';
-		$parts = [$LNG['telemetry_action_' . $kind] ?? $kind];
+		$isView = $family === TelemetryStore::VIEWS;
+		$parts = [$isView ? self::page($kind === 'galaxy.view' ? 'galaxy' : (string) $row['data']) : $LNG['telemetry_action_' . $kind] ?? $kind];
 		$element = $row['element'];
 		$name = static fn($id) => $LNG['tech'][$id] ?? '#' . $id;
 		$quantity = static fn($id, $amount) => pretty_number($amount, floor($amount) == $amount ? 0 : 2) . ' ' . $name($id);
@@ -456,7 +457,11 @@ final class TelemetryPresentation
 		} elseif ($row['planet']) {
 			$parts[] = $row['place'] ?? ($LNG['telemetry_planet'] ?? '') . ' #' . $row['planet'];
 		}
-		if ($family === 'fleet' && $element) {
+		if ($isView) {
+			if (isset($LNG['telemetry_action_' . $kind])) {
+				$parts[] = sprintf($LNG['telemetry_action_' . $kind], $row['data']);
+			}
+		} elseif ($family === 'fleet' && $element) {
 			$parts[] = $LNG['type_mission_' . $element] ?? '#' . $element;
 		} elseif ($kind === 'trade.exchange') {
 			[$received, $cost] = json_decode($row['data'], true);

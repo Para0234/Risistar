@@ -13,6 +13,7 @@ class TelemetryStore
 	}
 
 	public const PAGE_SIZE = 50;
+	public const JOURNAL_SIZE = 100;
 
 	private const EVENT_COLUMNS = ['universe', 'actor', 'target', 'pair_a', 'pair_b', 'at', 'kind', 'data'];
 	// Persisted codes must stay stable. Each entry gives the code and the admin filter.
@@ -62,7 +63,16 @@ class TelemetryStore
 		'planet.rename' => [147, 'account'],
 		'planet.abandon' => [148, 'account'],
 		'login' => [161, 'login'],
+		// Page loads: activity without an action.
+		'interaction' => [181, self::VIEWS],
+		'reload' => [182, self::VIEWS],
+		'planet.switch' => [183, self::VIEWS],
+		'alliance.view' => [184, self::VIEWS],
+		'passive' => [185, self::VIEWS],
+		'galaxy.view' => [186, self::VIEWS],
 	];
+	public const VIEWS = 'views';
+	public const ALL = 'all';
 	private const EVIDENCE_KINDS = ['delivery', 'combat'];
 	// Loads that keep the planet activity (*) alive or watch fleets, without playing.
 	private const KEEP_ALIVE_KINDS = ['reload', 'planet.switch', 'alliance.view', 'passive'];
@@ -128,6 +138,7 @@ class TelemetryStore
 		$network = [];
 		$rows = [];
 		$actions = [];
+		$pages = [];
 		foreach ($events as $event) {
 			if (in_array($event['kind'], self::EVIDENCE_KINDS, true)) {
 				$rows[] = $event;
@@ -142,9 +153,20 @@ class TelemetryStore
 				$data['data'] = $connection;
 			}
 			if (empty($event['skip_journal']) && isset(self::ACTIONS[$event['kind']])) {
-				array_push($actions, $event['universe'], $event['actor'], $event['at'], self::ACTIONS[$event['kind']][0],
-					$data['planet'] ?? 0, $event['target'], $data['ref'] ?? $data['fleet'] ?? 0,
-					$data['element'] ?? 0, $data['amount'] ?? 0, $data['data'] ?? null);
+				[$code, $family] = self::ACTIONS[$event['kind']];
+				$page = $event['request_id'] . ':' . $event['actor'];
+				if ($event['kind'] === 'galaxy.view' && isset($pages[$page])) {
+					// The system shown completes the line of its page.
+					$actions[$pages[$page]]['kind'] = $code;
+					$actions[$pages[$page]]['data'] = $data['data'] ?? null;
+				} else {
+					$actions[] = ['universe' => $event['universe'], 'actor' => $event['actor'], 'at' => $event['at'], 'kind' => $code,
+						'planet' => $data['planet'] ?? 0, 'target' => $event['target'], 'ref' => $data['ref'] ?? $data['fleet'] ?? 0,
+						'element' => $data['element'] ?? 0, 'amount' => $data['amount'] ?? 0, 'data' => $data['data'] ?? $data['page'] ?? null];
+					if ($family === self::VIEWS) {
+						$pages[$page] = array_key_last($actions);
+					}
+				}
 			}
 			$key = $event['universe'] . ':' . $event['actor'] . ':' . $day;
 			$days[$key] ??= ['universe' => $event['universe'], 'actor' => $event['actor'], 'day' => $day, 'windows' => [], 'actions' => [], 'requests' => [], 'hours' => []];
@@ -196,7 +218,8 @@ class TelemetryStore
 				$this->insertEvents($rows);
 				if ($actions) {
 					$this->query('INSERT INTO %%TELEMETRY_ACTIONS%% (universe,actor,at,kind,planet,target,ref,element,amount,data)
-						VALUES ' . implode(',', array_fill(0, intdiv(count($actions), 10), '(?,?,?,?,?,?,?,?,?,?)')), $actions);
+						VALUES ' . implode(',', array_fill(0, count($actions), '(?,?,?,?,?,?,?,?,?,?)')),
+						array_merge(...array_map('array_values', $actions)));
 				}
 				foreach ($network as $address) {
 					$this->addNetwork($address);
@@ -353,6 +376,7 @@ class TelemetryStore
 		return $totals;
 	}
 
+	/** One family of the journal, every action without the page loads (''), or both (ALL). */
 	public function actions(int $universe, int $actor, int $from, int $to, int $before, string $family): array
 	{
 		$kinds = [];
@@ -363,14 +387,23 @@ class TelemetryStore
 				$kinds[] = $code;
 			}
 		}
-		$filter = $kinds ? ' AND kind IN (' . implode(',', $kinds) . ')' : '';
+		$filter = match ($family) {
+			self::ALL => '',
+			'' => ' AND kind NOT IN (' . self::viewCodes() . ')',
+			default => ' AND kind IN (' . implode(',', $kinds) . ')',
+		};
 		$rows = $this->query('SELECT * FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=? AND id<?
-			AND at BETWEEN ? AND ?' . $filter . ' ORDER BY id DESC LIMIT ' . (self::PAGE_SIZE + 1),
+			AND at BETWEEN ? AND ?' . $filter . ' ORDER BY id DESC LIMIT ' . (self::JOURNAL_SIZE + 1),
 			[$universe, $actor, $before, $from, $to])->fetchAll(PDO::FETCH_ASSOC);
 		foreach ($rows as &$row) {
 			$row['kind'] = $names[$row['kind']] ?? (string) $row['kind'];
 		}
 		return $rows;
+	}
+
+	private static function viewCodes(): string
+	{
+		return implode(',', array_column(array_filter(self::ACTIONS, static fn($action) => $action[1] === self::VIEWS), 0));
 	}
 
 	public function events(int $universe, int $actor, int $since, int $limit, ?int $other = null, bool $recent = false): array
@@ -589,11 +622,21 @@ class TelemetryStore
 			}
 			[$universe, $actor] = $next;
 			$keep = (int) ($settings[$universe]['actions_keep'] ?? $defaults['actions_keep']);
-			$boundary = $this->query('SELECT id FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=?
-				ORDER BY id DESC LIMIT 1 OFFSET ' . ($keep - 1), $next)->fetchColumn();
-			if ($boundary !== false) {
-				$remaining -= $this->query('DELETE FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=? AND id<?
-					ORDER BY id LIMIT ' . min(TelemetrySettings::CLEANUP_ROWS, $remaining), [$universe, $actor, $boundary])->rowCount();
+			// Page loads have their own cap, so they never push the actions out.
+			$caps = ['NOT IN' => $keep, 'IN' => TelemetrySettings::VIEWS_KEEP];
+			$nth = fn(string $kinds, int $offset) => $this->query('SELECT id FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=?'
+				. $kinds . ' ORDER BY id DESC LIMIT 1 OFFSET ' . $offset, $next)->fetchColumn();
+			// Few rows in all: the index alone tells that neither cap is reached.
+			if ($nth('', min($caps)) === false) {
+				continue;
+			}
+			foreach ($caps as $in => $cap) {
+				$kinds = ' AND kind ' . $in . ' (' . self::viewCodes() . ')';
+				$boundary = $nth($kinds, $cap - 1);
+				if ($boundary !== false && $remaining > 0) {
+					$remaining -= $this->query('DELETE FROM %%TELEMETRY_ACTIONS%% WHERE universe=? AND actor=? AND id<?' . $kinds . '
+						ORDER BY id LIMIT ' . min(TelemetrySettings::CLEANUP_ROWS, $remaining), [$universe, $actor, $boundary])->rowCount();
+				}
 			}
 		}
 		return ['actions_scan' => $scan, 'actions_account' => [$universe, $actor]];

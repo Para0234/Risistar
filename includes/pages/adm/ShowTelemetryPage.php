@@ -384,7 +384,7 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 	array $account, DateTimeZone $timezone, int $from, int $now): array
 {
 	global $LNG;
-	$families = [];
+	$families = [TelemetryStore::ALL => $LNG['telemetry_family_all']];
 	foreach (TelemetryStore::ACTIONS as [, $group]) {
 		$families[$group] = $LNG['telemetry_family_' . $group] ?? $group;
 	}
@@ -410,8 +410,8 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 		$rows = array_merge($rows, $store->actions($universe, $player['id'], $from, $to, $before, $family));
 	}
 	usort($rows, static fn($a, $b) => $b['id'] <=> $a['id']);
-	$more = count($rows) > TelemetryStore::PAGE_SIZE;
-	$rows = array_slice($rows, 0, TelemetryStore::PAGE_SIZE);
+	$more = count($rows) > TelemetryStore::JOURNAL_SIZE;
+	$rows = array_slice($rows, 0, TelemetryStore::JOURNAL_SIZE);
 	$refs = [];
 	foreach ($rows as $row) {
 		if (in_array($row['kind'], ['fleet.send', 'fleet.recall', 'fleet.invite'], true)) {
@@ -446,6 +446,7 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 			$row['connection'] = $connections[$row['data']] ?? $LNG['telemetry_ui_connection_expired'];
 			$row['paint'] = $paints[$row['connection']] ?? null;
 		}
+		$row['view'] = (TelemetryStore::ACTIONS[$row['kind']][1] ?? '') === TelemetryStore::VIEWS;
 		$row['line'] = $view->actionLine($row, $fleet);
 	}
 	unset($row);
@@ -553,7 +554,7 @@ function telemetryHealth(TelemetryPresentation $view, int $universe, array $sett
 		['label' => $LNG['telemetry_network_retention'], 'value' => $settings['network_hours'] . ' ' . $LNG['telemetry_unit_hours']],
 		['label' => $LNG['telemetry_activity_retention'], 'value' => TelemetrySettings::DAILY_DAYS . $days],
 		['label' => $LNG['telemetry_actions_retention'], 'value' => $settings['actions_days'] . $days . ' · '
-			. sprintf($LNG['telemetry_actions_cap'], pretty_number($settings['actions_keep']))],
+			. sprintf($LNG['telemetry_actions_cap'], pretty_number($settings['actions_keep']), pretty_number(TelemetrySettings::VIEWS_KEEP))],
 	];
 	if (!empty($health['failure'])) {
 		$failure = TelemetryPresentation::label($health['failure']);

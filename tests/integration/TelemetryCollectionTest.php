@@ -232,6 +232,29 @@ class TelemetryCollectionTest extends TelemetryTestCase
         $this->assertSame('1:6', $shown);
     }
 
+    public function testEveryPageLoadIsInTheJournal(): void
+    {
+        $GLOBALS['USER'] = ['id' => self::$senderId, 'universe' => 1];
+
+        $_REQUEST = ['page' => 'overview'];
+        $page = PlayerTelemetry::interaction(self::$senderId, 1, 5);
+        PlayerTelemetry::flush();
+        $this->resetCollector();
+        PlayerTelemetry::interaction(self::$senderId, 1, 5, $page);
+        PlayerTelemetry::flush();
+        $this->resetCollector();
+        // The galaxy and the system it shows are one line.
+        $_REQUEST = ['page' => 'galaxy'];
+        PlayerTelemetry::interaction(self::$senderId, 1, 5, $page);
+        PlayerTelemetry::galaxyView(1, 6, '1:5');
+        PlayerTelemetry::flush();
+
+        $rows = $this->store->actions(1, self::$senderId, 0, time(), PHP_INT_MAX, TelemetryStore::VIEWS);
+        $this->assertSame([['galaxy.view', '1:6'], ['reload', 'overview'], ['interaction', 'overview']],
+            array_map(static fn($row) => [$row['kind'], $row['data']], $rows));
+        $this->assertSame([5, 5, 5], array_map('intval', array_column($rows, 'planet')));
+    }
+
     public function testOtherSpellingOfTheSamePageIsAReload(): void
     {
         // game.php removes these characters before it opens the page.
