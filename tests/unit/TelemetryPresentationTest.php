@@ -72,6 +72,21 @@ class TelemetryPresentationTest extends UnitTestCase
         $this->assertSame($bars[0]['start'], $bars[1]['start'], 'Both actions happened at 02:15 local time.');
     }
 
+    public function testHourlyRowsSplitActivityAtEachHour(): void
+    {
+        $view = new TelemetryPresentation(new DateTimeZone('Europe/Paris'));
+        $from = strtotime('2026-12-22 00:00 Europe/Paris');
+        // 20:45 to 21:15, the final minute included.
+        $daily = [['windows' => json_encode([[$from + 20 * 3600 + 2700, $from + 21 * 3600 + 840]])]];
+
+        $rows = array_values($view->activity($daily, $from, $from + 86340, 0, true)['days']);
+
+        $this->assertCount(24, $rows);
+        $this->assertSame([20 => 900, 21 => 900], array_filter(array_column($rows, 'seconds')));
+        $this->assertSame([75.0, 25.0], [(float) $rows[20]['bars'][0]['start'], (float) $rows[20]['bars'][0]['width']]);
+        $this->assertSame([0.0, 25.0], [(float) $rows[21]['bars'][0]['start'], (float) $rows[21]['bars'][0]['width']]);
+    }
+
     public function testClientProfileIsStoredAsCodes(): void
     {
         $agent = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36';

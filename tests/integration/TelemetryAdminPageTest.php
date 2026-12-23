@@ -188,6 +188,12 @@ class TelemetryAdminPageTest extends TelemetryTestCase
             $this->assertCount(1, $last['rows']);
             $this->assertSame(1, (int) $last['rows'][0]['ref']);
             $this->assertNull($last['next']);
+
+            // The last minute is searched whole.
+            $this->store->write([$this->event(900001, $now + 59, 'login'), $this->event(900001, $now + 60, 'login')]);
+            $_GET = ['family' => 'login', 'from' => '2024-01-01T13:00', 'to' => '2024-01-01T13:00'];
+            $minute = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertSame([$now + 59, $now], array_map('intval', array_column($minute['rows'], 'at')));
         } finally {
             $_GET = $original;
         }

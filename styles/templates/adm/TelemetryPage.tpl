@@ -38,7 +38,7 @@
 .telemetry a {color:#a9d5ff}
 .telemetry .timezone-form {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
 .telemetry .legend {font-size:12px;color:#c7d5e5}
-.telemetry .daily-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.telemetry .daily-heading {display:flex;align-items:center;justify-content:space-between;gap:0 12px;flex-wrap:wrap}
 .telemetry .by-connection {display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#c7d5e5;cursor:pointer;user-select:none}
 .telemetry .by-connection input {appearance:none;width:26px;height:14px;border-radius:7px;background:#ffffff26;position:relative;margin:0;cursor:pointer;transition:background .15s}
 .telemetry .by-connection input:after {content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#c7d5e5;transition:left .15s}
@@ -49,7 +49,12 @@
 .telemetry .panel:has(.by-connection input:checked) .net-legend {display:flex}
 .telemetry .panel:has(.by-connection input:checked) .legend {display:none}
 .telemetry .net-legend {flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#c7d5e5}
-.telemetry .net-legend i {display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.telemetry .view {display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
+.telemetry .hourly th,.telemetry .hourly td {padding-top:3px;padding-bottom:3px}
+.telemetry .hourly .heat {height:18px}
+.telemetry .hourly .heat:after {background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(8.33333% - 1px),#ffffff24 calc(8.33333% - 1px),#ffffff24 8.33333%)}
+.telemetry a.bit:hover {filter:brightness(1.3)}
+.telemetry .net-legend i,.telemetry .net-dot {display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:middle;border-radius:2px}
 .telemetry .legend:before {content:"";display:inline-block;width:12px;height:12px;background:#73cba6;margin-right:6px;vertical-align:middle}
 .telemetry small {display:block;color:#bbb}
 .telemetry textarea {width:95%;min-height:80px}
@@ -64,8 +69,8 @@
 
 .telemetry .top-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .telemetry .top-heading h3 {margin:0}
-.telemetry .top-heading a {padding:4px 8px}
-.telemetry .top-heading a[aria-current] {background:#29445b;color:white;border-radius:4px}
+.telemetry .top-heading a,.telemetry .view a {padding:4px 8px}
+.telemetry .top-heading a[aria-current],.telemetry .view a[aria-current] {background:#29445b;color:white;border-radius:4px}
 .telemetry .top-players {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .telemetry .top-players a {display:block;background:#0e1928;padding:8px 12px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .telemetry .top-players a:hover {background:#21384d}
@@ -164,22 +169,38 @@
 <tr><th>{$LNG.telemetry_ui_total_time}</th>{foreach $telemetryAccount.players as $player}<td>{$player.activity.total|escape}</td>{/foreach}</tr>
 <tr><th>{$LNG.telemetry_ui_last_interaction}</th>{foreach $telemetryAccount.players as $player}<td>{$player.activity.last_activity|escape}</td>{/foreach}</tr>
 </tbody></table>
-<div class="daily-heading"><h3>{$LNG.telemetry_ui_activity_daily}</h3>{if $telemetryAccount.connections}<label class="by-connection"><input type="checkbox">{$LNG.telemetry_ui_by_connection}</label>{/if}</div>
+{$hourly = $telemetryAccount.day !== null}
+{$accountUrl = "?page=telemetry&amp;account=`$telemetryAccount.id`&amp;other=`$telemetryAccount.other`&amp;days=`$telemetryAccount.period`"}
+{$journalUrl = "`$accountUrl`&amp;day=`$telemetryAccount.day.date`"}
+<div class="daily-heading" id="activity"><h3>{if $hourly}{$LNG.telemetry_ui_activity_hourly}{else}{$LNG.telemetry_ui_activity_daily}{/if}</h3><div class="view">
+{if $hourly}<div>{if $telemetryAccount.day.previous}<a href="{$accountUrl}&amp;day={$telemetryAccount.day.previous}#activity" aria-label="{$LNG.telemetry_ui_previous_day}">‹</a>{/if}{$telemetryAccount.day.label}{if $telemetryAccount.day.next}<a href="{$accountUrl}&amp;day={$telemetryAccount.day.next}#activity" aria-label="{$LNG.telemetry_ui_next_day}">›</a>{/if}</div>{/if}
+<div><a href="{$accountUrl}&amp;day={$telemetryAccount.today}#activity"{if $hourly} aria-current="true"{/if}>24 h</a><a href="{$accountUrl}#activity"{if !$hourly} aria-current="true"{/if}>{if $telemetryAccount.period == 1}{$LNG.telemetry_top_today}{else}{$telemetryAccount.period}{$LNG.telemetry_ui_days}{/if}</a></div>
+{if $telemetryAccount.connections}<label class="by-connection"><input type="checkbox">{$LNG.telemetry_ui_by_connection}</label>
+<script>
+{literal}
+// Kept from one day or period to the next.
+(function (box) {
+	box.checked = sessionStorage.getItem('telemetryByConnection') === '1';
+	box.addEventListener('change', function () { sessionStorage.setItem('telemetryByConnection', box.checked ? '1' : '0'); });
+})(document.querySelector('.by-connection input'));
+{/literal}
+</script>{/if}
+</div></div>
 <div class="scroll">
-<table class="heatmap"><thead><tr><th>{$LNG.telemetry_ui_day}</th><th><div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24 h</span></div></th><th>{$LNG.telemetry_ui_active_time}</th></tr></thead><tbody>
+<table class="heatmap{if $hourly} hourly{/if}"><thead><tr><th>{if $hourly}{$LNG.telemetry_ui_hour}{else}{$LNG.telemetry_ui_day}{/if}</th><th><div class="hours">{if $hourly}<span>00</span><span>15</span><span>30</span><span>45</span><span>60 min</span>{else}<span>00</span><span>06</span><span>12</span><span>18</span><span>24 h</span>{/if}</div></th><th>{$LNG.telemetry_ui_active_time}</th></tr></thead><tbody>
 {foreach $telemetryAccount.days as $day}
-<tr {if $day.actor==$telemetryAccount.id}class="new-day"{/if}><th>{$day.day|escape}{if $telemetryAccount.other}<small>{$day.name|escape}</small>{/if}</th><td><div class="heat" role="img" aria-label="{$day.name|escape}, {$day.day|escape} : {$day.duration|escape}">
-{foreach $day.bars as $bar}<span class="bit" style="left:{$bar.start}%;width:{$bar.width}%" title="{$bar.date|escape}"></span>{/foreach}
-{foreach $day.connections as $bar}<span class="bit net" style="left:{$bar.start}%;width:{$bar.width}%;{$bar.paint}" title="{$bar.title|escape}"></span>{/foreach}
-</div></td><td>{$day.duration|escape}</td></tr>
+<tr {if $day.actor==$telemetryAccount.id}class="new-day"{/if}><th>{if $hourly}{$day.day|escape}{else}<a href="{$accountUrl}&amp;day={$day.date}#activity">{$day.day|escape}</a>{/if}{if $telemetryAccount.other}<small>{$day.name|escape}</small>{/if}</th><td><div class="heat" role="img" aria-label="{$day.name|escape}, {$day.day|escape} : {$day.duration|escape}">
+{foreach $day.bars as $bar}<a class="bit" tabindex="-1" href="{$journalUrl}&amp;from={$bar.from|escape:'url'}&amp;to={$bar.to|escape:'url'}#journal" style="left:{$bar.start}%;width:{$bar.width}%" title="{$bar.date|escape}"></a>{/foreach}
+{foreach $day.connections as $bar}<a class="bit net" tabindex="-1" href="{$journalUrl}&amp;from={$bar.from|escape:'url'}&amp;to={$bar.to|escape:'url'}#journal" style="left:{$bar.start}%;width:{$bar.width}%;{$bar.paint}" title="{$bar.title|escape}"></a>{/foreach}
+</div></td><td>{if !$hourly || $day.seconds}{$day.duration|escape}{/if}</td></tr>
 {/foreach}
 </tbody></table>
 </div>
 <span class="legend">{$LNG.telemetry_ui_estimated_activity}</span>
 {if $telemetryAccount.connections}<div class="net-legend">{foreach $telemetryAccount.connections as $connection}<span><i style="{$connection.paint}"></i>{$connection.label|escape}</span>{/foreach}</div>{/if}
 <details><summary>{$LNG.telemetry_ui_windows}</summary>
-<table><thead><tr><th>{$LNG.telemetry_ui_day}</th>{if $telemetryAccount.other}<th>{$LNG.telemetry_ui_account}</th>{/if}<th>{$LNG.telemetry_ui_times}</th><th>{$LNG.telemetry_ui_duration}</th></tr></thead><tbody>
-{foreach $telemetryAccount.days as $day}{foreach $day.windows as $window}<tr><td>{$day.day|escape}</td>{if $telemetryAccount.other}<td>{$day.name|escape}</td>{/if}<td>{$window.range|escape}</td><td>{$window.duration|escape}</td></tr>{/foreach}{/foreach}
+<table><thead><tr><th>{if $hourly}{$LNG.telemetry_ui_hour}{else}{$LNG.telemetry_ui_day}{/if}</th>{if $telemetryAccount.other}<th>{$LNG.telemetry_ui_account}</th>{/if}<th>{$LNG.telemetry_ui_times}</th><th>{$LNG.telemetry_ui_duration}</th></tr></thead><tbody>
+{foreach $telemetryAccount.days as $day}{foreach $day.windows as $window}<tr><td>{$day.day|escape}</td>{if $telemetryAccount.other}<td>{$day.name|escape}</td>{/if}<td><a href="{$journalUrl}&amp;from={$window.from|escape:'url'}&amp;to={$window.to|escape:'url'}#journal">{$window.range|escape}</a></td><td>{$window.duration|escape}</td></tr>{/foreach}{/foreach}
 </tbody></table>
 </details>
 </section>
@@ -219,16 +240,17 @@
 <input type="hidden" name="account" value="{$telemetryAccount.id}">
 <input type="hidden" name="other" value="{$telemetryAccount.other}">
 <input type="hidden" name="days" value="{$telemetryAccount.period}">
+{if $hourly}<input type="hidden" name="day" value="{$telemetryAccount.day.date}">{/if}
 <select name="family" aria-label="{$LNG.telemetry_all}"><option value="">{$LNG.telemetry_all}</option>
 {foreach $journal.families as $key => $label}<option value="{$key|escape}" {if $journal.family==$key}selected{/if}>{$label|escape}</option>{/foreach}
 </select>
-<label>{$LNG.telemetry_from} <input type="date" name="from" value="{$journal.from|escape}"></label>
-<label>{$LNG.telemetry_to} <input type="date" name="to" value="{$journal.to|escape}"></label>
+<label>{$LNG.telemetry_from} <input type="datetime-local" name="from" value="{$journal.from|escape}"></label>
+<label>{$LNG.telemetry_to} <input type="datetime-local" name="to" value="{$journal.to|escape}"></label>
 <button type="submit">{$LNG.telemetry_filter}</button>
 </form>
 <div class="scroll"><table><tbody>
 {foreach $journal.rows as $row}
-<tr><td>{$row.date|escape}</td><td>{if $telemetryAccount.other}{$telemetryNames[$row.actor]|escape} · {/if}{$row.line|escape}{if $row.target} → {$telemetryNames[$row.target]|escape}{/if}</td></tr>
+<tr><td>{$row.date|escape}</td><td>{if $telemetryAccount.other}{$telemetryNames[$row.actor]|escape} · {/if}{if isset($row.paint)}<i class="net-dot" style="{$row.paint}"></i>{/if}{$row.line|escape}{if $row.target} → {$telemetryNames[$row.target]|escape}{/if}</td></tr>
 {foreachelse}<tr><td>{$LNG.telemetry_ui_no_observations}</td></tr>{/foreach}
 </tbody></table></div>
 {if $journal.next}<a href="?{$journal.query|escape}&amp;before_action={$journal.next}#journal">{$LNG.telemetry_more}</a>{/if}

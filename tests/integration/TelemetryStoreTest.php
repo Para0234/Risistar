@@ -107,6 +107,33 @@ class TelemetryStoreTest extends TelemetryTestCase
         $this->assertSame(2, (int) $network['clients']);
     }
 
+    public function testEachLoginOfTheJournalLeadsToItsConnectionUntilItIsRemoved(): void
+    {
+        $now = 1704110400;
+        $windows = ['ip' => '192.0.2.55', 'client' => 'Firefox · Windows · desktop'];
+        $this->store->write([
+            $windows + $this->event(900001, $now, 'login'),
+            ['ip' => '192.0.2.56'] + $windows + $this->event(900001, $now + 5, 'login'),
+            $windows + $this->event(900001, $now + 10, 'login'),
+            $windows + $this->event(900001, $now + 11, 'message.send'),
+            // Network collection turned off: no address reaches the store.
+            $this->event(900001, $now + 12, 'login'),
+        ]);
+
+        $keys = array_column($this->store->actions(1, 900001, 0, $now + 12, PHP_INT_MAX, ''), 'data');
+        $kept = \TelemetryPresentation::connectionLabels($this->store->connections(1, 900001, $now));
+
+        $this->assertNull($keys[0]);
+        $this->assertNull($keys[1]);
+        $this->assertSame($keys[4], $keys[2]);
+        $this->assertStringContainsString('192.0.2.55', $kept[$keys[4]]);
+        $this->assertStringContainsString('192.0.2.56', $kept[$keys[3]]);
+
+        // The journal itself holds no address: it goes with the network rows.
+        $this->store->query('DELETE FROM %%TELEMETRY_NETWORK%%');
+        $this->assertSame([], \TelemetryPresentation::connectionLabels($this->store->connections(1, 900001, $now)));
+    }
+
     public function testCleanupKeepsDeliveriesForThreePushPeriods(): void
     {
         $now = time();

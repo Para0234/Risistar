@@ -134,18 +134,23 @@ class TelemetryStore
 				continue;
 			}
 			$data = $event['data'] ?? [];
+			$day = gmdate('Y-m-d', $event['at']);
+			$connection = isset($event['ip']) || isset($event['client'])
+				? TelemetryActivity::connection($day, $event['ip'] ?? '', $event['forwarded'] ?? '', $event['client'] ?? '') : null;
+			// One session per account: each change of connection is a login, so its row says which one.
+			if ($event['kind'] === 'login') {
+				$data['data'] = $connection;
+			}
 			if (empty($event['skip_journal']) && isset(self::ACTIONS[$event['kind']])) {
 				array_push($actions, $event['universe'], $event['actor'], $event['at'], self::ACTIONS[$event['kind']][0],
 					$data['planet'] ?? 0, $event['target'], $data['ref'] ?? $data['fleet'] ?? 0,
 					$data['element'] ?? 0, $data['amount'] ?? 0, $data['data'] ?? null);
 			}
-			$day = gmdate('Y-m-d', $event['at']);
 			$key = $event['universe'] . ':' . $event['actor'] . ':' . $day;
 			$days[$key] ??= ['universe' => $event['universe'], 'actor' => $event['actor'], 'day' => $day, 'windows' => [], 'actions' => [], 'requests' => [], 'hours' => []];
 			if ($event['interactive']) {
-				$days[$key]['windows'][] = isset($event['ip']) || isset($event['client'])
-					? [$event['at'], $event['at'], TelemetryActivity::connection($day, $event['ip'] ?? '', $event['forwarded'] ?? '', $event['client'] ?? '')]
-					: [$event['at'], $event['at']];
+				$days[$key]['windows'][] = $connection === null
+					? [$event['at'], $event['at']] : [$event['at'], $event['at'], $connection];
 			}
 			// Per hour: keep-alive loads, planet switches and alliance views among them, and everything else.
 			// The shortest and longest wait between requests are added when the day is saved.
@@ -161,7 +166,7 @@ class TelemetryStore
 				$days[$key]['actions'][$page] = ($days[$key]['actions'][$page] ?? 0) + 1;
 			}
 			$days[$key]['requests'][$event['request_id']] = min($days[$key]['requests'][$event['request_id']] ?? $event['at'], $event['at']);
-			if (isset($event['ip']) || isset($event['client'])) {
+			if ($connection !== null) {
 				$address = $key . ':' . ($event['ip'] ?? '') . ':' . ($event['forwarded'] ?? '') . ':' . ($event['client'] ?? '');
 				$network[$address] ??= [
 					'values' => [$event['universe'], $event['actor'], $day, $event['ip'] ?? '', $event['forwarded'] ?? '', $event['client'] ?? ''],

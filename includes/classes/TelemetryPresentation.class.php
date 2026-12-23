@@ -8,6 +8,9 @@ final class TelemetryPresentation
 	// JSON columns sort keys by length, so these are put back in reading order.
 	private const ORDER = ['from', 'to', 'idle_hours', 'loads', 'per_hour', 'shortest_wait', 'average_wait', 'longest_wait'];
 
+	/** Local time as a datetime-local field sends it. */
+	public const MINUTE = 'Y-m-d\TH:i';
+
 	public function __construct(private DateTimeZone $timezone)
 	{
 	}
@@ -15,6 +18,12 @@ final class TelemetryPresentation
 	public function date(int $at): string
 	{
 		return $this->local($at)->format('d/m/Y H:i:s T');
+	}
+
+	/** Local day as the page asks for it. */
+	public function day(int $at): string
+	{
+		return $this->local($at)->format('Y-m-d');
 	}
 
 	private function local(int $at): DateTimeImmutable
@@ -69,29 +78,29 @@ final class TelemetryPresentation
 		return (int) round($total / $days);
 	}
 
-	public function activity(array $daily, int $from, int $to, int $registered = 0): array
+	/** One row per local day, or per hour. */
+	public function activity(array $daily, int $from, int $to, int $registered = 0, bool $hourly = false): array
 	{
 		$windows = TelemetryActivity::windows($daily);
 		$days = [];
 		$total = 0;
 		$activeDays = 0;
-		$end = $this->local($to);
-		for ($date = $this->local($from)->setTime(0, 0); $date <= $end; $date = $date->modify('+1 day')) {
-			$dayStart = max($from, $date->getTimestamp());
-			$dayEnd = min($to + 60, $date->modify('+1 day')->getTimestamp());
-			$day = ['day' => $date->format('d/m/Y'), 'bars' => [], 'windows' => [], 'seconds' => 0];
+		foreach ($this->steps($from, $to, $hourly) as $key => [$date, $dayStart, $dayEnd]) {
+			$day = ['day' => $date->format($hourly ? 'H \h' : 'd/m/Y'), 'date' => $date->format('Y-m-d'), 'bars' => [], 'windows' => [], 'seconds' => 0];
 			foreach (TelemetryActivity::intervals($windows, $dayStart, $dayEnd) as [$first, $last]) {
 				$day['seconds'] += $last - $first;
 				$day['windows'][] = [
+					'from' => $this->local($first)->format(self::MINUTE),
+					'to' => $this->local($last)->format(self::MINUTE),
 					'range' => $this->local($first)->format('H:i:s') . ' – ' . $this->local($last)->format('H:i:s'),
 					'duration' => self::duration($last - $first),
 				];
-				array_push($day['bars'], ...$this->bars($first, $last));
+				array_push($day['bars'], ...$this->bars($first, $last, $hourly ? 3600 : 86400));
 			}
 			$total += $day['seconds'];
 			$activeDays += (int) ($day['seconds'] > 0);
 			$day['duration'] = self::duration($day['seconds']);
-			$days[$date->format('Y-m-d')] = $day;
+			$days[$key] = $day;
 		}
 		$last = null;
 		foreach ($windows as [, $at]) {
@@ -101,7 +110,7 @@ final class TelemetryPresentation
 		}
 		$average = $this->dailyAverage($total, $registered, $from, $to);
 		return [
-			'days' => array_reverse($days, true),
+			'days' => $hourly ? $days : array_reverse($days, true),
 			'active_days' => $activeDays,
 			'total_seconds' => $total,
 			'total' => self::duration($total),
@@ -111,28 +120,34 @@ final class TelemetryPresentation
 		];
 	}
 
+	/** Each local day, or hour, of the period: its start, then the part of it inside the period. */
+	private function steps(int $from, int $to, bool $hourly): array
+	{
+		$steps = [];
+		$end = $this->local($to);
+		$next = $hourly ? '+1 hour' : '+1 day';
+		for ($date = $this->local($from)->setTime(0, 0); $date <= $end; $date = $date->modify($next)) {
+			$steps[$hourly ? $date->getTimestamp() : $date->format('Y-m-d')] =
+				[$date, max($from, $date->getTimestamp()), min($to + 60, $date->modify($next)->getTimestamp())];
+		}
+		return $steps;
+	}
+
 	// Connection colours, in order of appearance; removed connections share the last one.
 	public const CONNECTION_COLORS = ['#73cba6', '#6fa8ff', '#f2b84b', '#e57ab8', '#a98bff', '#4fd1d9', '#ff8a5c', '#c3d66b'];
 	public const EXPIRED_COLOR = '#7d8b9c';
 
 	/**
-	 * Heatmap bars of each local day coloured by connection, striped where connections overlap.
+	 * Heatmap bars of each local day, or hour, coloured by connection, striped where connections overlap.
 	 * $network lists the connections still kept (day, ip, forwarded_ip, client); $colors gives each
 	 * connection label its colour and is shared by the accounts shown together, so a shared one matches.
 	 */
-	public function connectionDays(array $daily, array $network, int $from, int $to, array &$colors): array
+	public function connectionDays(array $daily, array $network, int $from, int $to, array &$colors, bool $hourly = false): array
 	{
-		$labels = [];
-		foreach ($network as $row) {
-			$tag = TelemetryActivity::connection($row['day'], (string) $row['ip'], (string) $row['forwarded_ip'], (string) $row['client']);
-			$labels[$tag] = self::connectionLabel($row);
-		}
+		$labels = self::connectionLabels($network);
 		$windows = TelemetryActivity::connectionWindows($daily);
 		$days = [];
-		$end = $this->local($to);
-		for ($date = $this->local($from)->setTime(0, 0); $date <= $end; $date = $date->modify('+1 day')) {
-			$dayStart = max($from, $date->getTimestamp());
-			$dayEnd = min($to + 60, $date->modify('+1 day')->getTimestamp());
+		foreach ($this->steps($from, $to, $hourly) as $key => [, $dayStart, $dayEnd]) {
 			$pieces = [];
 			$cuts = [];
 			foreach ($windows as [$first, $last, $tag]) {
@@ -170,11 +185,11 @@ final class TelemetryPresentation
 					$paints[] = self::connectionColor($name, $colors);
 				}
 				$title = implode(', ', array_map(fn($name) => $name === '' ? $GLOBALS['LNG']['telemetry_ui_connection_expired'] : $name, $span['names']));
-				foreach ($this->bars($span['from'], $span['to']) as $bar) {
+				foreach ($this->bars($span['from'], $span['to'], $hourly ? 3600 : 86400) as $bar) {
 					$bars[] = $bar + ['paint' => self::paint($paints), 'colors' => $paints, 'title' => $bar['date'] . ' · ' . $title];
 				}
 			}
-			$days[$date->format('Y-m-d')] = $bars;
+			$days[$key] = $bars;
 		}
 		return $days;
 	}
@@ -212,6 +227,17 @@ final class TelemetryPresentation
 		return 'background:repeating-linear-gradient(135deg,' . implode(',', $stops) . ')';
 	}
 
+	/** Label of each connection key still kept. */
+	public static function connectionLabels(array $network): array
+	{
+		$labels = [];
+		foreach ($network as $row) {
+			$tag = TelemetryActivity::connection($row['day'], (string) $row['ip'], (string) $row['forwarded_ip'], (string) $row['client']);
+			$labels[$tag] = self::connectionLabel($row);
+		}
+		return $labels;
+	}
+
 	private static function connectionLabel(array $row): string
 	{
 		$client = $row['client'] === null || $row['client'] === '' ? '—' : self::client((string) $row['client']);
@@ -219,10 +245,14 @@ final class TelemetryPresentation
 		return $client . ' · ' . $ip . (empty($row['forwarded_ip']) ? '' : ' → ' . $row['forwarded_ip']);
 	}
 
-	/** Heatmap bars as percentages of the local day, split at clock changes. */
-	private function bars(int $first, int $last): array
+	/** Heatmap bars as percentages of the local day or hour ($unit seconds), split at clock changes. */
+	private function bars(int $first, int $last, int $unit): array
 	{
-		$title = $this->date($first) . ' – ' . $this->date($last);
+		$period = [
+			'date' => $this->date($first) . ' – ' . $this->date($last),
+			'from' => $this->local($first)->format(self::MINUTE),
+			'to' => $this->local($last)->format(self::MINUTE),
+		];
 		$stops = array_column($this->timezone->getTransitions($first, $last) ?: [], 'ts');
 		$stops[] = $last;
 		$bars = [];
@@ -233,7 +263,7 @@ final class TelemetryPresentation
 			}
 			$local = $this->local($at);
 			$secondOfDay = (int) $local->format('G') * 3600 + (int) $local->format('i') * 60 + (int) $local->format('s');
-			$bars[] = ['start' => $secondOfDay / 86400 * 100, 'width' => ($stop - $at) / 86400 * 100, 'date' => $title];
+			$bars[] = ['start' => $secondOfDay % $unit / $unit * 100, 'width' => ($stop - $at) / $unit * 100] + $period;
 			$at = $stop;
 		}
 		return $bars;
@@ -442,6 +472,10 @@ final class TelemetryPresentation
 			$parts[] = $name($element) . ' ' . ($LNG['telemetry_level'] ?? '') . ' ' . $row['amount'];
 		} elseif ($kind === 'account.username') {
 			$parts[] = $row['data'];
+		} elseif ($kind === 'login') {
+			if (isset($row['connection'])) {
+				$parts[] = $row['connection'];
+			}
 		} elseif ($kind === 'alliance.propose') {
 			$parts[] = $LNG['al_diplo_level'][$element] ?? '#' . $element;
 		} elseif ($row['amount']) {
