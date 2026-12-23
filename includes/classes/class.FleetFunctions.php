@@ -291,7 +291,8 @@ class FleetFunctions
 		{
 			$FleetRoom		   += $pricelist[$ShipID]['capacity'] * $amount;
 		}
-		return $FleetRoom * (1 + ($factor['ShipStorage'] ?? 0));
+		// Whole units, as the pages show it: a full load must fit. round() first, 25000 * 1.15 gives 28749.999...
+		return floor(round($FleetRoom * (1 + ($factor['ShipStorage'] ?? 0)), 2));
 	}
 
 	/** Ships asked for by the fleet form (shipID fields), up to what the planet holds, among those that can fly. */

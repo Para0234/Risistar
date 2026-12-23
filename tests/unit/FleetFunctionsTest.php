@@ -232,6 +232,10 @@ class FleetFunctionsTest extends UnitTestCase
         $this->assertEquals(100000, FleetFunctions::GetFleetRoom($fleet));
         // Every hold counts the cargo bonus the same way: quick send, fleet steps, recycling and plunder.
         $this->assertEquals(120000, FleetFunctions::GetFleetRoom($fleet, ['ShipStorage' => 0.2]));
+        // Whole units: the fleet page fills the hold it shows, the server must not find it a fraction too small.
+        $this->assertSame(28750.0, FleetFunctions::GetFleetRoom([self::ID_LARGE_CARGO => 1], ['ShipStorage' => 0.15]));
+        $GLOBALS['pricelist'][210] = ['capacity' => 10];
+        $this->assertSame(40.0, FleetFunctions::GetFleetRoom([210 => 4], ['ShipStorage' => 0.02]));
     }
 
     public function testSpeedChoicesAreTheSpeedsTheServerAccepts()
