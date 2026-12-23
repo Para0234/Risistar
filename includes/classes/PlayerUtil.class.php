@@ -17,6 +17,12 @@
 
 class PlayerUtil
 {
+	/** SQL condition on a users alias: admins and the Corsair, left out of public expedition figures. */
+	public static function staffOrCorsairSql(string $alias = 'u'): string
+	{
+		return '('.$alias.'.authlevel >= '.AUTH_ADM.' OR '.$alias.'.class_corsair = 1)';
+	}
+
 	static public function cryptPassword($password)
 	{
 		$salt = NULL;

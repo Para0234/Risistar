@@ -112,6 +112,23 @@ class ExpeditionLogStoreTest extends IntegrationTestCase
         $this->assertSame(($since[202] ?? 0) + 9, ExpeditionLog::foundShips(1, $yesterday, $owner)[202]);
     }
 
+    public function testThePlayersTotalOfFoundShipsLeavesAdminsOut(): void
+    {
+        $owner = (int) self::$player['id'];
+        $today = ExpeditionLog::day(TIMESTAMP);
+        self::$db->update('UPDATE %%USERS%% SET authlevel = :admin WHERE id = :id;', [':admin' => AUTH_ADM, ':id' => $owner]);
+        try {
+            $all = ExpeditionLog::foundShips(1, $today);
+            $players = ExpeditionLog::foundShips(1, $today, 0, true);
+            $this->record($owner, ExpeditionLog::tripFigures([202 => 10], [202 => 13], [], [], $GLOBALS['pricelist']));
+
+            $this->assertSame(($all[202] ?? 0) + 3, ExpeditionLog::foundShips(1, $today)[202]);
+            $this->assertSame($players[202] ?? null, ExpeditionLog::foundShips(1, $today, 0, true)[202] ?? null);
+        } finally {
+            self::$db->update('UPDATE %%USERS%% SET authlevel = 0 WHERE id = :id;', [':id' => $owner]);
+        }
+    }
+
     private function record(int $owner, array $figures, int $endedAt = TIMESTAMP): void
     {
         ExpeditionLog::record(['owner' => $owner, 'universe' => 1, 'fleet_id' => 990000000 + random_int(1, 999999),

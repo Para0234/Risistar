@@ -79,6 +79,6 @@ class BattleHallTrimTest extends IntegrationTestCase
     {
         self::$db->insert('INSERT INTO %%TOPKB%% SET rid = :rid, units = :units, result = "a", time = :time, universe = :uni, kind = :kind, category = :category;',
             [':rid' => $rid, ':units' => $units, ':kind' => $kind, ':category' => (int) ($kind > 0), ':time' => $time, ':uni' => self::UNIVERSE]);
-        self::$db->insert('INSERT INTO %%TOPKB_USERS%% SET rid = :rid, role = 1, uid = 1, username = "A";', [':rid' => $rid]);
+        self::$db->insert('INSERT INTO %%TOPKB_USERS%% SET rid = :rid, role = 1, uid = 0, username = "A";', [':rid' => $rid]);
     }
 }

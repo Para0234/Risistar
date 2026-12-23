@@ -6,10 +6,12 @@ use BattleHall;
 use Universe;
 
 /**
- * Fights with a Corsaire-class player stay out of the lairs and expeditions list, not out of the players' one.
+ * Fights with a Corsaire-class player or an admin stay out of the lairs and expeditions list, not out of the players' one.
  */
 class BattleHallCorsairTest extends GamePageTestCase
 {
+    protected const PLAYERS = 3;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +36,20 @@ class BattleHallCorsairTest extends GamePageTestCase
         $this->assertNotContains($corsairLair, $pve);
         $this->assertContains($playerLair, $pve);
         $this->assertContains($corsairPvp, $players);
+    }
+
+    public function testAdminFightsAreOnlyInThePlayersList(): void
+    {
+        $admin = $this->players(3)[2];
+        self::$db->update('UPDATE %%USERS%% SET authlevel = :admin WHERE id = :id;', [':admin' => AUTH_ADM, ':id' => $admin['id']]);
+        $old = TIMESTAMP - BattleHall::LIST_DELAY - 60;
+        $adminExpedition = md5('hall-admin-expedition');
+        $adminPvp = md5('hall-admin-pvp');
+        $this->addFight($adminExpedition, BattleHall::KIND_EXPEDITION, $old, 9e15, $admin);
+        $this->addFight($adminPvp, BattleHall::KIND_PLAYERS, $old, 9e15, $admin);
+
+        $this->assertNotContains($adminExpedition, array_column(BattleHall::fights(Universe::current(), TIMESTAMP, 0, 'pve'), 'rid'));
+        $this->assertContains($adminPvp, array_column(BattleHall::fights(Universe::current(), TIMESTAMP, 0, 'players'), 'rid'));
     }
 
     private function addFight(string $reportId, int $kind, int $time, float $units, array $attacker): void
