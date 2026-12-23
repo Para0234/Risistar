@@ -48,7 +48,8 @@ class ShowImperiumPage extends AbstractGamePage
 				break;
 		}
 
-        $sql = "SELECT * FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND destruyed = '0' ORDER BY ".$orderBy.";";
+        // Locked: the loop below writes these rows back, a fight or a delivery in between would be undone.
+        $sql = "SELECT * FROM %%PLANETS%% WHERE id != :planetID AND id_owner = :userID AND destruyed = '0' ORDER BY ".$orderBy." FOR UPDATE;";
         $PlanetsRAW = $db->select($sql, array(
             ':planetID' => $PLANET['id'],
             ':userID'   => $USER['id'],

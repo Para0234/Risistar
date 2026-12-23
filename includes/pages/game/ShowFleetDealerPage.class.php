@@ -27,6 +27,7 @@ class ShowFleetDealerPage extends AbstractGamePage
 	
 	public function send()
 	{
+		$this->requirePost('game.php?page=fleetDealer');
 		global $USER, $PLANET, $LNG, $resource;
 		
 		$shipID			= HTTP::_GP('shipID', 0);

@@ -133,6 +133,8 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 
 	/** Highest combat or cargo bonus a fleet of the simulator takes, in %. */
 	private const MAX_BONUS = 1000;
+	/** Fleets of one side the form shows at most: each one is a column built by the server. */
+	const MAX_SLOTS = 50;
 
 	/** What the engine needs of the target planet: a moon already there, or a lair. */
 	private static function targetContext(array $target): array
@@ -181,7 +183,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		$labels['page'] = $LNG['bs_page'];
 		foreach ([
 			'bs_combat_failed', 'bs_atter', 'bs_deffer', 'bs_acs_slot',
-			'bs_derbis_raport', 'bs_steal_raport', 'sys_attack_title', 'sys_attack_round',
+			'sys_attack_title', 'sys_attack_round',
 			'sys_attack_after', 'sys_ship_type', 'sys_destroyed', 'sys_attacker_won',
 			'sys_defender_won', 'sys_both_won', 'sys_stealed_ressources', 'sys_attacker_lostunits',
 			'sys_defender_lostunits', 'sys_units', 'debree_field_1', 'debree_field_2',
@@ -535,7 +537,7 @@ class ShowBattleSimulatorPage extends AbstractGamePage
 		global $USER, $PLANET, $reslist, $resource, $requeriments, $requirementsAny, $pricelist, $LNG;
 		require_once 'includes/classes/SpyReportStore.class.php';
 		require_once 'includes/classes/CombatEngine.class.php';
-		$Slots = max(1, HTTP::_GP('slots', 1));
+		$Slots = max(1, min(self::MAX_SLOTS, HTTP::_GP('slots', 1)));
 		$dock = [];
 		foreach ([109,110,111] as $id) $dock[$id] = (int)$USER[$resource[$id]];
 		// Units out of the season count too when this planet really holds some.

@@ -30,7 +30,8 @@ function ShowExpeditionStatsPage()
 
 	$daily = [':uni' => $universe, ':day' => $period ? ExpeditionLog::day($start) : 0];
 	$log = [':uni' => $universe, ':start' => $start];
-	$scope = '';
+	// The universe summary leaves out admins and the Corsair; their rows stay in the list.
+	$scope = ' AND owner NOT IN (SELECT u.id FROM %%USERS%% u WHERE '.PlayerUtil::staffOrCorsairSql().')';
 	if ($owner) {
 		$scope = ' AND owner = :owner';
 		$daily[':owner'] = $log[':owner'] = $owner;
@@ -71,7 +72,7 @@ function ShowExpeditionStatsPage()
 		}
 	} else {
 		// One row per owner, including removed accounts. Share these sums with the universe totals.
-		$rows = $db->select('SELECT a.*, u.username FROM (
+		$rows = $db->select('SELECT a.*, u.username, COALESCE('.PlayerUtil::staffOrCorsairSql().', 0) AS staff FROM (
 			SELECT owner, SUM(trips) AS trips,
 				SUM(sent_metal) AS sent_metal, SUM(sent_crystal) AS sent_crystal, SUM(sent_deuterium) AS sent_deuterium,
 				SUM(net_metal) AS net_metal, SUM(net_crystal) AS net_crystal, SUM(net_deuterium) AS net_deuterium,
@@ -93,9 +94,11 @@ function ShowExpeditionStatsPage()
 		$players = array_slice($players, ($pg - 1) * $limit, $limit);
 	}
 
-	$total = ExpeditionLog::total($rows);
+	$total = ExpeditionLog::total($owner ? $rows : array_filter($rows, static function ($row) {
+		return empty($row['staff']);
+	}));
 	$found = [];
-	foreach (ExpeditionLog::foundShips($universe, $daily[':day'], $owner) as $shipId => $amount) {
+	foreach (ExpeditionLog::foundShips($universe, $daily[':day'], $owner, !$owner) as $shipId => $amount) {
 		$found[] = ['name' => $LNG['tech'][$shipId] ?? '#'.$shipId, 'amount' => pretty_number($amount)];
 	}
 	$url = static function ($changes) use ($period, $points, $owner, $sort, $asc, $pg) {

@@ -31,7 +31,7 @@
 						<td data-label="{$LNG.al_coords}"><a href="game.php?page=galaxy&amp;galaxy={$memberListRow.galaxy}&amp;system={$memberListRow.system}">[{$memberListRow.galaxy}:{$memberListRow.system}:{$memberListRow.planet}]</a></td>
 						<td data-label="{$LNG.al_member_since}">{$memberListRow.register_time}</td>
 						<td data-label="{$LNG.al_estate}">{if $rights.ONLINESTATE}{if $memberListRow.onlinetime < 4}<span class="ally-status ally-status--on">{$LNG.al_memberlist_on}</span>{elseif $memberListRow.onlinetime >= 4 && $memberListRow.onlinetime <= 15}<span class="ally-status ally-status--away">{$memberListRow.onlinetime} {$LNG.al_memberlist_min}</span>{else}<span class="ally-status ally-status--off">{$LNG.al_memberlist_off}</span>{/if}{else}-{/if}</td>
-						<td data-label="{$LNG.al_actions}" class="is-center">{if $memberListRow.rankID != -1 && $canKick}<a href="game.php?page=alliance&amp;mode=admin&amp;action=membersKick&amp;id={$userID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$memberListRow.kickQuestion|escape:'html'}" title="{$LNG.al_kick_title|escape:'html'}" aria-label="{$LNG.al_kick_title|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>{else}-{/if}</td>
+						<td data-label="{$LNG.al_actions}" class="is-center">{if $memberListRow.rankID != -1 && $canKick}<a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=membersKick&amp;id={$userID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$memberListRow.kickQuestion|escape:'html'}" title="{$LNG.al_kick_title|escape:'html'}" aria-label="{$LNG.al_kick_title|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>{else}-{/if}</td>
 					</tr>
 				{/foreach}
 				</tbody>

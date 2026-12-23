@@ -54,14 +54,14 @@ border:0px;background:url(./styles/resource/images/admin/blank.gif);text-align:r
 			<tr><td height="22px">{$ac_on_vacation}</td><td>{$vacas}</td></tr>
 			<tr><td height="22px">{$ac_banned}</td><td>{$suspen} {$mas}</td></tr>
 			<tr><td height="22px">{$ac_alliance}</td><td>{$alianza}{$id_ali}</td></tr>
-			<tr><td height="22px">{$ac_reg_ip}</td><td>{$ip}</td></tr>
-			<tr><td height="22px">{$ac_last_ip}</td><td>{$ip2}</td></tr>
+			<tr><td height="22px">{$ac_reg_ip}</td><td>{$ip|escape}</td></tr>
+			<tr><td height="22px">{$ac_last_ip}</td><td>{$ip2|escape}</td></tr>
 			<tr><td height="22px">{$ac_checkip_title}</td><td>{$ipcheck}</td></tr>
 			<tr><td height="22px">{$ac_register_time}</td><td>{$reg_time}</td></tr>
 			<tr><td height="22px">{$ac_act_time}</td><td>{$onlinetime}</td></tr>
 			<tr><td height="22px">{$ac_home_planet_id}</td><td>{$id_p}</td></tr>
 			<tr><td height="22px">{$ac_home_planet_coord}</td><td>[{$g}:{$s}:{$p}]</td></tr>
-			{if $info}<tr><td height="22px">{$ac_user_system}</td><td>{$info}</td></tr>{/if}
+			{if $info}<tr><td height="22px">{$ac_user_system}</td><td>{$info|escape}</td></tr>{/if}
 			<tr><td height="22px">{$ac_ranking}</td><td><a href="#" onclick="$('#puntaje').slideToggle();return false">{$ac_see_ranking}</a></td></tr>
 			</table>
 			<br>

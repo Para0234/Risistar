@@ -29,7 +29,7 @@
 	<td>{$User.name}</td>
 	<td><nobr>{$User.date}</nobr></td>
 	<td>{$User.email}</td>
-	<td>{$User.ip}</td>
+	<td>{$User.ip|escape}</td>
 	<td><a href="#" onclick="return activeUser({$User.id},'{$User.validationKey}');">{$LNG.ap_aktivieren}</a></td>
 	<td><a href="?page=active&amp;token={$adm_token}&amp;action=delete&id={$User.id}" data-rs-confirm="{$LNG.ap_sicher|cat:$User.username|cat:' '|cat:$LNG.ap_entfernen|escape:'html'}"><img border="0" src="./styles/resource/images/alliance/CLOSE.png" width="16" height="16"></a></td>
 </tr>

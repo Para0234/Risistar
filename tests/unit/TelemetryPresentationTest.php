@@ -4,6 +4,7 @@ namespace Risistar\Tests\Unit;
 
 use DateTimeZone;
 use PlayerTelemetry;
+use TelemetryActivity;
 use TelemetryPresentation;
 
 class TelemetryPresentationTest extends UnitTestCase
@@ -13,6 +14,30 @@ class TelemetryPresentationTest extends UnitTestCase
         foreach (['TelemetryActivity', 'TelemetrySettings', 'TelemetryPresentation', 'PlayerTelemetry'] as $class) {
             require_once self::rootPath() . 'includes/classes/' . $class . '.class.php';
         }
+    }
+
+    public function testOverlappingConnectionsShareTheirMinutesAndRemovedOnesShareOneColour(): void
+    {
+        $GLOBALS['LNG'] = ['telemetry_ui_connection_expired' => 'expired'];
+        $view = new TelemetryPresentation(new DateTimeZone('UTC'));
+        $from = strtotime('2026-09-18 00:00 UTC');
+        $at = $from + 3600;
+        $day = '2026-09-18';
+        $pc = TelemetryActivity::connection($day, '1.2.3.4', '', 'firefox');
+        $phone = TelemetryActivity::connection($day, '5.6.7.8', '', 'safari');
+        $daily = [['windows' => json_encode(TelemetryActivity::merge([
+            [$at, $at + 120, $pc], [$at + 60, $at + 240, $phone], [$at + 7200, $at + 7200, 'removed'],
+        ]))]];
+        $network = [['day' => $day, 'ip' => '1.2.3.4', 'forwarded_ip' => '', 'client' => 'firefox'],
+            ['day' => $day, 'ip' => '5.6.7.8', 'forwarded_ip' => '', 'client' => 'safari']];
+        $colors = [];
+
+        $bars = $view->connectionDays($daily, $network, $from, $from + 86399, $colors)[$day];
+
+        $one = TelemetryPresentation::CONNECTION_COLORS;
+        $this->assertSame([[$one[0]], [$one[0], $one[1]], [$one[1]], [TelemetryPresentation::EXPIRED_COLOR]],
+            array_column($bars, 'colors'));
+        $this->assertSame([60, 120, 120], array_map(fn($bar) => (int) round($bar['width'] * 864), array_slice($bars, 0, 3)));
     }
 
     public function testActivityAcrossMidnightIsSplitBetweenBothDays(): void

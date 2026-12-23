@@ -91,6 +91,7 @@ class ShowNotesPage extends AbstractGamePage
 	
 	public function insert()
 	{
+		$this->requirePost('game.php?page=notes');
 		global $LNG, $USER;
 		$priority 	= HTTP::_GP('priority', 1);
 		$title 		= HTTP::_GP('title', '', true);
@@ -128,6 +129,7 @@ class ShowNotesPage extends AbstractGamePage
 	
 	function delete()
 	{
+		$this->requirePost('game.php?page=notes');
 		global $USER;
 
 		$deleteIds	= HTTP::_GP('delmes', array());

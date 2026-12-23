@@ -179,10 +179,11 @@ class ExpeditionLog
 
 	/**
 	 * Ships found from $fromDay (Ymd, included) in a universe, for one owner or all (0), most found first.
+	 * $players leaves out admins and the Corsair.
 	 *
 	 * @return array<int, int> ship => amount
 	 */
-	public static function foundShips($universe, $fromDay = 0, $owner = 0)
+	public static function foundShips($universe, $fromDay = 0, $owner = 0, $players = false)
 	{
 		$params	= array(':universe' => (int) $universe, ':fromDay' => (int) $fromDay);
 		if ($owner)
@@ -190,7 +191,8 @@ class ExpeditionLog
 			$params[':owner']	= (int) $owner;
 		}
 		$rows	= Database::get()->select('SELECT ship_id, SUM(amount) AS amount FROM %%EXPEDITION_FOUND%%
-			WHERE universe = :universe AND day >= :fromDay'.($owner ? ' AND owner = :owner' : '').'
+			WHERE universe = :universe AND day >= :fromDay'.($owner ? ' AND owner = :owner' : '')
+			.($players ? ' AND owner NOT IN (SELECT u.id FROM %%USERS%% u WHERE '.PlayerUtil::staffOrCorsairSql().')' : '').'
 			GROUP BY ship_id ORDER BY amount DESC, ship_id;', $params);
 		return array_map('intval', array_column($rows, 'amount', 'ship_id'));
 	}

@@ -24,7 +24,7 @@
 	<td class="rs-buddy-ally">{if $otherRequestRow.ally_name}<a href="game.php?page=alliance&amp;mode=info&amp;id={$otherRequestRow.ally_id}">{$otherRequestRow.ally_name|escape:'html':'UTF-8':false}</a>{/if}</td>
 	<td class="rs-buddy-coords"><a href="game.php?page=galaxy&amp;galaxy={$otherRequestRow.galaxy}&amp;system={$otherRequestRow.system}">[{$otherRequestRow.galaxy}:{$otherRequestRow.system}:{$otherRequestRow.planet}]</a></td>
 	<td class="rs-buddy-text">{$otherRequestRow.text|escape:'html':'UTF-8':false}</td>
-	<td class="rs-buddy-actions"><a href="game.php?page=buddyList&amp;mode=accept&amp;id={$otherRequestID}" class="rs-buddy-btn is-ok" title="{$LNG.bu_accept}" aria-label="{$LNG.bu_accept}"><span class="rs-icon rs-icon-check" aria-hidden="true"></span></a><a href="game.php?page=buddyList&amp;mode=delete&amp;id={$otherRequestID}" class="rs-buddy-btn is-no" title="{$LNG.bu_decline}" aria-label="{$LNG.bu_decline}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
+	<td class="rs-buddy-actions"><a data-rs-post href="game.php?page=buddyList&amp;mode=accept&amp;id={$otherRequestID}" class="rs-buddy-btn is-ok" title="{$LNG.bu_accept}" aria-label="{$LNG.bu_accept}"><span class="rs-icon rs-icon-check" aria-hidden="true"></span></a><a data-rs-post href="game.php?page=buddyList&amp;mode=delete&amp;id={$otherRequestID}" class="rs-buddy-btn is-no" title="{$LNG.bu_decline}" aria-label="{$LNG.bu_decline}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
 </tr>
 {/foreach}
 {/if}
@@ -43,7 +43,7 @@
 	<td class="rs-buddy-ally">{if $myRequestRow.ally_name}<a href="game.php?page=alliance&amp;mode=info&amp;id={$myRequestRow.ally_id}">{$myRequestRow.ally_name|escape:'html':'UTF-8':false}</a>{/if}</td>
 	<td class="rs-buddy-coords"><a href="game.php?page=galaxy&amp;galaxy={$myRequestRow.galaxy}&amp;system={$myRequestRow.system}">[{$myRequestRow.galaxy}:{$myRequestRow.system}:{$myRequestRow.planet}]</a></td>
 	<td class="rs-buddy-text">{$myRequestRow.text|escape:'html':'UTF-8':false}</td>
-	<td class="rs-buddy-actions"><a href="game.php?page=buddyList&amp;mode=delete&amp;id={$myRequestID}" class="rs-buddy-btn is-no" title="{$LNG.bu_cancel_request}" aria-label="{$LNG.bu_cancel_request}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
+	<td class="rs-buddy-actions"><a data-rs-post href="game.php?page=buddyList&amp;mode=delete&amp;id={$myRequestID}" class="rs-buddy-btn is-no" title="{$LNG.bu_cancel_request}" aria-label="{$LNG.bu_cancel_request}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
 </tr>
 {/foreach}
 {/if}
@@ -71,7 +71,7 @@
 	<span class="rs-buddy-online is-off">{$LNG.bu_disconnected}</span>
 	{/if}
 	</td>
-	<td class="rs-buddy-actions"><a href="game.php?page=buddyList&amp;mode=delete&amp;id={$myBuddyID}" class="rs-buddy-btn is-no" title="{$LNG.bu_delete}" aria-label="{$LNG.bu_delete}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
+	<td class="rs-buddy-actions"><a data-rs-post href="game.php?page=buddyList&amp;mode=delete&amp;id={$myBuddyID}" class="rs-buddy-btn is-no" title="{$LNG.bu_delete}" aria-label="{$LNG.bu_delete}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></td>
 </tr>
 {/foreach}
 </table>

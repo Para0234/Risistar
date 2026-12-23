@@ -59,6 +59,22 @@ class NotesOwnershipTest extends GamePageTestCase
         $this->assertSame('Début 😀 suite', $note['text']);
     }
 
+    public function testALinkChangesNothing(): void
+    {
+        $before = $this->note();
+        $GLOBALS['_REQUEST']['delmes'] = [$this->noteId => 'on'];
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $this->callPage($this->page(ShowNotesPage::class), 'insert');
+        $this->callPage($this->page(ShowNotesPage::class), 'delete');
+
+        $this->assertSame($before, $this->note());
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $this->callPage($this->page(ShowNotesPage::class), 'delete');
+        $this->assertEmpty($this->note());
+    }
+
     private function note()
     {
         return self::$db->selectSingle('SELECT * FROM %%NOTES%% WHERE id = :id;', [':id' => $this->noteId]);

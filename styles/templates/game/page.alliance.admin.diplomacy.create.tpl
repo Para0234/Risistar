@@ -21,13 +21,13 @@ function check(){
 		RisistarDialog.alert('{$LNG.mg_empty_text|escape:'javascript'}');
 		return false;
 	} else {
-		$.getJSON('game.php?page=alliance&mode=admin&action=diplomacyCreateProcessor&ajax=1&'+$('#message').serialize(), function(data) {
+		$.post('game.php?page=alliance&mode=admin&action=diplomacyCreateProcessor&ajax=1', $('#message').serialize(), function(data) {
 			RisistarDialog.alert(data.message).then(function() {
 				if(!data.error) {
 					parent.location.reload();
 				}
 			});
-		});
+		}, 'json');
 		return true;
 	}
 }

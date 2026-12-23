@@ -11,5 +11,5 @@
 </form>
 {/block}
 {block name="script" append}
-    <script src="scripts/game/overview.actions.js?v={$REV}"></script>
+    <script src="scripts/game/overview.actions.js?v={$REV}-post"></script>
 {/block}

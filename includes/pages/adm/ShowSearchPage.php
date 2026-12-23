@@ -413,6 +413,8 @@ function MyCrazyLittleSearch($SpecifyItems, $WhereItem, $SpecifyWhere, $SpecialS
 				$WhileResult[3] = (HTTP::_GP('search', '') == "online") ? pretty_time( TIMESTAMP - $WhileResult[3] ) : _date($LNG['php_tdformat'], $WhileResult[3] , $USER['timezone']);
 				$WhileResult[4]	= _date($LNG['php_tdformat'], $WhileResult[4], $USER['timezone']);
 				
+				// The address comes from a header the player controls.
+				$WhileResult[5]	= htmlspecialchars((string) $WhileResult[5], ENT_QUOTES, 'UTF-8');
 				$WhileResult[6]	= $LNG['rank_'.$WhileResult[6]];
 				(($WhileResult[7] == '1')	? $WhileResult[7] = "<font color=red>".$LNG['one_is_no_1']."</font>" : $WhileResult[7] = $LNG['one_is_no_0']);
 				(($WhileResult[8] == '1')	? $WhileResult[8] = "<font color=orange>".$LNG['one_is_no_1']."</font>" : $WhileResult[8] = $LNG['one_is_no_0']);

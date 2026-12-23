@@ -127,11 +127,11 @@ function OpenNotes() {
 }
 
 function DestroyMissiles() {
-	$.getJSON('?page=information&mode=destroyMissiles&'+$('.missile').serialize(), function(data) {
+	$.post('?page=information&mode=destroyMissiles', $('.missile').serialize(), function(data) {
 		$('#missile_502').text(NumberGetHumanReadable(data[0]));
 		$('#missile_503').text(NumberGetHumanReadable(data[1]));
 		$('.missile').val('');
-	});
+	}, 'json');
 }
 
 function handleErr(errMessage, url, line) 

@@ -1,7 +1,20 @@
 'use strict';
-// Ships $id that hold $total with the cargo bonus of the player's own fleet (the first attacker).
-window.seriesShips = ({data, storage}, id, total) =>
-    Math.ceil(total / (data.units[id].capacity * (1 + ((typeof storage === 'object' ? storage[0] : storage) ?? 0))));
+// Hold of one ship $id with the cargo bonus of the player's own fleet (the first attacker).
+const shipHold = ({data, storage}, id) =>
+    data.units[id].capacity * (1 + ((typeof storage === 'object' ? storage[0] : storage) ?? 0));
+window.seriesShips = (job, id, total) => Math.ceil(total / shipHold(job, id));
+// Ships $id that take all the plunderable $stocks: the split can leave a hold of that exact size partly empty.
+window.lootShips = function (job, id, stocks) {
+    const hold = shipHold(job, id), total = stocks.reduce((a, b) => a + b, 0);
+    const enough = n => splitLoot(stocks, n * hold).reduce((a, b) => a + b, 0) > total - 1;
+    // Three times the stocks always fill up: a third for metal, then at least a third for each other one.
+    let low = Math.ceil(total / hold) - 1, high = Math.ceil(3 * total / hold);
+    while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        if (enough(middle)) high = middle; else low = middle;
+    }
+    return high;
+};
 
 // Standalone document for the game's Fancybox iframe or the player's report tab.
 window.seriesReport = function ({result, loot, job, names, icons, l, escape, number}) {
@@ -56,10 +69,9 @@ window.seriesReport = function ({result, loot, job, names, icons, l, escape, num
             <tbody>${rows}</tbody></table></div></div></details>`;
     }
     const resources = a => a.map((v,i) => count(v) + ' ' + escape(names[901+i])).join(', ');
-    const transport = (label, ids, total) => {
-        const args = ids.flatMap(id => [count(window.seriesShips(job, id, total)), escape(names[id])]);
-        return label.replace(/%s/g, () => args.shift());
-    };
+    const plunderable = job.resources.map(v => v * data.loot);
+    const transport = (label, ids, ships) => '<div>' + label.replace('%s',
+        ids.map(id => count(ships(id)) + ' ' + escape(names[id])).join(' ' + l.or + ' ')) + '</div>';
     const win = result.winner === 'attacker', lose = result.winner === 'defender';
     const styles = [...document.querySelectorAll('link[rel=stylesheet]')].map(link =>
         '<link rel="stylesheet" href="'+link.href+'">').join('');
@@ -75,8 +87,8 @@ window.seriesReport = function ({result, loot, job, names, icons, l, escape, num
         <p class="combat-result-line">${l.sys_defender_lostunits} ${count(sum(result.defender.losses))} ${l.sys_units}</p>
         <p class="combat-result-line">${l.debree_field_1} ${resources(result.debris)}${l.debree_field_2}</p>
         <p class="combat-result-line">${l.sys_moonproba} ${result.moonChance} %</p>
-        <div class="combat-result-extra">${transport(l.bs_derbis_raport,data.recyclers,sum(result.debris))}<br>
-        ${transport(l.bs_steal_raport,data.cargoShips,sum(loot))}</div></section>
+        <div class="combat-result-extra">${sum(result.debris) ? transport(l.debrisShips, data.recyclers, id => window.seriesShips(job, id, sum(result.debris))) : ''}
+        ${sum(plunderable) ? transport(l.lootShips, data.cargoShips, id => window.lootShips(job, id, plunderable)) : ''}</div></section>
         <div class="combat-report-close-wrap"><button class="combat-report-close" onclick="parent===window?window.close():parent.$.fancybox.close()">${l.sys_raport_close}</button></div>
         </div></main><script>
         document.addEventListener('click', e => {

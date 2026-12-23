@@ -17,7 +17,7 @@
 				{if $diploAlliances}
 				<ul class="ally-diplo-rows">
 					{foreach $diploAlliances as $diploID => $diploName}
-					<li><span>{$diploName}</span><a href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_confirm_delete|escape:'html'}" title="{$LNG.al_diplo_delete|escape:'html'}" aria-label="{$LNG.al_diplo_delete|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></li>
+					<li><span>{$diploName}</span><a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_confirm_delete|escape:'html'}" title="{$LNG.al_diplo_delete|escape:'html'}" aria-label="{$LNG.al_diplo_delete|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a></li>
 					{/foreach}
 				</ul>
 				{else}
@@ -37,8 +37,8 @@
 				<span class="ally-diplo-badge ally-diplo-badge--{$diploMode}">{$LNG.al_diplo_level.$diploMode}</span>
 				<span class="ally-diplo-name">{$diploName}</span>
 				<span class="ally-row-actions">
-					<a href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyAccept&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--ok" data-rs-confirm="{$LNG.al_diplo_accept_yes_confirm|escape:'html'}" title="{$LNG.al_acept_request|escape:'html'}" aria-label="{$LNG.al_acept_request|escape:'html'}"><span class="rs-icon rs-icon-check" aria-hidden="true"></span></a>
-					<a href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_accept_no_confirm|escape:'html'}" title="{$LNG.al_decline_request|escape:'html'}" aria-label="{$LNG.al_decline_request|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>
+					<a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyAccept&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--ok" data-rs-confirm="{$LNG.al_diplo_accept_yes_confirm|escape:'html'}" title="{$LNG.al_acept_request|escape:'html'}" aria-label="{$LNG.al_acept_request|escape:'html'}"><span class="rs-icon rs-icon-check" aria-hidden="true"></span></a>
+					<a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_accept_no_confirm|escape:'html'}" title="{$LNG.al_decline_request|escape:'html'}" aria-label="{$LNG.al_decline_request|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>
 				</span>
 			</li>
 			{/foreach}{/foreach}
@@ -57,7 +57,7 @@
 				<span class="ally-diplo-badge ally-diplo-badge--{$diploMode}">{$LNG.al_diplo_level.$diploMode}</span>
 				<span class="ally-diplo-name">{$diploName}</span>
 				<span class="ally-row-actions">
-					<a href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_confirm_delete|escape:'html'}" title="{$LNG.al_diplo_delete|escape:'html'}" aria-label="{$LNG.al_diplo_delete|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>
+					<a data-rs-post href="game.php?page=alliance&amp;mode=admin&amp;action=diplomacyDelete&amp;id={$diploID}" class="ally-icon-btn ally-icon-btn--danger" data-rs-confirm="{$LNG.al_diplo_confirm_delete|escape:'html'}" title="{$LNG.al_diplo_delete|escape:'html'}" aria-label="{$LNG.al_diplo_delete|escape:'html'}"><span class="rs-icon rs-icon-close" aria-hidden="true"></span></a>
 				</span>
 			</li>
 			{/foreach}{/foreach}

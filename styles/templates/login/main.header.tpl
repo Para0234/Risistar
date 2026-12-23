@@ -28,7 +28,7 @@
 	<script src="scripts/base/jquery.js?v={$REV}"></script>
 	<script src="scripts/base/jquery.cookie.js?v={$REV}"></script>
 	<script src="scripts/base/jquery.fancybox.js?v={$REV}"></script>
-	<script src="scripts/base/dialog.js?v={$REV}"></script>
+	<script src="scripts/base/dialog.js?v={$REV}-post"></script>
 	<script src="scripts/login/main.js?v={$REV}"></script>
 	<script>{if isset($code)}var loginError = {$code|json};{/if}</script>
 	{block name="script"}{/block}	

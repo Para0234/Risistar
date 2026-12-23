@@ -91,11 +91,15 @@ class BattleHall
 	private static function listed(int $universe, int $now, string $list, string $order): array
 	{
 		$sort = self::ORDERS[$order] ?? self::ORDERS['units'];
-		return Database::get()->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%%
-			WHERE universe = :universe AND category = :category AND time < :listedBefore
+		$list = self::listName($list);
+		// Admins and the Corsair stay out of the lairs and expeditions podium.
+		$hidden = $list === 'pve' ? ' AND NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% p
+			JOIN %%USERS%% u ON u.id = p.uid WHERE p.rid = k.rid AND '.PlayerUtil::staffOrCorsairSql().')' : '';
+		return Database::get()->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%% k
+			WHERE universe = :universe AND category = :category AND time < :listedBefore'.$hidden.'
 			ORDER BY '.$sort.' LIMIT '.self::LIMIT.';', array(
 			':universe'		=> $universe,
-			':category'		=> self::LISTS[self::listName($list)],
+			':category'		=> self::LISTS[$list],
 			':listedBefore'	=> $now - self::LIST_DELAY,
 		));
 	}

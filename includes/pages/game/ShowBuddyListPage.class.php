@@ -81,6 +81,7 @@ class ShowBuddyListPage extends AbstractGamePage
 
 	function send()
 	{
+		$this->requirePost('game.php?page=buddyList');
 		global $USER, $LNG;
 		
 		$this->initTemplate();
@@ -140,6 +141,7 @@ class ShowBuddyListPage extends AbstractGamePage
 	
 	function delete()
 	{
+		$this->requirePost('game.php?page=buddyList');
 		global $USER, $LNG;
 		
 		$id	= HTTP::_GP('id', 0);
@@ -189,6 +191,7 @@ class ShowBuddyListPage extends AbstractGamePage
 	
 	function accept()
 	{
+		$this->requirePost('game.php?page=buddyList');
 		global $USER, $LNG;
 		
 		$id	= HTTP::_GP('id', 0);

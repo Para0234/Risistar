@@ -60,7 +60,7 @@ class ShowLostPasswordPage extends AbstractLoginPage
 			)));
 		}
 		
-		$newPassword	= uniqid();
+		$newPassword	= bin2hex(random_bytes(8));
 
 		$sql = "SELECT username, email_2 as mail, universe FROM %%USERS%% WHERE id = :userID;";
 		$userData = $db->selectSingle($sql, array(
@@ -177,7 +177,7 @@ class ShowLostPasswordPage extends AbstractLoginPage
 			)));
 		}
 
-		$validationKey	= md5(uniqid());
+		$validationKey	= bin2hex(random_bytes(16));
 						
 		$MailRAW		= $LNG->getTemplate('email_lost_password_validation');
 		

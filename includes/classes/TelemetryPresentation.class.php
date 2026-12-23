@@ -51,10 +51,22 @@ final class TelemetryPresentation
 	}
 
 	/** Daily average of $total over the period, counted from the day the account was created. */
+	/**
+	 * Average per day from the period start or the registration, whichever is later. That first day
+	 * counts from that moment (a sign-up at the 16:00 opening counts 8 h); today counts as a whole day.
+	 */
 	public function dailyAverage(int $total, int $registered, int $from, int $to): int
 	{
-		$first = $this->local(min($to, max($from, $registered)))->setTime(0, 0);
-		return (int) round($total / ($first->diff($this->local($to)->setTime(0, 0))->days + 1));
+		$start = min($to, max($from, $registered));
+		$first = $this->local($start)->setTime(0, 0);
+		$today = $this->local($to)->setTime(0, 0);
+		if ($first >= $today) {
+			return $total;
+		}
+		$next = $first->modify('+1 day');
+		$days = ($next->getTimestamp() - $start) / ($next->getTimestamp() - $first->getTimestamp())
+			+ $next->diff($today)->days + 1;
+		return (int) round($total / $days);
 	}
 
 	public function activity(array $daily, int $from, int $to, int $registered = 0): array
@@ -97,6 +109,114 @@ final class TelemetryPresentation
 			'average' => self::duration($average),
 			'last_activity' => $last === null ? '—' : $this->date($last),
 		];
+	}
+
+	// Connection colours, in order of appearance; removed connections share the last one.
+	public const CONNECTION_COLORS = ['#73cba6', '#6fa8ff', '#f2b84b', '#e57ab8', '#a98bff', '#4fd1d9', '#ff8a5c', '#c3d66b'];
+	public const EXPIRED_COLOR = '#7d8b9c';
+
+	/**
+	 * Heatmap bars of each local day coloured by connection, striped where connections overlap.
+	 * $network lists the connections still kept (day, ip, forwarded_ip, client); $colors gives each
+	 * connection label its colour and is shared by the accounts shown together, so a shared one matches.
+	 */
+	public function connectionDays(array $daily, array $network, int $from, int $to, array &$colors): array
+	{
+		$labels = [];
+		foreach ($network as $row) {
+			$tag = TelemetryActivity::connection($row['day'], (string) $row['ip'], (string) $row['forwarded_ip'], (string) $row['client']);
+			$labels[$tag] = self::connectionLabel($row);
+		}
+		$windows = TelemetryActivity::connectionWindows($daily);
+		$days = [];
+		$end = $this->local($to);
+		for ($date = $this->local($from)->setTime(0, 0); $date <= $end; $date = $date->modify('+1 day')) {
+			$dayStart = max($from, $date->getTimestamp());
+			$dayEnd = min($to + 60, $date->modify('+1 day')->getTimestamp());
+			$pieces = [];
+			$cuts = [];
+			foreach ($windows as [$first, $last, $tag]) {
+				foreach (TelemetryActivity::intervals([[$first, $last]], $dayStart, $dayEnd) as [$start, $stop]) {
+					$pieces[] = [$start, $stop, $labels[$tag] ?? ''];
+					$cuts[$start] = $cuts[$stop] = true;
+				}
+			}
+			ksort($cuts);
+			$cuts = array_keys($cuts);
+			$spans = [];
+			for ($i = 0; $i + 1 < count($cuts); $i++) {
+				$names = [];
+				foreach ($pieces as [$start, $stop, $label]) {
+					if ($start < $cuts[$i + 1] && $stop > $cuts[$i]) {
+						$names[$label] = true;
+					}
+				}
+				if (!$names) {
+					continue;
+				}
+				$names = array_keys($names);
+				sort($names);
+				$previous = count($spans) - 1;
+				if ($previous >= 0 && $spans[$previous]['to'] === $cuts[$i] && $spans[$previous]['names'] === $names) {
+					$spans[$previous]['to'] = $cuts[$i + 1];
+				} else {
+					$spans[] = ['from' => $cuts[$i], 'to' => $cuts[$i + 1], 'names' => $names];
+				}
+			}
+			$bars = [];
+			foreach ($spans as $span) {
+				$paints = [];
+				foreach ($span['names'] as $name) {
+					$paints[] = self::connectionColor($name, $colors);
+				}
+				$title = implode(', ', array_map(fn($name) => $name === '' ? $GLOBALS['LNG']['telemetry_ui_connection_expired'] : $name, $span['names']));
+				foreach ($this->bars($span['from'], $span['to']) as $bar) {
+					$bars[] = $bar + ['paint' => self::paint($paints), 'colors' => $paints, 'title' => $bar['date'] . ' · ' . $title];
+				}
+			}
+			$days[$date->format('Y-m-d')] = $bars;
+		}
+		return $days;
+	}
+
+	/** Legend of the connections coloured so far. */
+	public static function connectionLegend(array $colors): array
+	{
+		global $LNG;
+		$legend = [];
+		foreach ($colors as $name => $color) {
+			$legend[] = ['label' => $name === '' ? $LNG['telemetry_ui_connection_expired'] : (string) $name, 'paint' => self::paint([$color])];
+		}
+		return $legend;
+	}
+
+	private static function connectionColor(string $name, array &$colors): string
+	{
+		if (!isset($colors[$name])) {
+			$used = count(array_filter($colors, static fn($color) => $color !== self::EXPIRED_COLOR));
+			$colors[$name] = $name === '' ? self::EXPIRED_COLOR : self::CONNECTION_COLORS[$used % count(self::CONNECTION_COLORS)];
+		}
+		return $colors[$name];
+	}
+
+	/** One colour, or diagonal stripes of several. */
+	private static function paint(array $colors): string
+	{
+		if (count($colors) === 1) {
+			return 'background:' . $colors[0];
+		}
+		$stops = [];
+		foreach ($colors as $i => $color) {
+			$stops[] = $color . ' ' . (4 * $i) . 'px ' . (4 * ($i + 1)) . 'px';
+		}
+		return 'background:repeating-linear-gradient(135deg,' . implode(',', $stops) . ')';
+	}
+
+	private static function connectionLabel(array $row): string
+	{
+		$client = $row['client'] === null || $row['client'] === '' ? '—' : self::client((string) $row['client']);
+		$ip = $row['ip'] === null || $row['ip'] === '' ? '—' : $row['ip'];
+		return $client . ' · ' . $ip . (empty($row['forwarded_ip']) ? '' : ' → ' . $row['forwarded_ip']);
 	}
 
 	/** Heatmap bars as percentages of the local day, split at clock changes. */
