@@ -59,27 +59,17 @@ final class TelemetryPresentation
 		return trim($value . ' ' . TelemetrySettings::unitLabel($definition));
 	}
 
-	/** Daily average of $total over the period, counted from the day the account was created. */
 	/**
-	 * Average per day from the period start or the registration, whichever is later. That first day
-	 * counts from that moment (a sign-up at the 16:00 opening counts 8 h); today counts as a whole day.
+	 * Average per day of the time elapsed since $from or the registration, whichever is later: a day that has
+	 * just started weighs nothing. An account younger than a day keeps its total.
 	 */
-	public function dailyAverage(int $total, int $registered, int $from, int $to): int
+	public static function dailyAverage(int $total, int $registered, int $from, int $to): int
 	{
-		$start = min($to, max($from, $registered));
-		$first = $this->local($start)->setTime(0, 0);
-		$today = $this->local($to)->setTime(0, 0);
-		if ($first >= $today) {
-			return $total;
-		}
-		$next = $first->modify('+1 day');
-		$days = ($next->getTimestamp() - $start) / ($next->getTimestamp() - $first->getTimestamp())
-			+ $next->diff($today)->days + 1;
-		return (int) round($total / $days);
+		return (int) round($total / max(1, ($to - max($from, $registered)) / 86400));
 	}
 
 	/** One row per local day, or per hour. */
-	public function activity(array $daily, int $from, int $to, int $registered = 0, bool $hourly = false): array
+	public function activity(array $daily, int $from, int $to, bool $hourly = false): array
 	{
 		$windows = TelemetryActivity::windows($daily);
 		$days = [];
@@ -108,14 +98,11 @@ final class TelemetryPresentation
 				$last = max($last ?? 0, $at);
 			}
 		}
-		$average = $this->dailyAverage($total, $registered, $from, $to);
 		return [
 			'days' => $hourly ? $days : array_reverse($days, true),
 			'active_days' => $activeDays,
 			'total_seconds' => $total,
 			'total' => self::duration($total),
-			'average_seconds' => $average,
-			'average' => self::duration($average),
 			'last_activity' => $last === null ? '—' : $this->date($last),
 		];
 	}

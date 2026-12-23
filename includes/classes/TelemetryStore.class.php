@@ -443,10 +443,7 @@ class TelemetryStore
 				$daily[] = $row;
 				$row = $rows->fetch(PDO::FETCH_ASSOC);
 			} while ($row && (int) $row['actor'] === $id);
-			$seconds = 0;
-			foreach (TelemetryActivity::intervals(TelemetryActivity::windows($daily), $from, $until) as [$start, $end]) {
-				$seconds += $end - $start;
-			}
+			$seconds = TelemetryActivity::seconds(TelemetryActivity::windows($daily), $from, $until);
 			if ($seconds > 0) {
 				$totals[$id] = $seconds;
 			}

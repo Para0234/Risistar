@@ -88,6 +88,16 @@ final class TelemetryActivity
 		return $intervals;
 	}
 
+	/** Active time in [from, until), in seconds. */
+	public static function seconds(array $windows, int $from, int $until): int
+	{
+		$seconds = 0;
+		foreach (self::intervals($windows, $from, $until) as [$start, $end]) {
+			$seconds += $end - $start;
+		}
+		return $seconds;
+	}
+
 	/**
 	 * Adds the gaps between these request times to the histogram. Returns it with the last time
 	 * seen, and the shortest and longest wait before the requests of each hour (UTC).

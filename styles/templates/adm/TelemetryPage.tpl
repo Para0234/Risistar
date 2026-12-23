@@ -132,7 +132,7 @@
 {if isset($telemetryTop)}
 <section class="panel">
 <div class="top-heading"><h3>{$LNG.telemetry_top_title}</h3>
-<div>{foreach [1,7,30] as $span}<a href="?page=telemetry&amp;days={$span}"{if $telemetryPeriod == $span} aria-current="true"{/if}>{if $span == 1}{$LNG.telemetry_top_today}{else}{$span}{$LNG.telemetry_ui_days}{/if}</a>{/foreach}</div></div>
+<div>{foreach [1,7,30] as $span}<a href="?page=telemetry&amp;days={$span}"{if $telemetryPeriod == $span} aria-current="true"{/if}>{if $span == 1}24 h{else}{$span}{$LNG.telemetry_ui_days}{/if}</a>{/foreach}</div></div>
 <small>{$LNG.telemetry_ui_average_time} · {$LNG.telemetry_top_basis|sprintf:$telemetryPeriod}</small>
 {if $telemetryTop}
 <ol class="top-players">

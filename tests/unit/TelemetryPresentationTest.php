@@ -79,7 +79,7 @@ class TelemetryPresentationTest extends UnitTestCase
         // 20:45 to 21:15, the final minute included.
         $daily = [['windows' => json_encode([[$from + 20 * 3600 + 2700, $from + 21 * 3600 + 840]])]];
 
-        $rows = array_values($view->activity($daily, $from, $from + 86340, 0, true)['days']);
+        $rows = array_values($view->activity($daily, $from, $from + 86340, true)['days']);
 
         $this->assertCount(24, $rows);
         $this->assertSame([20 => 900, 21 => 900], array_filter(array_column($rows, 'seconds')));

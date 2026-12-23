@@ -62,7 +62,7 @@ function ShowTelemetryPage()
 		} elseif (!$id && !$showSettings) {
 			$accounts = $store->warnedAccounts($universe, $status, $before);
 			if ($status === 'open' && $before === PHP_INT_MAX) {
-				$top = telemetryTopPlayers($store, $universe, $timezone, $now, $period);
+				$top = telemetryTopPlayers($store, $universe, $now, $period);
 			}
 		}
 		$names = telemetryNames($universe, telemetryAccountIds($case, $account, $warnings, $accounts));
@@ -240,11 +240,10 @@ function telemetryPeriodStart(DateTimeZone $timezone, int $now, int $period): in
 		->modify('-' . ($period - 1) . ' days')->getTimestamp();
 }
 
-function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone $timezone, int $now, int $period): array
+function telemetryTopPlayers(TelemetryStore $store, int $universe, int $now, int $period): array
 {
-	$from = telemetryPeriodStart($timezone, $now, $period);
-	$midnight = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->modify('tomorrow')->getTimestamp();
-	$totals = $store->activeSeconds($universe, $from, min($now + 60, $midnight));
+	$from = $now - $period * 86400;
+	$totals = $store->activeSeconds($universe, $from, $now + 60);
 	if (!$totals) {
 		return [];
 	}
@@ -254,11 +253,10 @@ function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone 
 		 AND id IN (' . implode(',', array_keys($totals)) . ')',
 		[':universe' => $universe]
 	);
-	$view = new TelemetryPresentation($timezone);
 	$names = array_column($players, 'username', 'id');
 	$averages = [];
 	foreach ($players as $player) {
-		$averages[$player['id']] = $view->dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
+		$averages[$player['id']] = TelemetryPresentation::dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
 	}
 	arsort($averages, SORT_NUMERIC);
 	$top = [];
@@ -298,6 +296,8 @@ function telemetryAccount(
 	}
 	$period = telemetryPeriod();
 	$from = telemetryPeriodStart($timezone, $now, $period);
+	// The average takes whole days back from now, so that midnight does not lower it.
+	$since = $now - $period * 86400;
 	$day = telemetryDay($timezone, $from, $now);
 	$colors = [];
 	$account = [
@@ -328,13 +328,15 @@ function telemetryAccount(
 			}
 		}
 		arsort($player['pageCounts']);
-		$daily = $store->daily($universe, $accountId, $from);
-		$player['activity'] = $view->activity($daily, $from, $now, (int) $player['register_time']);
+		$daily = $store->daily($universe, $accountId, $since);
+		$player['activity'] = $view->activity($daily, $from, $now);
+		$player['activity']['average'] = TelemetryPresentation::duration(TelemetryPresentation::dailyAverage(
+			TelemetryActivity::seconds(TelemetryActivity::windows($daily), $since, $now + 60), (int) $player['register_time'], $since, $now));
 		$connections = $store->connections($universe, $accountId, $from);
 		if ($day) {
 			$dayStart = $day->getTimestamp();
 			$dayEnd = min($now, $day->modify('+1 day')->getTimestamp() - 60);
-			$player['days'] = $view->activity($daily, $dayStart, $dayEnd, 0, true)['days'];
+			$player['days'] = $view->activity($daily, $dayStart, $dayEnd, true)['days'];
 			$player['connections'] = $view->connectionDays($daily, $connections, $dayStart, $dayEnd, $colors, true);
 		} else {
 			$player['days'] = $player['activity']['days'];

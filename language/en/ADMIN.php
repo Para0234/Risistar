@@ -1555,7 +1555,6 @@ $LNG['telemetry_ui_save_decision'] = 'Save decision';
 $LNG['telemetry_ui_review_history'] = 'Review history';
 $LNG['telemetry_ui_moderator'] = ' — moderator #';
 $LNG['telemetry_top_title'] = 'Top 5 most active players';
-$LNG['telemetry_top_today'] = 'Today';
 $LNG['telemetry_top_basis'] = '%d d, including inactive days';
 $LNG['telemetry_top_empty'] = 'No activity recorded for this period.';
 $LNG['telemetry_ui_lookup'] = 'View account activity';
