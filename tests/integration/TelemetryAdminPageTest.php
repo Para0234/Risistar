@@ -234,11 +234,12 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         $this->assertSame($activity['average'], $top[0]['average']);
         $this->assertSame(30, $activity['average_seconds']);
 
-        // Registered the day before: two days count, not seven, and the first place follows.
-        self::$db->update('UPDATE %%USERS%% SET register_time = :time WHERE id = :id;', [':time' => $start - 86400, ':id' => $ids[2]]);
+        // Registered at 16:00 the day before: that day counts for 8 h, so 2 min over 1⅓ days, and the first place follows.
+        self::$db->update('UPDATE %%USERS%% SET register_time = :time WHERE id = :id;',
+            [':time' => strtotime('2026-03-28 16:00 Europe/Paris'), ':id' => $ids[2]]);
         $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
         $this->assertSame($ids[2], $top[0]['id']);
-        $this->assertSame(TelemetryPresentation::duration(60), $top[0]['average']);
+        $this->assertSame(TelemetryPresentation::duration(90), $top[0]['average']);
     }
 
     /** Values as the browser sends them: percentages, not fractions. */

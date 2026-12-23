@@ -51,10 +51,22 @@ final class TelemetryPresentation
 	}
 
 	/** Daily average of $total over the period, counted from the day the account was created. */
+	/**
+	 * Average per day from the period start or the registration, whichever is later. That first day
+	 * counts from that moment (a sign-up at the 16:00 opening counts 8 h); today counts as a whole day.
+	 */
 	public function dailyAverage(int $total, int $registered, int $from, int $to): int
 	{
-		$first = $this->local(min($to, max($from, $registered)))->setTime(0, 0);
-		return (int) round($total / ($first->diff($this->local($to)->setTime(0, 0))->days + 1));
+		$start = min($to, max($from, $registered));
+		$first = $this->local($start)->setTime(0, 0);
+		$today = $this->local($to)->setTime(0, 0);
+		if ($first >= $today) {
+			return $total;
+		}
+		$next = $first->modify('+1 day');
+		$days = ($next->getTimestamp() - $start) / ($next->getTimestamp() - $first->getTimestamp())
+			+ $next->diff($today)->days + 1;
+		return (int) round($total / $days);
 	}
 
 	public function activity(array $daily, int $from, int $to, int $registered = 0): array
