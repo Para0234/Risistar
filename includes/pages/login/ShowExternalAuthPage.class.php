@@ -30,7 +30,8 @@ class ShowExternalAuthPage extends AbstractLoginPage
 		$method			= strtolower(str_replace(array('_', '\\', '/', '.', "\0"), '', $method));
 		$path			= 'includes/classes/extauth/'.$method.'.class.php';
 		
-		if(!file_exists($path)) {
+		// Facebook is the only method; files of a removed one can still be on the server.
+		if($method !== 'facebook' || !file_exists($path)) {
 			HTTP::redirectTo('index.php');			
 		}
 
