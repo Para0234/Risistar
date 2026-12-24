@@ -142,8 +142,18 @@ class FlyingFleetsTable
 				$FleetData[$fleetRow['fleet_end_time'].$fleetRow['fleet_id']] = $this->BuildFleetEventTable($fleetRow, 1);
 		}
 		
-		ksort($FleetData);
-		return $FleetData;
+		return self::sortByTime($FleetData);
+	}
+
+	/**
+	 * Next event first, then the lowest fleet ID within the same second. The keys, time then fleet ID, only
+	 * settle that tie: the length of the IDs varies, so they do not give the order between two times.
+	 */
+	public static function sortByTime(array $events): array
+	{
+		ksort($events);
+		uasort($events, static fn($a, $b) => $a['returntime'] <=> $b['returntime']);
+		return $events;
 	}
 
 	private function BuildFleetEventTable($fleetRow, $FleetState)
