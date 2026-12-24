@@ -94,7 +94,7 @@
 		data-confirm="{$LNG.ea_confirm|escape:'html'}"
 		data-on="{$LNG.ea_status_on|escape:'html'}"
 		data-off="{$LNG.ea_status_off|escape:'html'}">
-	<input type="hidden" name="sid" value="{$sid|escape}">
+	<input type="hidden" name="token" value="{$adm_token}">
 	{foreach $sections as $key => $section}
 	<section class="adm-card" id="ea-{$key}">
 		<div class="adm-card-head">

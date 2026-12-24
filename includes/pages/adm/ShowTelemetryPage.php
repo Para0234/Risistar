@@ -21,7 +21,7 @@ function ShowTelemetryPage()
 	if (session_status() !== PHP_SESSION_ACTIVE) {
 		session_start();
 	}
-	$token = session_id();
+	$token = adminToken();
 	$timezone = telemetryTimezone($session);
 	$view = new TelemetryPresentation($timezone);
 	$settings = TelemetrySettings::get($universe);

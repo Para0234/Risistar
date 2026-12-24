@@ -11,9 +11,7 @@ function ShowCorsairPage()
 	$message	= '';
 	$error		= false;
 	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-		if (HTTP::_GP('sid', '') !== session_id()) {
-			throw new Exception("Permission error!");
-		}
+		requireAdminToken(true);
 		$before = corsairLogState($universe);
 		[$message, $error] = corsairHandlePost($universe, $isAdmin);
 		Log::settings($before, corsairLogState($universe));
@@ -21,7 +19,6 @@ function ShowCorsairPage()
 
 	$template = new template();
 	$template->assign_vars(corsairMoonsView($universe) + array(
-		'sid'		=> session_id(),
 		'enabled'	=> Corsairs::enabled($universe),
 		'isAdmin'	=> $isAdmin,
 		'message'	=> $message,

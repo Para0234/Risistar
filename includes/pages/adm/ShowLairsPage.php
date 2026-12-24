@@ -68,9 +68,7 @@ function ShowLairsPage()
 	$message	= '';
 	$error		= false;
 	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-		if (HTTP::_GP('sid', '') !== session_id()) {
-			throw new Exception("Permission error!");
-		}
+		requireAdminToken(true);
 		$before = lairsLogState($universe);
 		[$message, $error] = lairsHandlePost($universe);
 		Log::settings($before, lairsLogState($universe));
@@ -79,7 +77,6 @@ function ShowLairsPage()
 	$view = lairsView($universe);
 	$template = new template();
 	$template->assign_vars($view + array(
-		'sid'		=> session_id(),
 		'enabled'	=> Corsairs::enabled($universe),
 		'message'	=> $message,
 		'error'		=> $error,

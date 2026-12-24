@@ -53,6 +53,8 @@ $_POST = array_fill_keys(['alliances', 'banneds', 'dark', 'defenses', 'edif', 'e
     'friends', 'h_d', 'inves', 'inves_c', 'messages', 'moons', 'notes', 'planets', 'players', 'resources',
     'rw', 'ships', 'statpoints'], '');
 $_POST[$argv[3]] = 'on';
+session_id('universe-reset-test');
+$_POST['token'] = adminToken();
 ob_start();
 require ROOT_PATH . 'includes/pages/adm/ShowResetPage.php';
 try {

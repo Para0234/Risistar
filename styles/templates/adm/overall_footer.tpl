@@ -6,15 +6,13 @@
 {literal}
 $(function() {
 	// Same page in the other universe, without the action of the current URL (mode, action, id...):
-	// only the page and the session id, which some pages ask for, are kept.
+	// only the page is kept.
 	$('#universe').on('change', function() {
 		var current = new URL(window.location.href);
 		var url = new URL(current.origin + current.pathname);
-		['page', 'sid'].forEach(function(key) {
-			if (current.searchParams.has(key)) {
-				url.searchParams.set(key, current.searchParams.get(key));
-			}
-		});
+		if (current.searchParams.has('page')) {
+			url.searchParams.set('page', current.searchParams.get('page'));
+		}
 		url.searchParams.set('uni', $(this).val());
 		url.searchParams.set('token', '{/literal}{$adm_token}{literal}');
 		window.location.href = url.toString();

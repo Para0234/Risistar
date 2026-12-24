@@ -15,7 +15,7 @@
  * @link https://github.com/jkroepke/2Moons
  */
 
-if ($USER['id'] != ROOT_USER || HTTP::_GP('sid', '') != session_id()) throw new Exception("Permission error!");
+if ($USER['id'] != ROOT_USER) throw new Exception("Permission error!");
 
 function ShowResetPage()
 {
@@ -24,7 +24,8 @@ function ShowResetPage()
 	$config	= Config::get(ROOT_UNI);
 	
 	if ($_POST)
-	{		
+	{
+		requireAdminToken(true);
 		foreach($reslist['build'] as $ID)
 		{
 			$dbcol['build'][$ID]	= "`".$resource[$ID]."` = '0'";
@@ -178,7 +179,7 @@ function ShowResetPage()
 			Lairs::sync(Universe::getEmulated(), (int) $lairs['target']);
 		}
 
-		$template->message($LNG['re_reset_excess'], '?page=reset&sid='.session_id(), 3);
+		$template->message($LNG['re_reset_excess'], '?page=reset', 3);
 		exit;
 	}
 

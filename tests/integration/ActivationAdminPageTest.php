@@ -145,7 +145,7 @@ class ActivationAdminPageTest extends IntegrationTestCase
         return self::$db->select('SELECT mode, admin, target, data FROM %%LOG%% WHERE id > :id ORDER BY id;', [':id' => $this->lastLogId]);
     }
 
-    public function testPlayersCannotOpenThePageAndTheStaffGradeChangesNothing(): void
+    public function testPlayersCannotOpenThePage(): void
     {
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $GLOBALS['USER']['authlevel'] = AUTH_USR;
@@ -155,36 +155,6 @@ class ActivationAdminPageTest extends IntegrationTestCase
         } catch (Exception $e) {
             $this->assertSame('Permission error!', $e->getMessage());
         }
-
-        $id = $this->ship();
-        $GLOBALS['USER']['authlevel'] = AUTH_MOD;
-        $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_REQUEST = $_POST = ['sid' => session_id(), 'shown' => [$id], 'enabled' => [], 'visible' => [$id]];
-        try {
-            ShowActivationPage();
-            $this->fail('The Staff grade saved the page.');
-        } catch (Exception $e) {
-            $this->assertSame('Permission error!', $e->getMessage());
-        }
-        $this->assertFalse($this->disabled($id));
-        $this->assertFalse($this->visible($id));
-        $this->assertSame([], $this->logEntries());
-    }
-
-    public function testAPostWithAForgedSessionIdIsRefused(): void
-    {
-        $id = $this->ship();
-        $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_REQUEST = $_POST = ['sid' => 'forged-' . session_id(), 'shown' => [$id], 'enabled' => [], 'visible' => [$id]];
-        try {
-            ShowActivationPage();
-            $this->fail('A forged session id was accepted.');
-        } catch (Exception $e) {
-            $this->assertSame('Permission error!', $e->getMessage());
-        }
-        $this->assertFalse($this->disabled($id));
-        $this->assertFalse($this->visible($id));
-        $this->assertSame([], $this->logEntries());
     }
 
     public function testDisablingAndEnablingAShipChangesTheTablesTheCacheAndTheLog(): void

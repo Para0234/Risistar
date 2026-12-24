@@ -15,7 +15,7 @@
  * @link https://github.com/jkroepke/2Moons
  */
  
-if ($USER['authlevel'] != AUTH_ADM || HTTP::_GP('sid', '') != session_id())
+if ($USER['authlevel'] != AUTH_ADM)
 {
 	throw new Exception("Permission error!");
 }
@@ -25,6 +25,9 @@ function ShowUniversePage() {
 	$template	= new template();
 	
 	$action		= HTTP::_GP('action', '');
+	if ($action !== '') {
+		requireAdminToken();
+	}
 	$universe	= HTTP::_GP('uniID', 0);
 	
 	switch($action)
@@ -183,7 +186,6 @@ function ShowUniversePage() {
 	
 	$template->assign_vars(array(
 		'uniList'	=> $uniList,
-		'SID'		=> session_id(),
 	));
 	
 	$template->show('UniversePage.tpl');

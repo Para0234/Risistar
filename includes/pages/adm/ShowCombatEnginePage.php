@@ -19,7 +19,8 @@ function ShowCombatEnginePage()
 	$benchLevel	= null;
 
 	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-		if (HTTP::_GP('sid', '') !== session_id() || !$canChange) {
+		requireAdminToken(true);
+		if (!$canChange) {
 			throw new Exception('Permission error!');
 		}
 		$before	= array('combat_engine_level' => $config->combat_engine_level, 'combat_telemetry_until' => $config->combat_telemetry_until);
@@ -64,7 +65,6 @@ function ShowCombatEnginePage()
 	unset($failure);
 	$template	= new template();
 	$template->assign_vars(array(
-		'sid'			=> session_id(),
 		'canChange'		=> $canChange,
 		'message'		=> $message,
 		'level'			=> CombatEngine::chosenLevel(),

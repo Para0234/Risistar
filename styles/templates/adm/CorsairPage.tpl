@@ -7,7 +7,7 @@
 	<div class="card">
 		<h2>{$LNG.cm_admin}</h2>
 		<form method="post" action="?page=corsair">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="bastion">
 		<table>
 		<tr>
@@ -49,7 +49,7 @@
 		</form>
 		{if $isAdmin}
 		<form method="post" action="?page=corsair">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="corsair_account">
 		<table>
 		<tr>
@@ -62,7 +62,7 @@
 		{/if}
 		{if $corsairs}
 		<form method="post" action="?page=corsair">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="add_moon">
 		<table>
 		<tr>
