@@ -75,8 +75,7 @@ class ShowOverviewPage extends AbstractGamePage
 		foreach (CorsairMoons::events($USER) as $moon) {
 			$fleets[$moon['moon_arrival'].$moon['id']] = $this->moonEvent($moon);
 		}
-		ksort($fleets);
-		return $fleets;
+		return FlyingFleetsTable::sortByTime($fleets);
 	}
 
 	// A mobile moon in the event list: the account's own on its way, another's on its way to or over its planet.

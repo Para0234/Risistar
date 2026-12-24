@@ -71,6 +71,27 @@ class AllianceEventsTest extends GamePageTestCase
         $this->assertSame([$attack, $recycling], $shown(2));
     }
 
+    public function testTheNextEventComesFirstWhateverTheLengthOfTheFleetIds(): void
+    {
+        require_once self::rootPath() . 'includes/classes/class.FlyingFleetsTable.php';
+        [$member, $target] = $this->players(2);
+        $this->setUser($member);
+        foreach ([[999999, 7200, 9000], [1000000, 3600, 5400]] as [$id, $arrival, $return]) {
+            self::$db->update('UPDATE %%FLEETS%% SET fleet_id = :id, fleet_start_time = :arrival, fleet_end_time = :back WHERE fleet_id = :fleet;',
+                [':id' => $id, ':arrival' => TIMESTAMP + $arrival, ':back' => TIMESTAMP + $return, ':fleet' => $this->addFleet($member, $target, 121, 1)]);
+        }
+
+        $table = new FlyingFleetsTable();
+        $table->setUser($member['id']);
+
+        $this->assertSame([3600, 5400, 7200, 9000], array_column($table->renderTable(), 'resttime'));
+
+        // Same second: the lowest fleet ID first.
+        $event = ['returntime' => TIMESTAMP];
+        $this->assertSame([(int) (TIMESTAMP . '999'), (int) (TIMESTAMP . '1000')],
+            array_keys(FlyingFleetsTable::sortByTime([TIMESTAMP . '1000' => $event, TIMESTAMP . '999' => $event])));
+    }
+
     /** @return int[] the fleets listed: each event is keyed by its time followed by the fleet ID */
     private static function listed(array $events): array
     {
