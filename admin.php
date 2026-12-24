@@ -45,11 +45,7 @@ if($USER['authlevel'] == AUTH_ADM && !empty($uni))
 {
 	requireAdminToken();
 	Universe::setEmulated($uni);
-	$back = ['page' => HTTP::_GP('page', '')];
-	if (isset($_GET['sid'])) {
-		$back['sid'] = session_id();
-	}
-	HTTP::redirectTo('admin.php?'.http_build_query($back));
+	HTTP::redirectTo('admin.php?'.http_build_query(['page' => HTTP::_GP('page', '')]));
 }
 
 // Limit the admin forms and their write lists to the season's catalogue.

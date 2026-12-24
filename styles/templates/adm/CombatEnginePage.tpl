@@ -24,8 +24,8 @@
 		<div class="row">
 			<strong>{$LNG["ce_level_$n"]}</strong>
 			{if $level == $n}<span>· {$LNG.ce_current}</span>{elseif $canChange}
-			<form method="post" action="admin.php?page=combatEngine" onsubmit="return confirm(this.dataset.ask);" data-ask="{$LNG.ce_confirm|sprintf:$LNG["ce_level_$n"]|escape}"><input type="hidden" name="sid" value="{$sid}"><input type="hidden" name="action" value="level"><input type="hidden" name="level" value="{$n}"><button type="submit">{$LNG.ce_choose}</button></form>{/if}
-			{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="sid" value="{$sid}"><input type="hidden" name="action" value="bench"><input type="hidden" name="level" value="{$n}"><button type="submit">{$LNG.ce_bench_run}</button></form>{/if}
+			<form method="post" action="admin.php?page=combatEngine" onsubmit="return confirm(this.dataset.ask);" data-ask="{$LNG.ce_confirm|sprintf:$LNG["ce_level_$n"]|escape}"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="level"><input type="hidden" name="level" value="{$n}"><button type="submit">{$LNG.ce_choose}</button></form>{/if}
+			{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="bench"><input type="hidden" name="level" value="{$n}"><button type="submit">{$LNG.ce_bench_run}</button></form>{/if}
 		</div>
 	</div>
 	{/foreach}
@@ -54,10 +54,10 @@
 	<h2>{$LNG.ce_timing}</h2>
 	<div class="row">
 		{if $timingOn}<strong>{$LNG.ce_timing_on|sprintf:$timingUntil}</strong>
-		{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="sid" value="{$sid}"><input type="hidden" name="action" value="timing_off"><button type="submit">{$LNG.ce_timing_stop}</button></form>{/if}
+		{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="timing_off"><button type="submit">{$LNG.ce_timing_stop}</button></form>{/if}
 		{else}<strong>{$LNG.ce_timing_off}</strong>
-		{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="sid" value="{$sid}"><input type="hidden" name="action" value="timing_on"><button type="submit">{$LNG.ce_timing_start|sprintf:$timingHours}</button></form>{/if}{/if}
-		{if $summary && $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="sid" value="{$sid}"><input type="hidden" name="action" value="clear"><button type="submit">{$LNG.ce_clear}</button></form>{/if}
+		{if $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="timing_on"><button type="submit">{$LNG.ce_timing_start|sprintf:$timingHours}</button></form>{/if}{/if}
+		{if $summary && $canChange}<form method="post" action="admin.php?page=combatEngine"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="clear"><button type="submit">{$LNG.ce_clear}</button></form>{/if}
 	</div>
 	{if $summary}
 	<div class="scroll"><table>

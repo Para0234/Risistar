@@ -310,10 +310,35 @@ PHP;
     public function testInvalidPostTokenIsRefusedBeforeAdminActions(): void
     {
         [$admin] = $this->createPlayer(1, AUTH_ADM);
-        foreach (['AccountEditor', 'QuickEditor', 'Ban', 'Creator', 'ChatConfig', 'ConfigBasic', 'ConfigUni'] as $name) {
-            $result = $this->request('Show'.$name.'Page', self::actor($admin), [], ['token' => 'invalid']);
-            $this->assertStringContainsString('REACHED', $result);
+        foreach (['AccountEditor', 'QuickEditor', 'Ban', 'Creator', 'ChatConfig', 'ConfigBasic', 'ConfigUni',
+            'Activation', 'CombatEngine', 'Corsair', 'Expeditions', 'Lairs', 'PostMail', 'Rights', 'Reset'] as $name) {
+            $actor = ['id' => $name === 'Reset' ? ROOT_USER : $admin['id']] + self::actor($admin);
+            $result = $this->request('Show'.$name.'Page', $actor, ['mode' => 'users'], ['token' => 'invalid']);
+            $this->assertStringContainsString('REACHED', $result, $name);
             $this->assertStringContainsString('Permission error!', $result, $name);
         }
+    }
+
+    public function testActionLinksNeedTheToken(): void
+    {
+        [$admin] = $this->createPlayer(1, AUTH_ADM);
+        $state = fn () => self::$db->selectSingle('SELECT game_disable, moduls FROM %%CONFIG%% WHERE uni = 1;');
+        $before = $state();
+        foreach ([['ShowUniversePage', ['action' => $before['game_disable'] ? 'closed' : 'open', 'uniID' => 1]],
+            ['ShowModulePage', ['mode' => 'deaktiv', 'id' => 0]], ['ShowModulePage', ['mode' => 'aktiv', 'id' => 0]]] as [$page, $get]) {
+            $result = $this->request($page, self::actor($admin), $get);
+            $this->assertStringContainsString('REACHED', $result, $page);
+            $this->assertStringContainsString('Permission error!', $result, $page);
+        }
+        $this->assertSame($before, $state());
+    }
+
+    public function testTheStaffGradeCannotSaveTheActivationPage(): void
+    {
+        [$moderator] = $this->createPlayer(1, AUTH_MOD);
+        [$admin] = $this->createPlayer(1, AUTH_ADM);
+        $post = ['shown' => [], 'enabled' => [], 'visible' => []];
+        $this->assertStringContainsString('Permission error!', $this->request('ShowActivationPage', self::actor($moderator), [], $post));
+        $this->assertStringNotContainsString('Permission error!', $this->request('ShowActivationPage', self::actor($admin), [], $post));
     }
 }

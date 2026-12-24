@@ -28,8 +28,9 @@ function ShowModulePage()
 	
 	$mode = HTTP::_GP('mode', '');
 	if(!empty($mode)) {
+		requireAdminToken();
 		$id = HTTP::_GP('id', -1);
-		if (HTTP::_GP('sid', '') !== session_id() || $id < 0 || $id >= MODULE_AMOUNT) {
+		if ($id < 0 || $id >= MODULE_AMOUNT) {
 			throw new Exception("Permission error!");
 		}
 		$module[$id] = ($mode == 'aktiv') ? 1 : 0;
@@ -50,7 +51,6 @@ function ShowModulePage()
 	$template	= new template();
 
 	$template->assign_vars(array(
-		'sid' => session_id(),
 		'Modules'				=> $Modules,
 		'mod_module'			=> $LNG['mod_module'],
 		'mod_info'				=> $LNG['mod_info'],

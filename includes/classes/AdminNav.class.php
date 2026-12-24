@@ -9,9 +9,9 @@ final class AdminNav
 	/**
 	 * @return array{groups: array, tabs: array, actions: array, title: string}
 	 */
-	public static function build(string $page, int $authLevel, int $userId, string $sid, int $tickets): array
+	public static function build(string $page, int $authLevel, int $userId, int $tickets): array
 	{
-		$groups	= self::groups($page, $authLevel, $userId, $sid, $tickets);
+		$groups	= self::groups($page, $authLevel, $userId, $tickets);
 		$out	= ['groups' => [], 'tabs' => [], 'actions' => [], 'title' => ''];
 		foreach ($groups as $heading => $entries) {
 			$kept = [];
@@ -47,11 +47,11 @@ final class AdminNav
 	 * Every tab and action of the sidebar, with whether the Staff and the Administrateur grades may open it.
 	 * @return array<int, array{heading: string, rows: array}>
 	 */
-	public static function grid(string $sid): array
+	public static function grid(): array
 	{
-		$staff	= self::groups('', AUTH_MOD, 0, $sid, 0);
+		$staff	= self::groups('', AUTH_MOD, 0, 0);
 		$out	= [];
-		foreach (self::groups('', AUTH_ADM, ROOT_USER, $sid, 0) as $heading => $entries) {
+		foreach (self::groups('', AUTH_ADM, ROOT_USER, 0) as $heading => $entries) {
 			$rows = [];
 			foreach ($entries as $e => $entry) {
 				$items		= array_merge($entry['tabs'], $entry['actions'] ?? []);
@@ -73,7 +73,7 @@ final class AdminNav
 
 	// The sidebar of grade $authLevel: a tab opens when the grade may open its page ($page null: any staff member),
 	// a founder tab for the first account only.
-	private static function groups(string $page, int $authLevel, int $userId, string $sid, int $tickets): array
+	private static function groups(string $page, int $authLevel, int $userId, int $tickets): array
 	{
 		$search	= HTTP::_GP('search', '');
 		$fleetList	= HTTP::_GP('view', '') === 'list' || HTTP::_GP('id', 0);
@@ -160,7 +160,7 @@ final class AdminNav
 					$tab('Univers actif', 'admin.php?page=configuni', 'ShowConfigUniPage', $on('configuni')),
 					$tab('Modules', 'admin.php?page=module', 'ShowModulePage', $on('module')),
 					$tab('Statistiques', 'admin.php?page=statsconf', 'ShowStatsPage', $on('statsconf')),
-					$tab('Univers', 'admin.php?page=universe&sid='.$sid, 'ShowUniversePage', $on('universe')),
+					$tab('Univers', 'admin.php?page=universe', 'ShowUniversePage', $on('universe')),
 				]],
 				['label' => 'Jeu', 'tabs' => [
 					$tab('Vaisseaux et classes', 'admin.php?page=activation', 'ShowActivationPage', $on('activation')),
@@ -168,10 +168,10 @@ final class AdminNav
 					$tab('Boîte aux Lettres', 'admin.php?page=postmail', 'ShowPostMailPage', $on('postmail')),
 				]],
 				['label' => 'Rôles', 'tabs' => [
-					$tab('Rôles', 'admin.php?page=rights&mode=users&sid='.$sid, 'ShowRightsPage', $on('rights')),
+					$tab('Rôles', 'admin.php?page=rights&mode=users', 'ShowRightsPage', $on('rights')),
 				]],
 				['label' => 'Reset univers', 'danger' => true, 'tabs' => [
-					$tab('Reset univers', 'admin.php?page=reset&sid='.$sid, 'ShowResetPage', $on('reset'), true),
+					$tab('Reset univers', 'admin.php?page=reset', 'ShowResetPage', $on('reset'), true),
 				]],
 			],
 		];

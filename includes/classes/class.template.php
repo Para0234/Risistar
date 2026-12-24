@@ -116,7 +116,7 @@ class template extends Smarty
 		if ($admShowShell) {
 			require_once __DIR__.'/AdminNav.class.php';
 			$admNav = AdminNav::build($admPage, (int) ($USER['authlevel'] ?? 0), (int) ($USER['id'] ?? 0),
-				session_id(), $admSupportTicks);
+				$admSupportTicks);
 		}
 
 		$this->assign_vars(array(
@@ -135,7 +135,6 @@ class template extends Smarty
 			'adm_search'		=> HTTP::_GP('search', ''),
 			'adm_mode'			=> HTTP::_GP('mode', ''),
 			'adm_token'         => adminToken(),
-			'adm_sid'			=> session_id(),
 			'adm_user_id'		=> (int) ($USER['id'] ?? 0),
 			'adm_username'		=> (string) ($USER['username'] ?? ''),
 			'adm_authlevel'		=> (int) ($USER['authlevel'] ?? 0),

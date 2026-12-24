@@ -11,7 +11,7 @@
 		<h2>{$LNG.lairs_season}</h2>
 		<span class="live">{$todayInfo|escape}</span>
 		<form method="post" action="?page=lairs">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="season">
 		<table>
 		<tr>
@@ -51,7 +51,7 @@
 	<div class="card">
 		<h2>{$LNG.lairs_scaling}</h2>
 		<form method="post" action="?page=lairs" id="lair-scaling">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="scaling">
 		<table>
 		<tr>
@@ -133,7 +133,7 @@
 	<div class="card doctrines">
 		<h2>{$LNG.lairs_doctrines}</h2>
 		<form method="post" action="?page=lairs">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="doctrines">
 		<div class="scroll">
 		<table>
@@ -182,7 +182,7 @@
 	<div class="card">
 		<h2>{$LNG.lairs_universe}</h2>
 		<form method="post" action="?page=lairs">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="targets">
 		<table>
 		<tr>
@@ -193,7 +193,7 @@
 		</table>
 		</form>
 		<form method="post" action="?page=lairs">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<input type="hidden" name="action" value="add">
 		<table>
 		<tr>
@@ -215,7 +215,7 @@
 			<td class="num">&times;{$lair.size|string_format:"%.2f"}</td>
 			<td class="num">&times;{$lair.stock|string_format:"%.2f"}</td>
 			<td>{if $lair.busy}{$LNG.lairs_busy_short}{else}-{/if}</td>
-			<td class="num"><form method="post" action="?page=lairs"><input type="hidden" name="sid" value="{$sid|escape}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{$lair.id}"><input type="submit" value="{$LNG.lairs_remove}"{if !$enabled || $lair.busy} disabled{/if}></form></td>
+			<td class="num"><form method="post" action="?page=lairs"><input type="hidden" name="token" value="{$adm_token}"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{$lair.id}"><input type="submit" value="{$LNG.lairs_remove}"{if !$enabled || $lair.busy} disabled{/if}></form></td>
 		</tr>
 		{foreachelse}
 		<tr><td colspan="7" class="muted">{$LNG.lairs_none}</td></tr>

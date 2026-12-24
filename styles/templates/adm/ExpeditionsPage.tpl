@@ -34,7 +34,7 @@
 	{/if}
 
 	<form method="post" action="?page=expeditions" id="expe-cfg-form">
-	<input type="hidden" name="sid" value="{$sid|escape}">
+	<input type="hidden" name="token" value="{$adm_token}">
 	<input type="hidden" name="action" value="save">
 	{foreach $groups as $key => $group}
 	<div class="card">
@@ -66,7 +66,7 @@
 	</form>
 
 	<form method="post" action="?page=expeditions" id="expe-cfg-reset" onsubmit="return confirm('{$LNG.expe_cfg_reset_confirm|escape:'javascript'}');">
-	<input type="hidden" name="sid" value="{$sid|escape}">
+	<input type="hidden" name="token" value="{$adm_token}">
 	<input type="hidden" name="action" value="reset">
 	</form>
 

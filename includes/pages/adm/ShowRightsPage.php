@@ -23,16 +23,17 @@ function ShowRightsPage()
 	global $LNG, $USER;
 
 	// The old per-page rights grid (mode=rights) is retired: every link lands on the roles screen.
-	if (HTTP::_GP('mode', '') !== 'users' || HTTP::_GP('sid', '') !== session_id()) {
-		HTTP::redirectTo('admin.php?page=rights&mode=users&sid='.session_id());
+	if (HTTP::_GP('mode', '') !== 'users') {
+		HTTP::redirectTo('admin.php?page=rights&mode=users');
 	}
 
 	$template	= new template();
 	$template->loadscript('filterlist.js');
-	$backUrl	= '?page=rights&mode=users&sid='.session_id();
+	$backUrl	= '?page=rights&mode=users';
 
 	if ($_POST)
 	{
+		requireAdminToken(true);
 		$id			= HTTP::_GP('id_1', 0);
 		$authlevel	= HTTP::_GP('authlevel', -1);
 
@@ -89,7 +90,7 @@ function ShowRightsPage()
 
 	// What each grade may open, from the sidebar and StaffRoles; what a page keeps from the Staff grade (roles_limits).
 	require_once 'includes/classes/AdminNav.class.php';
-	$grid = AdminNav::grid(session_id());
+	$grid = AdminNav::grid();
 	foreach ($grid as &$group) {
 		foreach ($group['rows'] as &$row) {
 			$row['staffLimit']	= $row['staff'] ? ($LNG['roles_limits'][$row['page']] ?? '') : '';
@@ -110,7 +111,6 @@ function ShowRightsPage()
 		'filter'	=> $getMode,
 		'team'		=> $team,
 		'grid'		=> $grid,
-		'sid'		=> session_id(),
 	));
 
 	$template->show('ModerrationUsersPage.tpl');

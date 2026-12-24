@@ -2,9 +2,10 @@
 <div class="lair-cfg">
 	<div class="card">
 		<h2>{$LNG.roles_change}</h2>
-		<form action="admin.php?page=rights&amp;mode=users&amp;sid={$sid}" method="post">
+		<form action="admin.php?page=rights&amp;mode=users" method="post">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<div class="roles-pick">
-			<div class="roles-filters">{foreach $filters as $key => $label}<a href="?page=rights&amp;mode=users&amp;sid={$sid}{if $key}&amp;get={$key}{/if}"{if $key == $filter} class="on"{/if}>{$label}</a>{/foreach}</div>
+			<div class="roles-filters">{foreach $filters as $key => $label}<a href="?page=rights&amp;mode=users{if $key}&amp;get={$key}{/if}"{if $key == $filter} class="on"{/if}>{$label}</a>{/foreach}</div>
 			<input type="text" class="wide" placeholder="{$LNG.roles_search}" onkeyup="UserList.set(this.value)" autocomplete="off">
 			<select name="id_1" size="12" required>{$UserList}</select>
 		</div>

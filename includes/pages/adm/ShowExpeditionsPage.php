@@ -18,9 +18,7 @@ function ShowExpeditionsPage()
 	$errors		= array();
 
 	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-		if (HTTP::_GP('sid', '') !== session_id()) {
-			throw new Exception('Permission error!');
-		}
+		requireAdminToken(true);
 
 		$action = HTTP::_GP('action', '');
 		if ($action === 'reset') {
@@ -55,7 +53,6 @@ function ShowExpeditionsPage()
 
 	$template = new template();
 	$template->assign_vars(array(
-		'sid'			=> session_id(),
 		'heading'		=> $LNG['expe_cfg_title'].' · '.sprintf($LNG['expe_cfg_universe'], $universe),
 		'message'		=> $message,
 		'errors'		=> $errors,

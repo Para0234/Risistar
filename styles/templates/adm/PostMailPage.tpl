@@ -5,7 +5,7 @@
 
 	<div class="card">
 		<form method="post" action="?page=postmail">
-		<input type="hidden" name="sid" value="{$sid|escape}">
+		<input type="hidden" name="token" value="{$adm_token}">
 		<table>
 		<tr>
 			<td class="label"><label for="pm-mode">{$LNG.pm_mode}</label></td>

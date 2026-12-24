@@ -24,7 +24,8 @@ function ShowActivationPage()
 	$error		= '';
 
 	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-		if (!$canChange || HTTP::_GP('sid', '') !== session_id()) {
+		requireAdminToken(true);
+		if (!$canChange) {
 			throw new Exception('Permission error!');
 		}
 		list($message, $error, $changes) = activationHandlePost($db, ElementActivation::allowedIds($reslist));
@@ -37,7 +38,6 @@ function ShowActivationPage()
 
 	$template = new template();
 	$template->assign_vars(array(
-		'sid'			=> session_id(),
 		'canChange'		=> $canChange,
 		'message'		=> $message,
 		'error'			=> $error,
