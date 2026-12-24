@@ -47,7 +47,7 @@ final class PlayerTelemetry
 			explode(':', $previous)[0] !== (string)$planet => 'planet.switch',
 			default => 'interaction',
 		};
-		self::record($actor, $universe, $kind, 0, 0, ['page' => $name], $kind !== 'passive');
+		self::record($actor, $universe, $kind, 0, 0, ['page' => $name, 'planet' => $planet], $kind !== 'passive');
 		// Small AJAX calls do not replace the page the player is looking at.
 		return HTTP::_GP('ajax', 0) ? $previous : $page;
 	}
@@ -72,7 +72,7 @@ final class PlayerTelemetry
 	{
 		$shown = $galaxy . ':' . $system;
 		if ($shown !== $previous) {
-			self::action('galaxy.view');
+			self::action('galaxy.view', data: $shown);
 		}
 		return $shown;
 	}

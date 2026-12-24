@@ -62,7 +62,7 @@ function ShowTelemetryPage()
 		} elseif (!$id && !$showSettings) {
 			$accounts = $store->warnedAccounts($universe, $status, $before);
 			if ($status === 'open' && $before === PHP_INT_MAX) {
-				$top = telemetryTopPlayers($store, $universe, $timezone, $now, $period);
+				$top = telemetryTopPlayers($store, $universe, $now, $period);
 			}
 		}
 		$names = telemetryNames($universe, telemetryAccountIds($case, $account, $warnings, $accounts));
@@ -240,11 +240,10 @@ function telemetryPeriodStart(DateTimeZone $timezone, int $now, int $period): in
 		->modify('-' . ($period - 1) . ' days')->getTimestamp();
 }
 
-function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone $timezone, int $now, int $period): array
+function telemetryTopPlayers(TelemetryStore $store, int $universe, int $now, int $period): array
 {
-	$from = telemetryPeriodStart($timezone, $now, $period);
-	$midnight = (new DateTimeImmutable('@' . $now))->setTimezone($timezone)->modify('tomorrow')->getTimestamp();
-	$totals = $store->activeSeconds($universe, $from, min($now + 60, $midnight));
+	$from = $now - $period * 86400;
+	$totals = $store->activeSeconds($universe, $from, $now + 60);
 	if (!$totals) {
 		return [];
 	}
@@ -254,11 +253,10 @@ function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone 
 		 AND id IN (' . implode(',', array_keys($totals)) . ')',
 		[':universe' => $universe]
 	);
-	$view = new TelemetryPresentation($timezone);
 	$names = array_column($players, 'username', 'id');
 	$averages = [];
 	foreach ($players as $player) {
-		$averages[$player['id']] = $view->dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
+		$averages[$player['id']] = TelemetryPresentation::dailyAverage($totals[$player['id']], (int) $player['register_time'], $from, $now);
 	}
 	arsort($averages, SORT_NUMERIC);
 	$top = [];
@@ -266,6 +264,20 @@ function telemetryTopPlayers(TelemetryStore $store, int $universe, DateTimeZone 
 		$top[] = ['id' => $id, 'name' => $names[$id], 'average' => TelemetryPresentation::duration($average)];
 	}
 	return $top;
+}
+
+/** A date written exactly in this format, else null. */
+function telemetryDate(string $format, string $value, DateTimeZone $timezone): ?DateTimeImmutable
+{
+	$date = DateTimeImmutable::createFromFormat('!' . $format, $value, $timezone);
+	return $date && $date->format($format) === $value ? $date : null;
+}
+
+/** The day shown hour by hour, when one of the period is asked for. */
+function telemetryDay(DateTimeZone $timezone, int $from, int $now): ?DateTimeImmutable
+{
+	$day = telemetryDate('Y-m-d', (string) ($_GET['day'] ?? ''), $timezone);
+	return $day && $day->getTimestamp() >= $from && $day->getTimestamp() <= $now ? $day : null;
 }
 
 /** Activity of one account, or two side by side when "other" is set. */
@@ -284,8 +296,13 @@ function telemetryAccount(
 	}
 	$period = telemetryPeriod();
 	$from = telemetryPeriodStart($timezone, $now, $period);
+	// The average takes whole days back from now, so that midnight does not lower it.
+	$since = $now - $period * 86400;
+	$day = telemetryDay($timezone, $from, $now);
 	$colors = [];
 	$account = [
+		'today' => $view->day($now),
+		'day' => null,
 		'id' => $actor,
 		'other' => $other,
 		'period' => $period,
@@ -311,9 +328,20 @@ function telemetryAccount(
 			}
 		}
 		arsort($player['pageCounts']);
-		$daily = $store->daily($universe, $accountId, $from);
-		$player['activity'] = $view->activity($daily, $from, $now, (int) $player['register_time']);
-		$player['connections'] = $view->connectionDays($daily, $store->connections($universe, $accountId, $from), $from, $now, $colors);
+		$daily = $store->daily($universe, $accountId, $since);
+		$player['activity'] = $view->activity($daily, $from, $now);
+		$player['activity']['average'] = TelemetryPresentation::duration(TelemetryPresentation::dailyAverage(
+			TelemetryActivity::seconds(TelemetryActivity::windows($daily), $since, $now + 60), (int) $player['register_time'], $since, $now));
+		$connections = $store->connections($universe, $accountId, $from);
+		if ($day) {
+			$dayStart = $day->getTimestamp();
+			$dayEnd = min($now, $day->modify('+1 day')->getTimestamp() - 60);
+			$player['days'] = $view->activity($daily, $dayStart, $dayEnd, true)['days'];
+			$player['connections'] = $view->connectionDays($daily, $connections, $dayStart, $dayEnd, $colors, true);
+		} else {
+			$player['days'] = $player['activity']['days'];
+			$player['connections'] = $view->connectionDays($daily, $connections, $from, $now, $colors);
+		}
 		$player['sends'] = $counts['fleet.send'] ?? 0;
 		$player['recalls'] = $counts['fleet.recall'] ?? 0;
 		$player['reads'] = $counts['galaxy.view'] ?? 0;
@@ -333,17 +361,24 @@ function telemetryAccount(
 		$recent = $store->events($universe, $accountId, $from, 500, null, true);
 		$account['events'] = array_merge($account['events'], array_slice($recent, 0, 500));
 	}
-	// Show both accounts day by day in the heatmap.
+	if ($day) {
+		$account['day'] = ['date' => $day->format('Y-m-d'), 'label' => $day->format('d/m/Y')];
+		foreach (['previous' => $day->modify('-1 day'), 'next' => $day->modify('+1 day')] as $key => $near) {
+			$account['day'][$key] = $near->getTimestamp() >= $from && $near->getTimestamp() <= $now ? $near->format('Y-m-d') : null;
+		}
+	}
+	// Show both accounts together in the heatmap, day by day or hour by hour.
 	$account['days'] = [];
-	foreach (array_keys($account['players'][0]['activity']['days']) as $date) {
+	foreach (array_keys($account['players'][0]['days']) as $date) {
 		foreach ($account['players'] as $player) {
 			$account['days'][] = ['actor' => $player['id'], 'name' => $player['username'],
-				'connections' => $player['connections'][$date] ?? []] + $player['activity']['days'][$date];
+				'connections' => $player['connections'][$date] ?? []] + $player['days'][$date];
 		}
 	}
 	$account['connections'] = TelemetryPresentation::connectionLegend($colors);
 	$account['events'] = array_reverse($view->timeline($account['events']));
-	$account['journal'] = telemetryJournal($store, $view, $universe, $account, $timezone, $from, $now);
+	$account['journal'] = telemetryJournal($store, $view, $universe, $account, $timezone,
+		$day ? $day->getTimestamp() : $from, $day ? $day->getTimestamp() : $now);
 	return $account;
 }
 
@@ -351,7 +386,7 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 	array $account, DateTimeZone $timezone, int $from, int $now): array
 {
 	global $LNG;
-	$families = [];
+	$families = [TelemetryStore::ALL => $LNG['telemetry_family_all']];
 	foreach (TelemetryStore::ACTIONS as [, $group]) {
 		$families[$group] = $LNG['telemetry_family_' . $group] ?? $group;
 	}
@@ -360,29 +395,32 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 		$family = '';
 	}
 	$dates = [];
-	foreach (['from' => $from, 'to' => $now] as $key => $default) {
+	foreach (['from' => [$from, 'T00:00'], 'to' => [$now, 'T23:59']] as $key => [$default, $time]) {
 		$value = (string) ($_GET[$key] ?? '');
-		$date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)
-			? DateTimeImmutable::createFromFormat('!Y-m-d', $value, $timezone) : false;
-		$dates[$key] = $date && $date->format('Y-m-d') === $value ? $date
-			: (new DateTimeImmutable('@' . $default))->setTimezone($timezone)->setTime(0, 0);
+		// A date alone is the whole day.
+		$value .= strlen($value) === 10 ? $time : '';
+		$dates[$key] = telemetryDate(TelemetryPresentation::MINUTE, $value, $timezone)
+			?? new DateTimeImmutable($view->day($default) . $time, $timezone);
 	}
 	$from = $dates['from']->getTimestamp();
-	$to = $dates['to']->modify('+1 day')->getTimestamp() - 1;
+	$to = $dates['to']->getTimestamp() + 59;
 	$before = (int) ($_GET['before_action'] ?? PHP_INT_MAX);
 	$rows = [];
+	$connections = [];
 	foreach ($account['players'] as $player) {
+		$connections += TelemetryPresentation::connectionLabels($store->connections($universe, $player['id'], $from));
 		$rows = array_merge($rows, $store->actions($universe, $player['id'], $from, $to, $before, $family));
 	}
 	usort($rows, static fn($a, $b) => $b['id'] <=> $a['id']);
-	$more = count($rows) > TelemetryStore::PAGE_SIZE;
-	$rows = array_slice($rows, 0, TelemetryStore::PAGE_SIZE);
+	$more = count($rows) > TelemetryStore::JOURNAL_SIZE;
+	$rows = array_slice($rows, 0, TelemetryStore::JOURNAL_SIZE);
 	$refs = [];
 	foreach ($rows as $row) {
 		if (in_array($row['kind'], ['fleet.send', 'fleet.recall', 'fleet.invite'], true)) {
 			$refs[$row['id']] = (int) $row['ref'];
 		}
 	}
+	$paints = array_column($account['connections'], 'paint', 'label');
 	$places = [];
 	$planets = array_unique(array_filter(array_map('intval', array_column($rows, 'planet'))));
 	if ($planets) {
@@ -406,11 +444,17 @@ function telemetryJournal(TelemetryStore $store, TelemetryPresentation $view, in
 			$row['place'] = $places[$row['planet']];
 		}
 		$row['date'] = $view->date($row['at']);
+		if ($row['kind'] === 'login' && $row['data'] !== null) {
+			$row['connection'] = $connections[$row['data']] ?? $LNG['telemetry_ui_connection_expired'];
+			$row['paint'] = $paints[$row['connection']] ?? null;
+		}
+		$row['view'] = (TelemetryStore::ACTIONS[$row['kind']][1] ?? '') === TelemetryStore::VIEWS;
 		$row['line'] = $view->actionLine($row, $fleet);
 	}
 	unset($row);
 	$params = ['page' => 'telemetry', 'account' => $account['id'], 'other' => $account['other'],
-		'days' => $account['period'], 'family' => $family, 'from' => $dates['from']->format('Y-m-d'), 'to' => $dates['to']->format('Y-m-d')];
+		'days' => $account['period'], 'day' => $account['day']['date'] ?? '', 'family' => $family,
+		'from' => $dates['from']->format(TelemetryPresentation::MINUTE), 'to' => $dates['to']->format(TelemetryPresentation::MINUTE)];
 	$next = $more ? end($rows)['id'] : null;
 	return ['rows' => $rows, 'families' => $families, 'next' => $next, 'query' => http_build_query($params)] + $params;
 }
@@ -512,7 +556,7 @@ function telemetryHealth(TelemetryPresentation $view, int $universe, array $sett
 		['label' => $LNG['telemetry_network_retention'], 'value' => $settings['network_hours'] . ' ' . $LNG['telemetry_unit_hours']],
 		['label' => $LNG['telemetry_activity_retention'], 'value' => TelemetrySettings::DAILY_DAYS . $days],
 		['label' => $LNG['telemetry_actions_retention'], 'value' => $settings['actions_days'] . $days . ' · '
-			. sprintf($LNG['telemetry_actions_cap'], pretty_number($settings['actions_keep']))],
+			. sprintf($LNG['telemetry_actions_cap'], pretty_number($settings['actions_keep']), pretty_number(TelemetrySettings::VIEWS_KEEP))],
 	];
 	if (!empty($health['failure'])) {
 		$failure = TelemetryPresentation::label($health['failure']);

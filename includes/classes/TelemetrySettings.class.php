@@ -6,6 +6,7 @@ final class TelemetrySettings
 	public const DAILY_DAYS = 90;
 	public const CLOSED_DAYS = 90;
 	public const CLEANUP_ROWS = 5000;
+	public const VIEWS_KEEP = 20000;
 	public const ANALYSIS_ACCOUNTS = 10;
 	public const ANALYSIS_EVENTS = 10000;
 	public const ACTIVITY_GAP_HOURS = 3;

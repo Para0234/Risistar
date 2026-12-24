@@ -168,7 +168,8 @@ class TelemetryAdminPageTest extends TelemetryTestCase
     {
         $now = 1704110400;
         $events = [];
-        for ($i = 1; $i <= 51; $i++) {
+        $total = TelemetryStore::JOURNAL_SIZE + 1;
+        for ($i = 1; $i <= $total; $i++) {
             $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
         }
         $events[] = $this->event(900001, $now, 'login');
@@ -182,12 +183,29 @@ class TelemetryAdminPageTest extends TelemetryTestCase
         try {
             $_GET = ['family' => 'social', 'from' => '2024-01-01', 'to' => '2024-01-01'];
             $first = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
-            $this->assertSame(range(51, 2), array_map('intval', array_column($first['rows'], 'ref')));
+            $this->assertSame(range($total, 2), array_map('intval', array_column($first['rows'], 'ref')));
             $_GET['before_action'] = $first['next'];
             $last = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
             $this->assertCount(1, $last['rows']);
             $this->assertSame(1, (int) $last['rows'][0]['ref']);
             $this->assertNull($last['next']);
+
+            // Page loads only show when asked for.
+            $this->store->write([$this->event(900001, $now, 'reload', 0, ['page' => 'overview'])]);
+            $count = function (string $family) use ($view, $zone, $now): array {
+                $_GET = ['family' => $family, 'from' => '2024-01-01T12:59', 'to' => '2024-01-01T13:00', 'before_action' => PHP_INT_MAX];
+                $rows = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal']['rows'];
+                return [$rows[0]['kind'], count(array_filter(array_column($rows, 'view')))];
+            };
+            $this->assertSame(['login', 0], $count(''));
+            $this->assertSame(['reload', 1], $count(TelemetryStore::VIEWS));
+            $this->assertSame(['reload', 1], $count(TelemetryStore::ALL));
+
+            // The last minute is searched whole.
+            $this->store->write([$this->event(900001, $now + 59, 'login'), $this->event(900001, $now + 60, 'login')]);
+            $_GET = ['family' => 'login', 'from' => '2024-01-01T13:00', 'to' => '2024-01-01T13:00'];
+            $minute = telemetryAccount($this->store, $view, 1, 900001, $zone, $now)['journal'];
+            $this->assertSame([$now + 59, $now], array_map('intval', array_column($minute['rows'], 'at')));
         } finally {
             $_GET = $original;
         }
@@ -227,19 +245,29 @@ class TelemetryAdminPageTest extends TelemetryTestCase
             $events[] = $this->event($id, $start + 30 * $i, 'message.send');
         }
         $this->store->write($events);
-        $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
+        $top = telemetryTopPlayers($this->store, 1, $now, 7);
         $this->assertSame(array_reverse(array_slice($ids, 1, 5)), array_column($top, 'id'));
-        $from = telemetryPeriodStart($zone, $now, 7);
-        $activity = (new TelemetryPresentation($zone))->activity($this->store->daily(1, $ids[5], $from), $from, $now);
-        $this->assertSame($activity['average'], $top[0]['average']);
-        $this->assertSame(30, $activity['average_seconds']);
+        $average = fn(int $id, int $at): string => telemetryAccount($this->store, new TelemetryPresentation($zone), 1, $id, $zone, $at)
+            ['players'][0]['activity']['average'];
+        $this->assertSame(TelemetryPresentation::duration(30), $top[0]['average']);
+        $this->assertSame($top[0]['average'], $average($ids[5], $now));
 
-        // Registered at 16:00 the day before: that day counts for 8 h, so 2 min over 1⅓ days, and the first place follows.
+        // A day that has just started changes nothing: 22:05 and 00:05 give the same averages, over 7 days and over 24 h.
+        $midnight = strtotime('2026-03-30 00:00 Europe/Paris');
+        $this->store->write([$this->event($ids[1], $midnight - 7200, 'login')]);
+        foreach ([1, 7] as $period) {
+            $this->assertSame(telemetryTopPlayers($this->store, 1, $midnight - 6900, $period),
+                telemetryTopPlayers($this->store, 1, $midnight + 300, $period));
+        }
+        $this->assertSame($average($ids[1], $midnight - 6900), $average($ids[1], $midnight + 300));
+
+        // Registered a day and a half ago: 2 min over 1.5 days, and the first place follows.
         self::$db->update('UPDATE %%USERS%% SET register_time = :time WHERE id = :id;',
-            [':time' => strtotime('2026-03-28 16:00 Europe/Paris'), ':id' => $ids[2]]);
-        $top = telemetryTopPlayers($this->store, 1, $zone, $now, 7);
+            [':time' => $now - 129600, ':id' => $ids[2]]);
+        $top = telemetryTopPlayers($this->store, 1, $now, 7);
         $this->assertSame($ids[2], $top[0]['id']);
-        $this->assertSame(TelemetryPresentation::duration(90), $top[0]['average']);
+        $this->assertSame(TelemetryPresentation::duration(80), $top[0]['average']);
+        $this->assertSame($top[0]['average'], $average($ids[2], $now));
     }
 
     /** Values as the browser sends them: percentages, not fractions. */

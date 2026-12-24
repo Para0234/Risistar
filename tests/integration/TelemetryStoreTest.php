@@ -65,6 +65,31 @@ class TelemetryStoreTest extends TelemetryTestCase
         $this->assertSame($now - 172800, (int) $rows[0]['at']);
     }
 
+    public function testPageLoadsNeverPushTheActionsOutOfTheJournal(): void
+    {
+        $now = 1704110400;
+        $events = [$this->event(900001, $now, 'login')];
+        for ($i = 0; $i < TelemetrySettings::VIEWS_KEEP + 5; $i++) {
+            $events[] = $this->event(900001, $now + $i, 'reload', 0, ['page' => 'overview']);
+        }
+        for ($i = 0; $i < 101; $i++) {
+            $events[] = $this->event(900001, $now, 'message.send', 900002, ['ref' => $i]);
+        }
+        foreach (array_chunk($events, 2000) as $batch) {
+            $this->store->write($batch);
+        }
+
+        $this->store->maintenance(21, 72, $now, [1 => ['actions_keep' => 102] + $this->settings]);
+
+        $kept = $this->store->query('SELECT kind,COUNT(*),MIN(at) FROM %%TELEMETRY_ACTIONS%% WHERE actor=? GROUP BY kind ORDER BY kind',
+            [900001])->fetchAll(\PDO::FETCH_NUM);
+        $this->assertEquals([
+            [TelemetryStore::ACTIONS['message.send'][0], 101, $now],
+            [TelemetryStore::ACTIONS['login'][0], 1, $now],
+            [TelemetryStore::ACTIONS['reload'][0], TelemetrySettings::VIEWS_KEEP, $now + 5],
+        ], $kept);
+    }
+
     public function testSharedDatabaseUsesItsOwnConnectionOutsideGameTransactions(): void
     {
         require (defined('DATABASE_CONFIG_FILE') ? DATABASE_CONFIG_FILE : ROOT_PATH . 'includes/config.php');
@@ -105,6 +130,33 @@ class TelemetryStoreTest extends TelemetryTestCase
         $network = $this->store->network(1, 900001, $at - 3600, time());
         $this->assertSame(2, (int) $network['ips']);
         $this->assertSame(2, (int) $network['clients']);
+    }
+
+    public function testEachLoginOfTheJournalLeadsToItsConnectionUntilItIsRemoved(): void
+    {
+        $now = 1704110400;
+        $windows = ['ip' => '192.0.2.55', 'client' => 'Firefox · Windows · desktop'];
+        $this->store->write([
+            $windows + $this->event(900001, $now, 'login'),
+            ['ip' => '192.0.2.56'] + $windows + $this->event(900001, $now + 5, 'login'),
+            $windows + $this->event(900001, $now + 10, 'login'),
+            $windows + $this->event(900001, $now + 11, 'message.send'),
+            // Network collection turned off: no address reaches the store.
+            $this->event(900001, $now + 12, 'login'),
+        ]);
+
+        $keys = array_column($this->store->actions(1, 900001, 0, $now + 12, PHP_INT_MAX, ''), 'data');
+        $kept = \TelemetryPresentation::connectionLabels($this->store->connections(1, 900001, $now));
+
+        $this->assertNull($keys[0]);
+        $this->assertNull($keys[1]);
+        $this->assertSame($keys[4], $keys[2]);
+        $this->assertStringContainsString('192.0.2.55', $kept[$keys[4]]);
+        $this->assertStringContainsString('192.0.2.56', $kept[$keys[3]]);
+
+        // The journal itself holds no address: it goes with the network rows.
+        $this->store->query('DELETE FROM %%TELEMETRY_NETWORK%%');
+        $this->assertSame([], \TelemetryPresentation::connectionLabels($this->store->connections(1, 900001, $now)));
     }
 
     public function testCleanupKeepsDeliveriesForThreePushPeriods(): void
