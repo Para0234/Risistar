@@ -377,6 +377,35 @@ class ExpeditionRulesTest extends UnitTestCase
         self::assertSame('continue', ExpeditionRules::fightVerdict('w', 0.51, 10, $cfg, $on));
         self::assertSame('home', ExpeditionRules::fightVerdict('r', 0.9, 1, $cfg));
         self::assertSame('destroyed', ExpeditionRules::fightVerdict('r', 1.0, 0, $cfg));
+
+        // In the last hour, a costly win or draw never retreats: the retreat half waives hidden recovery instead.
+        self::assertSame(ExpeditionRules::VERDICT_CONTINUE_NO_RECOVERY, ExpeditionRules::fightVerdict('a', 0.51, 10, $cfg, $home, true));
+        self::assertSame(ExpeditionRules::VERDICT_CONTINUE_NO_RECOVERY, ExpeditionRules::fightVerdict('w', 0.51, 10, $cfg, $home, true));
+        self::assertSame(ExpeditionRules::VERDICT_CONTINUE, ExpeditionRules::fightVerdict('a', 0.51, 10, $cfg, $on, true));
+        self::assertSame(ExpeditionRules::VERDICT_CONTINUE, ExpeditionRules::fightVerdict('w', 0.51, 10, $cfg, $on, true));
+        self::assertSame(ExpeditionRules::VERDICT_CONTINUE, ExpeditionRules::fightVerdict('a', 0.5, 10, $cfg, $home, true));
+        // A defeat or wipe still ends the trip in the last hour.
+        self::assertSame(ExpeditionRules::VERDICT_HOME, ExpeditionRules::fightVerdict('r', 0.9, 1, $cfg, $home, true));
+        self::assertSame(ExpeditionRules::VERDICT_DESTROYED, ExpeditionRules::fightVerdict('r', 1.0, 0, $cfg, $home, true));
+    }
+
+    public function testLastHourContinueNoRecoveryStillReachesTheGoal(): void
+    {
+        $carriedOn = [];
+        $played = ExpeditionRules::playHour(
+            3,
+            static fn() => ExpeditionRules::VERDICT_CONTINUE_NO_RECOVERY,
+            static function () { self::fail('Pirate hour should not call onContinue.'); },
+            $this->sequence([30000]),
+            self::ODDS,
+            static function (int $hour) use (&$carriedOn) { $carriedOn[] = $hour; },
+            0.0,
+            3,
+            false
+        );
+        self::assertNull($played['outcome']);
+        self::assertTrue($played['hadFight']);
+        self::assertSame([3], $carriedOn);
     }
 
     public function testHoursWithoutPiratesPassTheirEventAndEveryHourCarriedOnIsReported(): void

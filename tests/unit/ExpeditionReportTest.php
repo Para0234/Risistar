@@ -205,4 +205,55 @@ class ExpeditionReportTest extends UnitTestCase
         self::assertGreaterThanOrEqual($fleet['fleet_start_time'] + 60, $fleet['fleet_end_stay']);
         self::assertLessThanOrEqual($fleet['fleet_start_time'] + 6 * 3600, $fleet['fleet_end_stay']);
     }
+
+    public function testNoRecoveryFlagSkipsHiddenRecoveryWhileKeepingGoalRewards(): void
+    {
+        $runWithState = function (bool $noRecovery, array $settings): array {
+            $db = Database::get();
+            $db->settings = json_encode($settings + self::CALM);
+            $db->user = [
+                'id' => 1, 'military_tech' => 0, 'defence_tech' => 0, 'shield_tech' => 0,
+                'exploration_radar' => 0, 'quantum_radar' => 0, 'lang' => 'fr',
+            ];
+            \ExpeditionConfig::clearCache();
+            \PlayerUtil::$messages = [];
+
+            $survivors = [202 => 40]; // 160,000 pts left out of 400,000 sent => 240,000 pts lost.
+            $start = 1000000;
+            $state = [
+                'hour' => 1, 'hadFight' => true, 'lines' => [], 'bigFinds' => [1 => !empty($settings['big_find_pct'])],
+                'sentPoints' => 400000, 'pointsBefore' => 400000, 'cargoBefore' => 0,
+                'fleetBefore' => self::FLEET, 'holdBefore' => [901 => 0, 902 => 0, 903 => 0],
+                'breakdown' => 0.0, 'usedLines' => [], 'lastFight' => null, 'metPirates' => true,
+                'nebula' => [], 'lastHour' => [], 'shipsLost' => [202 => 60], 'noRecovery' => $noRecovery,
+            ];
+            $fleet = [
+                'fleet_id' => 1, 'fleet_owner' => 1, 'fleet_mission' => 15, 'fleet_universe' => 1,
+                'fleet_array' => \MissionCaseExpedition::packFleet($survivors), 'fleet_amount' => 40,
+                'start_time' => $start - 3600, 'fleet_start_time' => $start, 'fleet_end_stay' => $start + 3600,
+                'fleet_end_time' => $start + 7200,
+                'fleet_start_galaxy' => 1, 'fleet_start_system' => 1, 'fleet_start_planet' => 1, 'fleet_start_type' => 1,
+                'fleet_end_galaxy' => 1, 'fleet_end_system' => 1, 'fleet_end_planet' => 16, 'fleet_end_type' => 1,
+                'fleet_resource_metal' => 0, 'fleet_resource_crystal' => 0, 'fleet_resource_deuterium' => 0,
+                'fleet_resource_darkmatter' => 0, 'fleet_mess' => FLEET_HOLD,
+                'fleet_expedition_state' => json_encode($state),
+            ];
+            $mission = new \ExpeditionHarnessMission($fleet);
+            $mission->EndStayEvent();
+            return $mission->_fleet;
+        };
+
+        // 1 % cap on 160,000 surviving pts = 1,600 pts (below one 3,000-pt Essaim), while uncapped recovery is >= 60,000 pts.
+        $withRecovery = $runWithState(false, ['find_ships_pct' => 100, 'loot_cap_pct' => 1]);
+        self::assertGreaterThan(1600, self::points($withRecovery) - 160000);
+
+        $withoutRecovery = $runWithState(true, ['find_ships_pct' => 100, 'loot_cap_pct' => 1]);
+        self::assertLessThanOrEqual(1600, self::points($withoutRecovery) - 160000);
+
+        // Normal goal rewards and spotted big finds are still paid when hidden recovery is waived.
+        $normalPaid = $runWithState(true, ['find_ships_pct' => 100, 'big_find_pct' => 100, 'loot_cap_pct' => 15]);
+        $gained = self::points($normalPaid) - 160000;
+        self::assertGreaterThan(0, $gained);
+        self::assertLessThanOrEqual(0.15 * 160000, $gained);
+    }
 }

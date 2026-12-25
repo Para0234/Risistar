@@ -66,6 +66,8 @@ class MissionCaseExpedition extends MissionFunctions implements Mission
 	private static $carrierRows = array();
 	/** Own ships lost since the launch (mines, fights): ship => amount, or null for a trip started before it was kept. */
 	private $shipsLost = null;
+	/** True when a costly win or draw in the last hour avoided a retreat by waiving hidden recovery. */
+	private $noRecovery = false;
 
 	// Calm hours right after a pirate encounter draw from its pool this often (percent), 1 and 2 hours later.
 	const AFTER_FIGHT_SHARE = array(1 => 60, 2 => 35);
@@ -215,9 +217,11 @@ class MissionCaseExpedition extends MissionFunctions implements Mission
 				'nebula'		=> array(),
 				'lastHour'		=> array(),
 				'shipsLost'		=> array(),
+				'noRecovery'	=> false,
 			);
 		}
 		$this->shipsLost	= $state['shipsLost'] ?? null;
+		$this->noRecovery	= !empty($state['noRecovery']);
 		$this->nebula		= $state['nebula'] ?? array();
 		$this->lastHour		= $state['lastHour'] ?? array();
 		$this->usedLines	= $state['usedLines'] ?? array();
@@ -272,6 +276,7 @@ class MissionCaseExpedition extends MissionFunctions implements Mission
 			$state['nebula']	= $this->nebula;
 			$state['lastHour']	= $this->lastHour;
 			$state['shipsLost']	= $this->shipsLost;
+			$state['noRecovery']	= $this->noRecovery;
 			$this->UpdateFleet('fleet_expedition_state', json_encode($state));
 			$this->setState(FLEET_HOLD);
 			$this->eventTime	= $next;
@@ -684,7 +689,12 @@ HTML;
 		$lossShare	= $this->sentPoints > 0 ? 1 - ExpeditionRules::fleetPoints($survivors, $pricelist) / $this->sentPoints : 1;
 		$verdict = $escaping && $survivors
 			? ExpeditionRules::VERDICT_HOME
-			: ExpeditionRules::fightVerdict($combatResult['won'], $lossShare, array_sum($survivors), $this->cfg);
+			: ExpeditionRules::fightVerdict($combatResult['won'], $lossShare, array_sum($survivors), $this->cfg, null, $hour >= $this->hours);
+		if ($verdict === ExpeditionRules::VERDICT_CONTINUE_NO_RECOVERY)
+		{
+			$this->noRecovery	= true;
+			$verdict			= ExpeditionRules::VERDICT_CONTINUE;
+		}
 		if ($verdict === ExpeditionRules::VERDICT_CONTINUE)
 		{
 			$this->lastFight	= array('hour' => $hour, 'kind' => $lossShare < self::COSTLY_FIGHT_SHARE ? 'clean' : 'costly');
@@ -1072,7 +1082,7 @@ HTML;
 				// The nebula blinded this hour's search.
 				$kind	= 'nebula';
 			}
-			if ($roll === $this->hours && $lostPoints > 0
+			if ($roll === $this->hours && $lostPoints > 0 && !$this->noRecovery
 				&& ($kind === ExpeditionRules::REWARD_SHIPS || $kind === ExpeditionRules::REWARD_BIG_FIND))
 			{
 				$recovered	= ExpeditionRules::findShips(ExpeditionRules::recoveryBudget($lostPoints), $maxTier, $pricelist);
