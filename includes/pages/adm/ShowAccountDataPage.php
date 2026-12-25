@@ -386,7 +386,27 @@ function ShowAccountDataPage()
 				$defense	.= $RES[$resource[$ID]];
 			}
 			
+			require_once 'includes/classes/AchievementService.class.php';
+			$achievementUser = Database::get()->selectSingle('SELECT * FROM %%USERS%% WHERE id = :id;', array(':id' => (int) $id_u));
+			$achievementsSummary = $achievementUser ? AchievementService::forAdmin($achievementUser) : null;
+
 			$template->assign_vars(array(
+				'achievements'					=> $achievementsSummary,
+				'ac_achievements'				=> $LNG['ac_achievements'] ?? 'Succès',
+				'ac_achievements_claimed'		=> $LNG['ac_achievements_claimed'] ?? 'Réclamés',
+				'ac_achievements_ready'			=> $LNG['ac_achievements_ready'] ?? 'Prêts à réclamer',
+				'ac_achievements_waiting'		=> $LNG['ac_achievements_waiting'] ?? 'Obtenus (palier précédent requis)',
+				'ac_achievements_unclaimed'		=> $LNG['ac_achievements_unclaimed'] ?? 'Obtenus non réclamés',
+				'ac_achievements_complete'		=> $LNG['ac_achievements_complete'] ?? 'Catégories complètes',
+				'ac_achievements_category'		=> $LNG['ac_achievements_category'] ?? 'Catégorie',
+				'ac_achievements_name'			=> $LNG['ac_achievements_name'] ?? 'Succès',
+				'ac_achievements_status'		=> $LNG['ac_achievements_status'] ?? 'État',
+				'ac_achievements_progress'		=> $LNG['ac_achievements_progress'] ?? 'Progression',
+				'ac_achievements_status_claimed'=> $LNG['ac_achievements_status_claimed'] ?? 'Réclamé',
+				'ac_achievements_status_ready'	=> $LNG['ac_achievements_status_ready'] ?? 'Prêt à réclamer',
+				'ac_achievements_status_waiting'=> $LNG['ac_achievements_status_waiting'] ?? 'Obtenu (palier précédent requis)',
+				'ac_achievements_status_progress'=> $LNG['ac_achievements_status_progress'] ?? 'Non obtenu',
+				'ac_achievements_secret'		=> $LNG['ac_achievements_secret'] ?? 'secret',
 				'DestruyeD'						=> $DestruyeD,
 				'destroyed'						=> $destroyed,
 				'resources'						=> $resources,

@@ -139,4 +139,53 @@ class AchievementServiceTest extends UnitTestCase
         $this->assertFalse($expired['time']['items'][2]['claimable']);
         $this->assertFalse($expired['time']['items'][3]['claimable']);
     }
+
+    public function testAdminEvaluateSeparatesClaimedReadyWaitingAndProgress(): void
+    {
+        $user = [
+            'achievements_mines1' => 1,
+            'achievements_community1' => 1,
+        ];
+        // Mines meet tier 2 and tier 3, not tier 4; planet meets tier 1..4 without any planet tier claimed.
+        $empire = [
+            'metal_mine' => 32, 'crystal_mine' => 30, 'deuterium_sintetizer' => 31,
+            'metal_perhour' => 5000000, 'crystal_perhour' => 3000000, 'deuterium_perhour' => 1500000,
+        ];
+
+        $summary = AchievementService::adminEvaluate($user, $empire, 1000);
+        $byKey = array_column($summary['categories'], null, 'key');
+
+        // Progressive series: tier 1 claimed, tier 2 claimable, tier 3 already met behind tier 2 (waiting), tier 4 in progress.
+        $mines = array_column($byKey['mines']['items'], null, 'number');
+        $this->assertSame('claimed', $mines[1]['status']);
+        $this->assertSame(100, $mines[1]['progress']);
+        $this->assertSame('claimable', $mines[2]['status']);
+        $this->assertSame(100, $mines[2]['progress']);
+        $this->assertSame('waiting', $mines[3]['status']);
+        $this->assertSame(100, $mines[3]['progress']);
+        $this->assertSame('progress', $mines[4]['status']);
+        $this->assertLessThan(100, $mines[4]['progress']);
+        $this->assertSame(1, $byKey['mines']['claimed']);
+        $this->assertSame(1, $byKey['mines']['ready']);
+        $this->assertSame(1, $byKey['mines']['waiting']);
+
+        // revealAfterAll: planet4 is already met, but waits until planet1..3 are claimed.
+        $planet = array_column($byKey['planet']['items'], null, 'number');
+        $this->assertSame('claimable', $planet[1]['status']);
+        $this->assertSame('claimable', $planet[2]['status']);
+        $this->assertSame('claimable', $planet[3]['status']);
+        $this->assertSame('waiting', $planet[4]['status']);
+
+        // Secrets keep their real title and secret flag for staff even before unlock.
+        $community = array_column($byKey['community']['items'], null, 'number');
+        $this->assertTrue($community[3]['secret']);
+        $this->assertSame('progress', $community[3]['status']);
+        $this->assertNotEmpty($community[3]['title']);
+
+        $this->assertSame(2, $summary['claimed']);
+        $this->assertSame($summary['ready'] + $summary['waiting'], $summary['unclaimed']);
+        $this->assertSame($summary['claimed'] + $summary['unclaimed'], $summary['obtained']);
+        $this->assertGreaterThan(0, $summary['total']);
+        $this->assertSame(count(AchievementCatalog::categories()), $summary['categoriesTotal']);
+    }
 }

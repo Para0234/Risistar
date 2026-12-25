@@ -57,8 +57,8 @@ final class AchievementService
         return max(0, (int) ($queue[0][2] ?? 0));
     }
 
-    /** Only the first outstanding tier of a series is visible or claimable. */
-    public static function evaluate(array $user, array $empire, int $now): array
+    /** Combined user + empire facts used to check achievement requirements. */
+    private static function facts(array $user, array $empire, int $now): array
     {
         $facts = $empire + $user;
         $buildLimit = AchievementCatalog::BUILD_HOURS * 3600;
@@ -72,6 +72,13 @@ final class AchievementService
             || (($user['b_tech'] ?? 0) > $now && self::activeQueueDuration($user['b_tech_queue'] ?? null) > $researchLimit));
         $facts['parallel_builds'] = (int) (!empty($user['achievements_time4'])
             || ($empire['active_build_planets'] ?? 0) >= AchievementCatalog::PARALLEL_BUILD_PLANETS);
+        return $facts;
+    }
+
+    /** Only the first outstanding tier of a series is visible or claimable. */
+    public static function evaluate(array $user, array $empire, int $now): array
+    {
+        $facts = self::facts($user, $empire, $now);
 
         $result = [];
         foreach (AchievementCatalog::categories() as $key => $category) {
@@ -194,6 +201,114 @@ final class AchievementService
     public static function forPlayer(array $user): array
     {
         return self::evaluate($user, self::empire($user, false, TIMESTAMP), TIMESTAMP);
+    }
+
+    /**
+     * Staff view of one player's achievements: every tier is shown with its real title, status
+     * (claimed, claimable now, waiting behind an unclaimed prerequisite, or in progress) and progress %.
+     */
+    public static function adminEvaluate(array $user, array $empire, int $now): array
+    {
+        $facts = self::facts($user, $empire, $now);
+        $categories = [];
+        $totalClaimed = $totalReady = $totalWaiting = $totalItems = $completeCategories = 0;
+
+        foreach (AchievementCatalog::categories() as $key => $category) {
+            $items = [];
+            $claimed = $ready = $waiting = 0;
+            $blocked = false;
+            foreach ($category['tiers'] as $number => $tier) {
+                $flag = 'achievements_'.$key.$number;
+                $done = !empty($user[$flag]);
+                $lockedTier = $blocked && !$done;
+                if (!$done && !$lockedTier && !empty($tier['revealAfterAny'])) {
+                    $revealed = false;
+                    foreach ($tier['revealAfterAny'] as $reqNum) {
+                        if (!empty($user['achievements_'.$key.$reqNum])) {
+                            $revealed = true;
+                            break;
+                        }
+                    }
+                    if (!$revealed) {
+                        $lockedTier = true;
+                    }
+                }
+                if (!$done && !$lockedTier && !empty($tier['revealAfterAll'])) {
+                    foreach ($tier['revealAfterAll'] as $reqNum) {
+                        if (empty($user['achievements_'.$key.$reqNum])) {
+                            $lockedTier = true;
+                            break;
+                        }
+                    }
+                }
+
+                $met = $done || AchievementCatalog::meets($facts, $tier['needs'], $tier['any'] ?? false);
+                $claimable = !$done && !$lockedTier && $met;
+                $waitingBehind = !$done && $lockedTier && $met;
+                $status = $done ? 'claimed' : ($claimable ? 'claimable' : ($waitingBehind ? 'waiting' : 'progress'));
+                $progress = self::progress([
+                    'claimed' => $done,
+                    'claimable' => $met,
+                    'needs' => $tier['needs'],
+                    'any' => $tier['any'] ?? false,
+                    'current' => array_intersect_key($facts, $tier['needs']),
+                ]);
+
+                $claimed += (int) $done;
+                $ready += (int) $claimable;
+                $waiting += (int) $waitingBehind;
+                $blocked = $blocked || (!$done && $category['progressive']);
+
+                $items[] = [
+                    'number' => $number,
+                    'flag' => $flag,
+                    'title' => $tier['title'],
+                    'secret' => isset($tier['hint']),
+                    'claimed' => $done,
+                    'claimable' => $claimable,
+                    'waiting' => $waitingBehind,
+                    'status' => $status,
+                    'progress' => $progress,
+                ];
+            }
+
+            $catTotal = count($category['tiers']);
+            $complete = $claimed === $catTotal;
+            $totalClaimed += $claimed;
+            $totalReady += $ready;
+            $totalWaiting += $waiting;
+            $totalItems += $catTotal;
+            $completeCategories += (int) $complete;
+
+            $categories[] = [
+                'key' => $key,
+                'title' => $category['title'],
+                'claimed' => $claimed,
+                'ready' => $ready,
+                'waiting' => $waiting,
+                'total' => $catTotal,
+                'complete' => $complete,
+                'items' => $items,
+            ];
+        }
+
+        return [
+            'claimed' => $totalClaimed,
+            'ready' => $totalReady,
+            'waiting' => $totalWaiting,
+            'unclaimed' => $totalReady + $totalWaiting,
+            'obtained' => $totalClaimed + $totalReady + $totalWaiting,
+            'total' => $totalItems,
+            'complete' => $completeCategories,
+            'categoriesTotal' => count($categories),
+            'categories' => $categories,
+        ];
+    }
+
+    public static function forAdmin(array $user, ?int $now = null): array
+    {
+        $ts = $now ?? (defined('TIMESTAMP') ? (int) TIMESTAMP : time());
+        return self::adminEvaluate($user, self::empire($user, false, $ts), $ts);
     }
 
     public static function countClaimable(array $user): int
