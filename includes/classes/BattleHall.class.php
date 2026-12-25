@@ -92,9 +92,16 @@ class BattleHall
 	{
 		$sort = self::ORDERS[$order] ?? self::ORDERS['units'];
 		$list = self::listName($list);
-		// Admins and the Corsair stay out of the lairs and expeditions podium.
-		$hidden = $list === 'pve' ? ' AND NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% p
-			JOIN %%USERS%% u ON u.id = p.uid WHERE p.rid = k.rid AND '.PlayerUtil::staffOrCorsairSql().')' : '';
+		if ($list === 'pve') {
+			// Admins and the Corsair stay out of the lairs and expeditions podium.
+			$hidden = ' AND NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% p
+				JOIN %%USERS%% u ON u.id = p.uid WHERE p.rid = k.rid AND '.PlayerUtil::staffOrCorsairSql().')';
+		} else {
+			// Fights between admins only stay out of the players' podium; fights with any non-admin still appear.
+			$hidden = ' AND (EXISTS (SELECT 1 FROM %%TOPKB_USERS%% p LEFT JOIN %%USERS%% u ON u.id = p.uid
+				WHERE p.rid = k.rid AND (u.id IS NULL OR u.authlevel < '.AUTH_ADM.'))
+				OR NOT EXISTS (SELECT 1 FROM %%TOPKB_USERS%% p WHERE p.rid = k.rid))';
+		}
 		return Database::get()->select('SELECT rid, units, result, time, moon, kind FROM %%TOPKB%% k
 			WHERE universe = :universe AND category = :category AND time < :listedBefore'.$hidden.'
 			ORDER BY '.$sort.' LIMIT '.self::LIMIT.';', array(
