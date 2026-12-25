@@ -150,4 +150,24 @@ class AchievementClaimTest extends GamePageTestCase
             $this->assertArrayHasKey('reward', $this->assigned['categories']['community']['items'][$number]);
         }
     }
+
+    public function testForAdminTracksClaimedAndUnclaimedAchievements(): void
+    {
+        $user = $this->player();
+        self::$db->update('UPDATE %%PLANETS%% SET metal_mine = 22, crystal_mine = 20, deuterium_sintetizer = 20 WHERE id = :id;',
+            [':id' => $user['id_planet']]);
+
+        $before = AchievementService::forAdmin($this->player());
+        $minesBefore = array_column(array_column($before['categories'], null, 'key')['mines']['items'], null, 'number');
+        $this->assertSame('claimable', $minesBefore[1]['status']);
+        $this->assertSame('waiting', $minesBefore[2]['status']);
+
+        $this->assertTrue(AchievementService::claim((int) $user['id'], 'achievements_mines1'));
+        $after = AchievementService::forAdmin($this->player());
+        $minesAfter = array_column(array_column($after['categories'], null, 'key')['mines']['items'], null, 'number');
+        $this->assertSame('claimed', $minesAfter[1]['status']);
+        $this->assertSame('claimable', $minesAfter[2]['status']);
+        $this->assertSame($before['claimed'] + 1, $after['claimed']);
+        $this->assertSame($before['unclaimed'] - 1, $after['unclaimed']);
+    }
 }

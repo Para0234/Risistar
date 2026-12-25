@@ -30,6 +30,30 @@ color:#FFFFFF;font-size:10px;font-variant:normal;
 td.blank{
 border:0px;background:url(./styles/resource/images/admin/blank.gif);text-align:right;padding-right:80px;font-size:15px;
 }
+.ach-summary{
+margin:4px auto 8px;width:70%;text-align:left;font-size:11px;color:#cbd5e1;
+}
+.ach-summary strong{
+color:#ffffff;
+}
+.ach-cat-row td{
+background:rgba(255,255,255,0.06);font-weight:bold;color:#e2e8f0;padding:4px 8px;text-align:left;
+}
+.ach-status-claimed{
+color:#4ade80;font-weight:bold;
+}
+.ach-status-claimable{
+color:#fbbf24;font-weight:bold;
+}
+.ach-status-waiting{
+color:#fcd34d;
+}
+.ach-status-progress{
+color:#94a3b8;
+}
+.ach-secret{
+color:#94a3b8;font-size:9px;margin-left:4px;
+}
 </style>
 
 
@@ -260,7 +284,40 @@ border:0px;background:url(./styles/resource/images/admin/blank.gif);text-align:r
 			<br >
 			</div>
 		</td>
+	</tr>{if $achievements}<tr>
+		<td class="unico transparent"><a href="#" onclick="$('#succes').slideToggle();return false" class="link">
+		<img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$ac_achievements} ({$achievements.claimed}{if $achievements.unclaimed > 0} + {$achievements.unclaimed}{/if} / {$achievements.total})</a></td>
 	</tr><tr>
+		<td class="unico transparent">
+			<div id="succes" style="display:none">
+			<div class="ach-summary">
+				{$ac_achievements_claimed} : <strong>{$achievements.claimed} / {$achievements.total}</strong>
+				&nbsp;·&nbsp; {$ac_achievements_unclaimed} : <strong>{$achievements.unclaimed}</strong>{if $achievements.waiting > 0} ({$ac_achievements_ready} : {$achievements.ready}, {$ac_achievements_waiting} : {$achievements.waiting}){/if}
+				&nbsp;·&nbsp; {$ac_achievements_complete} : <strong>{$achievements.complete} / {$achievements.categoriesTotal}</strong>
+			</div>
+			<table align="center" width="70%">
+			<tr>
+				<th width="45%">{$ac_achievements_name}</th>
+				<th width="35%">{$ac_achievements_status}</th>
+				<th width="20%">{$ac_achievements_progress}</th>
+			</tr>
+			{foreach $achievements.categories as $cat}
+			<tr class="ach-cat-row">
+				<td colspan="3">{$cat.title|escape} ({$cat.claimed} / {$cat.total}{if $cat.ready + $cat.waiting > 0} · +{$cat.ready + $cat.waiting}{/if})</td>
+			</tr>
+			{foreach $cat.items as $item}
+			<tr>
+				<td style="text-align:left;padding-left:14px;">{$item.title|escape}{if $item.secret}<span class="ach-secret">[{$ac_achievements_secret}]</span>{/if}</td>
+				<td><span class="ach-status-{$item.status}">{if $item.status == 'claimed'}{$ac_achievements_status_claimed}{elseif $item.status == 'claimable'}{$ac_achievements_status_ready}{elseif $item.status == 'waiting'}{$ac_achievements_status_waiting}{else}{$ac_achievements_status_progress}{/if}</span></td>
+				<td>{$item.progress} %</td>
+			</tr>
+			{/foreach}
+			{/foreach}
+			</table>
+			<br>
+			</div>
+		</td>
+	</tr>{/if}<tr>
 		<td class="unico transparent">
 			{if $DestruyeD != 0}<a href="#" onclick="$('#destr').slideToggle();return false" class="link">
 			<img src="./styles/resource/images/admin/arrowright.png" width="16" height="10"> {$ac_recent_destroyed_planets}</a>
