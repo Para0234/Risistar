@@ -82,6 +82,7 @@ class ExpeditionRules
 	const VERDICT_SKIPPED = 'skipped';
 	const VERDICT_BRIBED = 'bribed';
 	const VERDICT_CONTINUE = 'continue';
+	const VERDICT_CONTINUE_NO_RECOVERY = 'continue_no_recovery';
 	const VERDICT_HOME = 'home';
 	const VERDICT_DESTROYED = 'destroyed';
 
@@ -909,12 +910,13 @@ class ExpeditionRules
 	/**
 	 * After a fight: a wiped fleet is destroyed; a lost fight with survivors sends it home. A win or a
 	 * draw carries on when the losses stay under the retreat threshold; above it, the fleet goes home
-	 * RETREAT_PERCENT of the time and carries on otherwise. $lossShare is the share of
-	 * the value sent that is lost since the launch, all fights counted (half by default).
+	 * RETREAT_PERCENT of the time (or finishes without hidden recovery in the last hour) and carries on
+	 * otherwise. $lossShare is the share of the value sent that is lost since the launch, all fights
+	 * counted (half by default).
 	 *
 	 * @param string $won 'a' attacker (the expedition) won, 'r' defender won, 'w' draw
 	 */
-	public static function fightVerdict($won, $lossShare, $survivors, $cfg = null, $rand = null)
+	public static function fightVerdict($won, $lossShare, $survivors, $cfg = null, $rand = null, $lastHour = false)
 	{
 		if ($survivors <= 0) {
 			return self::VERDICT_DESTROYED;
@@ -926,7 +928,10 @@ class ExpeditionRules
 			return self::VERDICT_CONTINUE;
 		}
 		$rand = self::rng($rand);
-		return $rand(1, 100) <= self::RETREAT_PERCENT ? self::VERDICT_HOME : self::VERDICT_CONTINUE;
+		if ($rand(1, 100) > self::RETREAT_PERCENT) {
+			return self::VERDICT_CONTINUE;
+		}
+		return $lastHour ? self::VERDICT_CONTINUE_NO_RECOVERY : self::VERDICT_HOME;
 	}
 
 	/** Settings to play with: the given ones over the S20 defaults. */
